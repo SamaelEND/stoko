@@ -61,10 +61,19 @@ class _BackupViewState extends State<BackupView> {
 
   Future<void> _pickAndRestoreBackup(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
-    final pickedFiles = await FilePicker.pickFiles(
-      dialogTitle: 'Seleccionar respaldo de Stoko (.db)',
-      type: FileType.any,
-    );
+    final List<PlatformFile> pickedFiles;
+    try {
+      pickedFiles = await FilePicker.pickFiles(
+        dialogTitle: 'Seleccionar respaldo de Stoko (.db)',
+        type: FileType.any,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text('No se pudo abrir el selector: $error')),
+      );
+      return;
+    }
     if (pickedFiles.isEmpty || !context.mounted) return;
     final selectedFile = pickedFiles.first;
     final path = selectedFile.path;
@@ -88,19 +97,25 @@ class _BackupViewState extends State<BackupView> {
     if (!confirmed || !context.mounted) return;
 
     final error = await context.read<BackupCubit>().restoreBackup(path);
-    if (!mounted) return;
     if (error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(error)));
+      if (messenger.mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(error)));
+      }
       return;
     }
 
+    // Al restaurar, databaseEpoch recrea el subárbol; mostramos confirmación
+    // usando el messenger capturado aunque esta instancia se haya desmontado.
     await widget.onDatabaseRestored();
-    if (!mounted) return;
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Respaldo restaurado y datos recargados correctamente.'),
-      ),
-    );
+    if (messenger.mounted) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Respaldo restaurado y datos recargados correctamente.',
+          ),
+        ),
+      );
+    }
   }
 
   @override

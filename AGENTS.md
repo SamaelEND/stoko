@@ -38,15 +38,17 @@ Consulta [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) como fuente de verdad ante
 
 1. **Prohibido usar `double` para stock o dinero:**
    - En `domain/` y `presentation/`: Value Objects inmutables sobre `Decimal` — cantidades con escala 3 y montos con escala 2.
-   - En SQLite / Drift: `IntColumn` en milésimas ($\times 1000$) para cantidades y en centavos ($\times 100$) para costos.
+   - En SQLite / Drift: `IntColumn` en milésimas ($\times 1000$) para cantidades y en centavos ($\times 100$) para costos y precios de venta.
 2. **Trazabilidad inmutable y transacciones atómicas:**
    - Nunca editar el stock de un punto directamente sin registrar el movimiento correspondiente.
-   - Toda operación que altere stock y movimientos (compras, traspasos, devoluciones, ventas, uso interno, merma, ajustes, conteo físico, anulaciones y arrastre de inventario inicial) **debe** ejecutarse dentro de `db.transaction(() async { ... })` en el DAO.
+   - Toda operación que altere stock y movimientos (compras, traspasos, devoluciones a bodega, ventas, devoluciones de cliente a stock o merma, uso interno, merma, ajustes manuales y arrastre de inventario inicial) **debe** ejecutarse dentro de `db.transaction(() async { ... })` en el DAO.
 3. **Existencias por Punto de Servicio:**
    - Un producto del catálogo global no aparece en **Existencias** de un punto hasta registrar su primera compra o movimiento en ese punto (`hasPointStock`); una vez registrado, sigue visible aunque su saldo llegue a `0`.
-4. **Formato estándar de fechas:**
-   - Toda fecha visible en UI, filtros, reportes, CSV y PDF usa `Formatters.formatDate` (`dd/mmm/yyyy`, ej. `30/dic/2026`) y `Formatters.formatDateTime` (`30/dic/2026 19:46`) con la zona horaria configurada.
+4. **Formato estándar de fechas, sesiones y normalización de texto:**
+   - Toda fecha visible en UI, filtros, reportes, CSV y PDF usa `Formatters.formatDate` (`dd/mmm/yyyy`, ej. `30/dic/2026`) y `Formatters.formatDateTime` (`30/dic/2026 19:46`) con la zona horaria del punto.
    - Los formatos numéricos se reservan exclusivamente para SQLite y sellos de nombres de archivo (`Formatters.formatFileTimestamp`, `yyyyMMdd_HHmm`).
+   - **Fecha operativa por sesión:** al filtrar por día (`DayFilter`) en `Historial de ventas` o `Bitácora`, todo movimiento ligado a una sesión usa `session.openedAt` (en la zona horaria del punto) para que jornadas que cruzan medianoche se agrupen en el día de apertura; sin sesión, usa `createdAt`.
+   - **Normalización Title Case:** al guardar Categorías, Productos/empaques, Personal/alias y Puntos de servicio, normalizar nombres con `TextNormalizer.toTitleCase` en el `UseCase`.
 5. **Respaldo y restauración segura (`.db`):**
    - Antes de exportar el archivo `.db`, ejecutar `await customStatement('PRAGMA wal_checkpoint(TRUNCATE);');`.
    - Al restaurar, validar integridad y esquema de Stoko antes de reemplazar la base activa y reiniciar `AppDatabase`.
@@ -65,7 +67,7 @@ Stoko define su identidad visual y base de componentes reutilizables en `lib/cor
 2. **Reutilización obligatoria (`lib/core/presentation/`):**
    - Buscar y reutilizar **obligatoriamente** los componentes en `lib/core/presentation/` (`dialogs/`, `sheets/`, `popovers/`, `widgets/`) y `lib/core/theme/` antes de crear piezas nuevas.
    - **Modales, hojas, detalles y confirmaciones:** todo formulario, hoja o confirmación en `lib/features/` debe construirse con `showAppDialog` + `AppDialog`, `showAppBottomSheet` + `AppModalLayout`, `showAppDetailSheet` + `AppDetailLayout` o `showAppConfirmDialog`. **Prohibido** invocar `showDialog` / `showModalBottomSheet` directamente desde `lib/features/` o reconstruir manualmente headers, footers o banners de error (`errorContainer`) que ya proveen `AppDialog` y `AppModalLayout` (`errorMessage`).
-   - **Catálogo oficial del core:** `AppDialog`, `AppModalLayout`, `showAppDialog`, `showAppBottomSheet`, `showAppDetailSheet`, `AppDetailLayout`, `showAppConfirmDialog`, `AdaptiveFilterAnchor`, `AppFilterPanelFrame`, `AppFilterSegmentedBar`, `AppFilterCheckRow`, `AppFilterAccordionSection`, `AppActionPopover`, `AppPageHeader`, `AppListToolbar`, `AppDataListCard`, `AppDataTableCard`, `ServicePointSwitcherPill`, `SmartSearchBar`, `SmartDropdownField`, `GenericEmptyState`, `CardGrid`, `ContentBounds` y `AppSpeedDialFab`.
+   - **Catálogo oficial del core:** `AppDialog`, `AppModalLayout`, `showAppDialog`, `showAppBottomSheet`, `showAppDetailSheet`, `AppDetailLayout`, `showAppConfirmDialog`, `AdaptiveFilterAnchor`, `AppFilterPanelFrame`, `AppFilterSegmentedBar`, `AppFilterCheckRow`, `AppFilterAccordionSection`, `AppDateFilterSection`, `AppActionPopover`, `AppPageHeader`, `AppListToolbar`, `AppDataListCard`, `AppDataTableCard`, `ServicePointSwitcherPill`, `SmartSearchBar`, `SmartDropdownField`, `GenericEmptyState`, `CardGrid`, `ContentBounds` y `AppSpeedDialFab`.
 3. **Alcance del Punto de Servicio (Global vs. Local):**
    - El **Punto de Servicio global** de toda la aplicación **solo** puede cambiarse desde **Configuración › Puntos de servicio** (`ServicePointsCubit.selectActivePoint`).
    - En **Inventario (Existencias)** y **Reportes**, la pastilla `ServicePointSwitcherPill` en `AppPageHeader` opera **estrictamente en ámbito local** (estado `_localPointId` de esa vista): cambiar el punto ahí **nunca** debe modificar `ServicePointsCubit` ni propagarse a Ventas, a la otra vista ni a Configuración.
@@ -73,9 +75,9 @@ Stoko define su identidad visual y base de componentes reutilizables en `lib/cor
 4. **Diseño orientado a operación rápida (mobile-first):**
    - Navegación principal con sidebar unificado (`AppDesktopSidebar`) fijo en escritorio/tablet y montado en `Drawer` para móvil (`< 600 dp` o `isShort`), más `NavigationBar` inferior para sub-secciones móviles de Inventario y Reportes.
    - Cabecera (`AppPageHeader`) limpia con pastilla de Punto de Servicio solo en vistas con selector local explícito (`onServicePointSelected`), barra de búsqueda (`SmartSearchBar`) y filtro adaptativo (`AdaptiveFilterAnchor`).
-   - **Tablas en escritorio vs. Cards en móvil:** en escritorio/tablet (`!context.isCompact`) usar `AppDataTableCard` en **Existencias**, **Catálogo**, **Categorías**, **Personal** y **Reportes** (`Corte`, `Bitácora`, `Consumos`); en móvil (`context.isCompact`) usar tarjetas compactas (`CardGrid` / `AppDataListCard`).
+   - **Tablas en escritorio vs. Cards en móvil:** en escritorio/tablet (`!context.isCompact`) usar `AppDataTableCard` en **Existencias**, **Productos**, **Categorías**, **Personal** y **Reportes** (`Corte`, `Historial de ventas`, `Bitácora`, `Consumos`); en móvil (`context.isCompact`) usar tarjetas compactas (`CardGrid` / `AppDataListCard`).
    - **Vistas de detalle:** usar `showAppDetailSheet` + `AppDetailLayout` (panel lateral derecho en escritorio/tablet y vista de pantalla completa con `AppBar` en móvil). Al editar desde el detalle, cerrar primero el detalle antes de abrir el diálogo de edición.
-   - **Confirmaciones obligatorias:** toda acción sensible de estado (activar/desactivar en Catálogo, Categorías o Personal; anular ventas; cerrar sesión de trabajo o punto de servicio) debe confirmarse con `showAppConfirmDialog` tanto en móvil como en escritorio.
+   - **Confirmaciones obligatorias:** toda acción sensible de estado (activar/desactivar en Productos, Categorías o Personal; cerrar sesión de trabajo o punto de servicio) debe confirmarse con `showAppConfirmDialog` tanto en móvil como en escritorio.
    - **Convención de filtros:** `AppFilterCheckRow` (checkbox) siempre permite **selección múltiple**; las opciones excluyentes usan `AppFilterSegmentedBar`. Los popovers de filtro mantienen ancho estático, altura máxima con scroll interno y encabezados sin saltos de layout.
    - Áreas táctiles mínimas de `48×48 dp`, texto escalable hasta `200%` sin `RenderFlex overflow`, `SafeArea` y contraste Material 3 en claro y oscuro.
    - Toda vista con datos maneja los 4 estados: **cargando**, **vacío**, **error con Reintentar** y **con datos**.

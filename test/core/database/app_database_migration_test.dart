@@ -34,6 +34,22 @@ void main() {
       }),
     );
 
+    final indexRows = await db
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'index';")
+        .get();
+    final indexes = indexRows.map((r) => r.read<String>('name')).toSet();
+    expect(
+      indexes,
+      containsAll({
+        'idx_movements_point_created',
+        'idx_movements_point_session',
+        'idx_movements_point_product',
+        'idx_movements_point_person',
+        'idx_work_sessions_point_closed',
+        'idx_reconciliation_snapshots_point_created',
+      }),
+    );
+
     final productCols = await db
         .customSelect('PRAGMA table_info(products);')
         .get();

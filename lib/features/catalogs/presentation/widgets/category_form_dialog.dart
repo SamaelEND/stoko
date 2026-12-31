@@ -150,7 +150,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
               textInputAction: TextInputAction.next,
               decoration: const InputDecoration(
                 labelText: 'Nombre de la categoría',
-                hintText: 'Ej. Refrescos, Aguas, Tortillas',
+                hintText: 'Ej. Accesorios, Bebidas, Abarrotes',
               ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
@@ -175,7 +175,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
               onFieldSubmitted: (_) => _submit(),
               decoration: InputDecoration(
                 labelText: 'Código',
-                hintText: 'Ej. REF-001',
+                hintText: 'Ej. ACC-001',
                 helperText: codeHelper,
                 helperMaxLines: 2,
               ),

@@ -65,6 +65,7 @@ final class MovementFilterDaoParams extends Equatable {
     this.type,
     this.fromDate,
     this.toDate,
+    this.limit,
   });
 
   final int servicePointId;
@@ -75,6 +76,7 @@ final class MovementFilterDaoParams extends Equatable {
   final MovementType? type;
   final DateTime? fromDate;
   final DateTime? toDate;
+  final int? limit;
 
   @override
   List<Object?> get props => [
@@ -86,10 +88,11 @@ final class MovementFilterDaoParams extends Equatable {
     type,
     fromDate,
     toDate,
+    limit,
   ];
 }
 
-/// DAO transaccional para registrar, consultar y anular movimientos de stock.
+/// DAO transaccional para registrar y consultar movimientos de stock.
 @DriftAccessor(tables: [Movements, PointStocks, ServicePoints, WorkSessions])
 class MovementsDao extends DatabaseAccessor<AppDatabase>
     with _$MovementsDaoMixin {
@@ -131,16 +134,24 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
           isPositive: params.isPositive,
         );
 
+        final nextWarehouse =
+            stock.warehouseStockThousandths + deltas.warehouseDelta;
+        final nextSales = stock.salesStockThousandths + deltas.salesDelta;
+        if (nextWarehouse < 0) {
+          throw StateError(
+            'Stock insuficiente en Bodega para este movimiento.',
+          );
+        }
+        if (nextSales < 0) {
+          throw StateError('Stock insuficiente en Venta para este movimiento.');
+        }
+
         await (update(
           pointStocks,
         )..where((table) => table.id.equals(stock.id))).write(
           PointStocksCompanion(
-            warehouseStockThousandths: Value(
-              stock.warehouseStockThousandths + deltas.warehouseDelta,
-            ),
-            salesStockThousandths: Value(
-              stock.salesStockThousandths + deltas.salesDelta,
-            ),
+            warehouseStockThousandths: Value(nextWarehouse),
+            salesStockThousandths: Value(nextSales),
           ),
         );
       }
@@ -237,6 +248,9 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
       query.where(
         (table) => table.createdAt.isSmallerOrEqualValue(filter.toDate!),
       );
+    }
+    if (filter.limit != null && filter.limit! > 0) {
+      query.limit(filter.limit!);
     }
 
     return query.get();

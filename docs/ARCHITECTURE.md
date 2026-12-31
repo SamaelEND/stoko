@@ -31,7 +31,7 @@ Para evitar errores de punto flotante (`0.1 + 0.2 = 0.30000000000000004`) al man
 | Concepto | En Dominio / UI (Dart) | En Base de Datos (SQLite / Drift) | Factor de Escala | Ejemplo |
 | :--- | :--- | :--- | :---: | :--- |
 | **Cantidades** (`stock`, `quantity`) | Value Object `Quantity` (envuelve `Decimal`, escala 3) | `IntColumn` (`*_thousandths`) | $\times 1000$ | `2.5 kg` $\leftrightarrow$ `2500` / `1 pza` $\leftrightarrow$ `1000` |
-| **Dinero** (`totalCost`) | Value Object `Money` (envuelve `Decimal`, escala 2) | `IntColumn` (`*_cents`) | $\times 100$ | `\$150.50` $\leftrightarrow$ `15050` |
+| **Dinero** (`totalCost`, `salePrice`) | Value Object `Money` (envuelve `Decimal`, escala 2) | `IntColumn` (`*_cents`) | $\times 100$ | `\$150.50` $\leftrightarrow$ `15050` |
 
 ### Cómo distribuirlo limpiamente
 
@@ -65,12 +65,14 @@ lib/
 │   │   │   ├── product_packages_table.dart
 │   │   │   ├── people_table.dart
 │   │   │   ├── service_points_table.dart
+│   │   │   ├── work_sessions_table.dart
 │   │   │   ├── point_stocks_table.dart
 │   │   │   ├── movements_table.dart
 │   │   │   └── reconciliation_snapshots_table.dart
 │   │   └── daos/                         # DAOs con métodos tipados por *DaoParams
 │   │       ├── catalogs_dao.dart
 │   │       ├── service_points_dao.dart
+│   │       ├── work_sessions_dao.dart
 │   │       ├── movements_dao.dart
 │   │       └── reports_dao.dart
 │   ├── di/
@@ -79,10 +81,10 @@ lib/
 │   │   └── failures.dart                 # Jerarquía Failure (Validation, Database, NotFound, Unexpected)
 │   ├── presentation/                     # Componentes UI reutilizables del sistema de diseño
 │   │   ├── dialogs/                      # AppDialog, AppConfirmDialog, AppFormDialog
-│   │   ├── popovers/                     # AdaptiveFilterAnchor, AppCompactDropdownPill, AppActionPopover
-│   │   ├── sheets/                       # AppBottomSheet, AppOptionSheet
+│   │   ├── popovers/                     # AdaptiveFilterAnchor, AppDateFilterSection, AppActionPopover
+│   │   ├── sheets/                       # AppBottomSheet, AppDetailSheet, AppOptionSheet
 │   │   └── widgets/                      # SmartSearchBar, GenericEmptyState, CardGrid, ContentBounds, etc.
-│   ├── router/                           # Navegación declarativa con go_router (StatefulShellRoute)
+│   ├── router/                           # Navegación declarativa con go_router (ShellRoute)
 │   │   ├── app_navigation_routes.dart
 │   │   └── app_router.dart
 │   ├── theme/                            # Paleta y Material 3
@@ -91,8 +93,11 @@ lib/
 │   │   ├── app_custom_colors.dart        # ThemeExtension para feedback y estados
 │   │   └── app_theme.dart                # lightTheme y darkTheme Material 3
 │   ├── utils/
-│   │   ├── formatters.dart               # Formateo de fechas, cantidades y montos (intl)
-│   │   └── responsive.dart               # ScreenClass, ResponsiveContext (mobile/tablet/desktop)
+│   │   ├── day_filter.dart               # Filtro inmutable de un solo día con zona horaria del punto
+│   │   ├── formatters.dart               # Formateo de fechas (dd/mmm/yyyy), cantidades y montos (intl)
+│   │   ├── responsive.dart               # ScreenClass, ResponsiveContext (mobile/tablet/desktop)
+│   │   ├── text_normalizer.dart          # Normalización Title Case en español
+│   │   └── timezone_controller.dart      # Zonas horarias IANA de México 100% offline
 │   └── value_objects/
 │       ├── quantity.dart                 # Envuelve Decimal (escala 3)
 │       └── money.dart                    # Envuelve Decimal (escala 2)
@@ -107,12 +112,12 @@ lib/
     │   │   └── repositories/
     │   └── presentation/
     │       ├── cubit/
-    │       ├── pages/                    # Entrada y provisión de Cubits/BLoCs
     │       ├── views/                    # Pantallas adaptativas
     │       └── widgets/                  # Piezas reutilizables de la feature
-    ├── service_points/                   # Creación, cierre y arrastre selectivo
-    ├── inventory/                        # Dashboard Bodega/Venta, movimientos, conteo físico
-    ├── reports/                          # Bitácora, consumo por personal, Cuadrante de Cuadre, CSV
+    ├── service_points/                   # Creación, edición de nombre, cierre, arrastre y sesiones
+    ├── inventory/                        # Ventas del turno activo, Existencias Bodega/Venta y movimientos
+    ├── reports/                          # Corte, Historial de ventas, Bitácora, Consumos, CSV y PDF
+    ├── settings/                         # Configuración (Apariencia, Puntos de servicio, Respaldo)
     └── backup/                           # Backup/Restore .db con selector de carpeta
 ```
 
@@ -131,11 +136,13 @@ lib/
 
 * `id`: `IntColumn` (PK, autoincrement)
 * `categoryId`: `IntColumn` (FK $\rightarrow$ `categories.id`)
-* `name`: `TextColumn`
+* `sku`: `TextColumn` (unique, en mayúsculas; autogenerado editable)
+* `name`: `TextColumn` (normalizado en Title Case)
 * `baseUnit`: `TextColumn` (ej. `'pza'`, `'kg'`, `'lt'`, `'paq'`)
 * `allowDecimals`: `BoolColumn` (default `false`)
 * `packageName`: `TextColumn` (nullable, sincronizado con la presentación principal por compatibilidad)
 * `quantityPerPackageThousandths`: `IntColumn` (nullable, ej. `24000` para 24)
+* `salePriceCents`: `IntColumn` (nullable, precio de venta unitario sugerido en centavos $\times 100$)
 * `isActive`: `BoolColumn` (default `true`)
 
 ### `product_packages` (`@DataClassName('ProductPackageData')`)
@@ -148,18 +155,27 @@ lib/
 ### `people` (`@DataClassName('PersonData')`)
 
 * `id`: `IntColumn` (PK, autoincrement)
-* `name`: `TextColumn` (unique)
-* `alias`: `TextColumn` (nullable, opcional)
+* `name`: `TextColumn` (unique, normalizado en Title Case)
+* `alias`: `TextColumn` (nullable, opcional, normalizado en Title Case)
 * `isActive`: `BoolColumn` (default `true`)
 
 ### `service_points` (`@DataClassName('ServicePointData')`)
 
 * `id`: `IntColumn` (PK, autoincrement)
-* `name`: `TextColumn`
+* `name`: `TextColumn` (normalizado en Title Case)
 * `startDate`: `DateTimeColumn`
 * `endDate`: `DateTimeColumn` (nullable)
 * `status`: `TextColumn` (`'ACTIVE'` | `'CLOSED'`)
+* `timezone`: `TextColumn` (IANA, default `'America/Merida'`)
 * `originPointId`: `IntColumn` (nullable, FK $\rightarrow$ `service_points.id`)
+
+### `work_sessions` (`@DataClassName('WorkSessionData')`)
+
+* `id`: `IntColumn` (PK, autoincrement)
+* `servicePointId`: `IntColumn` (FK $\rightarrow$ `service_points.id`, `ON DELETE CASCADE`)
+* `description`: `TextColumn` (nullable, descripción opcional del turno)
+* `openedAt`: `DateTimeColumn` (define la fecha operativa de todos los movimientos de la sesión)
+* `closedAt`: `DateTimeColumn` (nullable; `null` indica sesión abierta)
 
 ### `point_stocks` (`@DataClassName('PointStockData')`)
 
@@ -176,25 +192,27 @@ lib/
 * `servicePointId`: `IntColumn` (FK $\rightarrow$ `service_points.id`)
 * `productId`: `IntColumn` (FK $\rightarrow$ `products.id`)
 * `personId`: `IntColumn` (nullable, FK $\rightarrow$ `people.id`)
-* `type`: `TextColumn` (`INITIAL_INVENTORY`, `PURCHASE`, `TRANSFER_TO_SALES`, `RETURN_TO_WAREHOUSE`, `SALE`, `INTERNAL_USE`, `WASTE`, `ADJUSTMENT`)
+* `sessionId`: `IntColumn` (nullable, FK $\rightarrow$ `work_sessions.id`, `ON DELETE SET NULL`)
+* `type`: `TextColumn` (`INITIAL_INVENTORY`, `PURCHASE`, `TRANSFER_TO_SALES`, `RETURN_TO_WAREHOUSE`, `SALE`, `CUSTOMER_RETURN`, `INTERNAL_USE`, `WASTE`, `ADJUSTMENT`)
 * `zone`: `TextColumn` (`'WAREHOUSE'` | `'SALES'`)
 * `quantityThousandths`: `IntColumn` (siempre positivo)
 * `isPositive`: `BoolColumn` (default `true`; define signo en `ADJUSTMENT`)
-* `totalCostCents`: `IntColumn` (nullable)
+* `totalCostCents`: `IntColumn` (nullable; costo de compra o monto de venta/devolución)
 * `note`: `TextColumn` (nullable)
-* `isVoided`: `BoolColumn` (default `false`)
 * `createdAt`: `DateTimeColumn`
 
 ### `reconciliation_snapshots` (`@DataClassName('ReconciliationSnapshotData')`)
 
 * `id`: `IntColumn` (PK, autoincrement)
-* `servicePointId`: `IntColumn` (FK $\rightarrow$ `service_points.id`, `ON DELETE CASCADE`)
+* `servicePointId`: `IntColumn` (FK $\rightarrow$ `service_points.id`)
 * `categoryId`: `IntColumn` (nullable, FK $\rightarrow$ `categories.id`)
-* `scopeLabel`: `TextColumn` (nombre de la categoría o alcance del cuadre)
+* `productId`: `IntColumn` (nullable, FK $\rightarrow$ `products.id`)
+* `countTarget`: `TextColumn` (default `'TOTAL'`; alcance del conteo: `'TOTAL'` | `'WAREHOUSE'` | `'SALES'`)
+* `scopeLabel`: `TextColumn` (nombre del producto o categoría del corte)
 * `baseUnit`: `TextColumn` (`'pza'`, `'kg'`, `'lt'`, etc.)
 * `allowDecimals`: `BoolColumn` (default `false`)
 * `entriesThousandths`, `salesThousandths`, `otherOutThousandths`: `IntColumn` (escala $\times 1000$)
-* `expectedWarehouseThousandths`, `expectedSalesThousandths`, `manualCountThousandths`: `IntColumn` (escala $\times 1000$)
+* `expectedWarehouseThousandths`, `expectedSalesThousandths`, `manualCountThousandths`, `differenceThousandths`: `IntColumn` (escala $\times 1000$)
 * `note`: `TextColumn` (nullable)
 * `createdAt`: `DateTimeColumn`
 
@@ -218,9 +236,10 @@ lib/
 | `path_provider` | Obtención de rutas internas seguras para la base de datos. |
 | `path` | Construcción segura de rutas de archivos. |
 | `file_picker` | Selector nativo de carpetas/archivos para exportar y restaurar respaldos `.db`. |
-| `csv` | Generación de archivos CSV del Cuadrante de Cuadre y Bitácora. |
-| `pdf` | Generación 100% offline de reportes PDF del Cuadrante de Cuadre e historial de cierres. |
+| `csv` | Generación de archivos CSV (con BOM UTF-8) de Historial de ventas, Bitácora, Cortes y Consumos. |
+| `pdf` | Generación 100% offline de reportes PDF agrupados por sesión (Historial de ventas y Bitácora), Cortes y Consumos. |
 | `intl` | Formateo de fechas, horas y moneda local. |
+| `timezone` | Conversión 100% offline de fechas UTC a zonas horarias IANA de México por punto de servicio. |
 
 ### Dependencias de Desarrollo (`dev_dependencies`)
 

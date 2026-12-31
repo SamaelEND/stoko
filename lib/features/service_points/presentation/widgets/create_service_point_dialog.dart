@@ -311,7 +311,7 @@ class _CreateServicePointDialogState extends State<_CreateServicePointDialog> {
           ],
         ),
         Text(
-          'Desmarca productos perecederos (ej. tortillas o pan) que no pasarán al siguiente punto.',
+          'Desmarca los productos que no quieras trasladar al siguiente punto.',
           style: theme.textTheme.bodySmall?.copyWith(
             color: colors.onSurfaceVariant,
           ),

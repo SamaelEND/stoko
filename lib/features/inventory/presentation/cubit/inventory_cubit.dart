@@ -48,6 +48,12 @@ class InventoryCubit extends Cubit<InventoryState> {
     emit(state.copyWith(isSubmitting: true, clearError: true));
 
     final result = await _registerMovement(request);
+    if (isClosed) {
+      return switch (result) {
+        FailureResult(:final failure) => failure.message,
+        Success() => null,
+      };
+    }
     switch (result) {
       case FailureResult(:final failure):
         emit(state.copyWith(isSubmitting: false));
@@ -65,6 +71,15 @@ class InventoryCubit extends Cubit<InventoryState> {
     emit(state.copyWith(isSubmitting: true, clearError: true));
 
     final result = await _registerPhysicalCount(request);
+    if (isClosed) {
+      return switch (result) {
+        FailureResult(:final failure) => (
+          error: failure.message,
+          adjusted: false,
+        ),
+        Success(:final value) => (error: null, adjusted: value != null),
+      };
+    }
     switch (result) {
       case FailureResult(:final failure):
         emit(state.copyWith(isSubmitting: false));
@@ -80,6 +95,7 @@ class InventoryCubit extends Cubit<InventoryState> {
       _getPointInventory(servicePointId),
       _getRecentMovements(servicePointId),
     ).wait;
+    if (isClosed) return;
 
     if (inventoryResult case FailureResult(:final failure)) {
       emit(

@@ -4,6 +4,10 @@ import 'service_points_table.dart';
 
 /// Sesiones de trabajo (turnos o jornadas) dentro de un punto de servicio.
 @DataClassName('WorkSessionData')
+@TableIndex(
+  name: 'idx_work_sessions_point_closed',
+  columns: {#servicePointId, #closedAt},
+)
 class WorkSessions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get servicePointId =>

@@ -114,7 +114,7 @@ class ProductPackageDraftCard extends StatelessWidget {
               onChanged: (_) => onChanged(),
               decoration: const InputDecoration(
                 labelText: 'Nombre del empaque',
-                hintText: 'Ej. Caja, Reja, Paquete',
+                hintText: 'Ej. Caja, Paquete, Docena',
               ),
               validator: (value) =>
                   usePackages && (value == null || value.trim().isEmpty)

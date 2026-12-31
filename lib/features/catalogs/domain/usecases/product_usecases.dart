@@ -198,7 +198,7 @@ ValidationFailure? _validateProduct({
   for (final pkg in packages) {
     if (pkg.name.trim().isEmpty) {
       return const ValidationFailure(
-        'Cada presentación debe tener un nombre (ej. Caja, Reja).',
+        'Cada presentación debe tener un nombre (ej. Caja, Paquete).',
       );
     }
     if (!pkg.quantityPerPackage.isPositive) {

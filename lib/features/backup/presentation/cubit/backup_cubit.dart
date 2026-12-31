@@ -20,6 +20,7 @@ class BackupCubit extends Cubit<BackupState> {
   Future<void> loadInfo() async {
     emit(state.copyWith(status: BackupStatus.loading, clearError: true));
     final result = await _getBackupInfo();
+    if (isClosed) return;
     switch (result) {
       case Success(:final value):
         emit(
@@ -45,6 +46,12 @@ class BackupCubit extends Cubit<BackupState> {
   }) async {
     emit(state.copyWith(isExporting: true, clearError: true));
     final res = await _exportBackup(destinationPath: destinationPath);
+    if (isClosed) {
+      return switch (res) {
+        Success(:final value) => (result: value, error: null),
+        FailureResult(:final failure) => (result: null, error: failure.message),
+      };
+    }
     switch (res) {
       case Success(:final value):
         emit(
@@ -67,6 +74,13 @@ class BackupCubit extends Cubit<BackupState> {
   Future<String?> restoreBackup(String sourcePath) async {
     emit(state.copyWith(isRestoring: true, clearError: true));
     final res = await _restoreBackup(sourcePath);
+    // Al restaurar, databaseEpoch puede recrear el subárbol y cerrar este Cubit.
+    if (isClosed) {
+      return switch (res) {
+        Success() => null,
+        FailureResult(:final failure) => failure.message,
+      };
+    }
     switch (res) {
       case Success():
         emit(state.copyWith(isRestoring: false));

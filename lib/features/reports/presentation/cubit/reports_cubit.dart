@@ -73,6 +73,7 @@ class ReportsCubit extends Cubit<ReportsState> {
           ? _getWorkSessions(servicePointId)
           : Future.value(const Success<List<WorkSession>>([])),
     ).wait;
+    if (isClosed) return;
 
     if (reconciliationRes case FailureResult(:final failure)) {
       emit(
@@ -189,6 +190,7 @@ class ReportsCubit extends Cubit<ReportsState> {
       sessionIds: sessionIds,
       onlyWithoutSession: onlyWithoutSession,
     );
+    if (isClosed) return;
     if (result case Success(:final value)) {
       if (state.servicePointId == servicePointId) {
         emit(state.copyWith(personConsumption: value));
@@ -200,6 +202,7 @@ class ReportsCubit extends Cubit<ReportsState> {
     final getSessions = _getWorkSessions;
     if (getSessions == null) return;
     final res = await getSessions(servicePointId);
+    if (isClosed) return;
     if (res case Success(:final value)) {
       if (state.servicePointId == servicePointId) {
         emit(state.copyWith(workSessions: value));

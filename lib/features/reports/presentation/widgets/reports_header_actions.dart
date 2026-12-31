@@ -46,6 +46,7 @@ abstract final class ReportsHeaderActions {
     BuildContext context, {
     required String servicePointName,
     required List<ReconciliationSnapshot> snapshots,
+    String? timezoneId,
   }) async {
     final scope = await showCutsExportModal(
       context: context,
@@ -61,6 +62,7 @@ abstract final class ReportsHeaderActions {
         servicePointName: servicePointName,
         snapshots: snapshots,
         scope: scope,
+        timezoneId: timezoneId,
       ),
       errorPrefix: 'No se pudo exportar CSV',
     );
@@ -372,6 +374,7 @@ abstract final class ReportsHeaderActions {
                   context,
                   servicePointName: servicePointName,
                   snapshots: reportsState.snapshots,
+                  timezoneId: timezoneId,
                 )
               : null,
         ),

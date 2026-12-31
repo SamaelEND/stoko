@@ -189,6 +189,7 @@ Future<String?> exportSnapshotsCsvFile({
   required String servicePointName,
   required List<ReconciliationSnapshot> snapshots,
   CutsExportScope scope = CutsExportScope.both,
+  String? timezoneId,
 }) async {
   final filtered = switch (scope) {
     CutsExportScope.byProduct =>
@@ -197,7 +198,10 @@ Future<String?> exportSnapshotsCsvFile({
       snapshots.where((s) => s.isCategoryCut).toList(growable: false),
     CutsExportScope.both => snapshots,
   };
-  final csvContent = ReportExporter.buildSnapshotsCsv(filtered);
+  final csvContent = ReportExporter.buildSnapshotsCsv(
+    filtered,
+    timezoneId: timezoneId,
+  );
   final stamp = Formatters.formatFileTimestamp();
   final saved = await _saveExportFile(
     dialogTitle: 'Guardar Cortes (CSV)',

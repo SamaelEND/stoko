@@ -263,7 +263,7 @@ class _CategoriesViewState extends State<CategoriesView> {
       emptyState = GenericEmptyState(
         icon: Icons.category_outlined,
         title: 'Aún no hay categorías',
-        subtitle: 'Crea categorías como Refrescos, Aguas o Tortillas para organizar tu inventario.',
+        subtitle: 'Crea categorías como Accesorios, Bebidas, Ropa o Abarrotes para organizar tu inventario.',
         actionLabel: 'Crear categoría',
         onAction: () => _openForm(context),
       );

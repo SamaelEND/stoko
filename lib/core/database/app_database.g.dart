@@ -4576,6 +4576,30 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MovementsTable movements = $MovementsTable(this);
   late final $ReconciliationSnapshotsTable reconciliationSnapshots =
       $ReconciliationSnapshotsTable(this);
+  late final Index idxMovementsPointCreated = Index(
+    'idx_movements_point_created',
+    'CREATE INDEX idx_movements_point_created ON movements (service_point_id, created_at)',
+  );
+  late final Index idxMovementsPointSession = Index(
+    'idx_movements_point_session',
+    'CREATE INDEX idx_movements_point_session ON movements (service_point_id, session_id)',
+  );
+  late final Index idxMovementsPointProduct = Index(
+    'idx_movements_point_product',
+    'CREATE INDEX idx_movements_point_product ON movements (service_point_id, product_id)',
+  );
+  late final Index idxMovementsPointPerson = Index(
+    'idx_movements_point_person',
+    'CREATE INDEX idx_movements_point_person ON movements (service_point_id, person_id)',
+  );
+  late final Index idxReconciliationSnapshotsPointCreated = Index(
+    'idx_reconciliation_snapshots_point_created',
+    'CREATE INDEX idx_reconciliation_snapshots_point_created ON reconciliation_snapshots (service_point_id, created_at)',
+  );
+  late final Index idxWorkSessionsPointClosed = Index(
+    'idx_work_sessions_point_closed',
+    'CREATE INDEX idx_work_sessions_point_closed ON work_sessions (service_point_id, closed_at)',
+  );
   late final CatalogsDao catalogsDao = CatalogsDao(this as AppDatabase);
   late final ServicePointsDao servicePointsDao = ServicePointsDao(
     this as AppDatabase,
@@ -4599,6 +4623,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     workSessions,
     movements,
     reconciliationSnapshots,
+    idxMovementsPointCreated,
+    idxMovementsPointSession,
+    idxMovementsPointProduct,
+    idxMovementsPointPerson,
+    idxReconciliationSnapshotsPointCreated,
+    idxWorkSessionsPointClosed,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([

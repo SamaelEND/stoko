@@ -352,6 +352,9 @@ class ReportsRepositoryImpl implements ReportsRepository {
   }
 
   Failure _mapError(Object error) {
+    if (error is ArgumentError) {
+      return ValidationFailure(error.message?.toString() ?? 'Datos inválidos.');
+    }
     if (error is SqliteException) {
       return DatabaseFailure('Error de base de datos: ${error.message}');
     }

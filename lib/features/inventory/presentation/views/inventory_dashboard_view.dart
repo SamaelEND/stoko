@@ -406,7 +406,7 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
       emptyState = GenericEmptyState(
         icon: Icons.add_shopping_cart_rounded,
         title: 'Sin existencias en ${activePoint.name}',
-        subtitle: 'Los insumos aparecen aquí al registrar su primera compra en este punto.',
+        subtitle: 'Los productos aparecen aquí al registrar su primera compra en este punto.',
         actionLabel: activePoint.isActive ? 'Registrar compra' : null,
         onAction: activePoint.isActive
             ? () => openDirect(MovementType.purchase)

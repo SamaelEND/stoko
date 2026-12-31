@@ -186,6 +186,16 @@ void main() {
           RecordMovementDaoParams(
             servicePointId: pointId,
             productId: sodaId,
+            type: MovementType.initialInventory,
+            zone: StockZone.sales,
+            quantityThousandths: 10000,
+            createdAt: now.subtract(const Duration(minutes: 5)),
+          ),
+        );
+        await movements.recordMovement(
+          RecordMovementDaoParams(
+            servicePointId: pointId,
+            productId: sodaId,
             personId: pedroId,
             type: MovementType.internalUse,
             zone: StockZone.sales,

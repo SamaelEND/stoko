@@ -7,6 +7,22 @@ import 'work_sessions_table.dart';
 
 /// Bitácora inmutable de movimientos de inventario con cantidades en milésimas.
 @DataClassName('MovementData')
+@TableIndex(
+  name: 'idx_movements_point_created',
+  columns: {#servicePointId, #createdAt},
+)
+@TableIndex(
+  name: 'idx_movements_point_session',
+  columns: {#servicePointId, #sessionId},
+)
+@TableIndex(
+  name: 'idx_movements_point_product',
+  columns: {#servicePointId, #productId},
+)
+@TableIndex(
+  name: 'idx_movements_point_person',
+  columns: {#servicePointId, #personId},
+)
 class Movements extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get servicePointId => integer().references(ServicePoints, #id)();

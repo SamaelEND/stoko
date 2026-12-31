@@ -23,7 +23,7 @@ Aunque permite registrar **ventas de manera básica** (para descontar existencia
 | :--- | :--- |
 | Operación 100 % local y sin internet (SQLite) | Servidores, nube, APIs o sincronización remota |
 | Operador único sin fricción | Login, contraseñas, PINs o gestión de roles |
-| Registro básico de ventas (monto opcional) y anulaciones | Facturación, impuestos, descuentos, tickets fiscales o caja compleja |
+| Registro básico de ventas (precio unitario opcional) y devoluciones de cliente | Facturación, impuestos, descuentos, tickets fiscales o caja compleja |
 | Control exacto de cantidades (enteras o decimales) y empaques | Cuentas por cobrar/pagar o contabilidad financiera |
 
 ---
@@ -32,41 +32,43 @@ Aunque permite registrar **ventas de manera básica** (para descontar existencia
 
 Stoko se organiza alrededor de cuatro ideas simples:
 
-1. **Catálogo global reutilizable:** das de alta tus categorías, productos (con su unidad base, decimales opcionales y presentaciones/empaques) y personal una sola vez, y los usas en todos tus puntos de servicio.
-2. **Puntos de servicio con continuidad:** cada jornada, sede o evento es un punto independiente (`Activo` o `Cerrado`) con su propia zona horaria. Al abrir uno nuevo puedes:
+1. **Catálogo global reutilizable:** das de alta tus categorías, productos (con unidad base, precio de venta opcional, decimales y presentaciones/empaques) y personal una sola vez (normalizados automáticamente a *Title Case*), y los usas en todos tus puntos de servicio.
+2. **Puntos de servicio con continuidad y sesiones de trabajo:** cada jornada, sede o evento es un punto independiente (`Activo` o `Cerrado`) con su propia zona horaria y sesiones/turnos de trabajo (agrupados por su fecha de apertura para jornadas que cruzan medianoche). Al abrir un punto nuevo puedes:
    - **Empezar en cero** (`Bodega = 0`, `Venta = 0`).
    - **Traer sobrante y pasar todo a Bodega** (suma `Bodega + Venta` del punto origen y lo carga en Bodega).
    - **Traer sobrante tal como quedó** (conserva exactamente Bodega y Venta).
    - En los modos con arrastre puedes **desmarcar perecederos** (ej. pan o tortillas) para que no pasen al siguiente punto.
 3. **Dos zonas y trazabilidad inmutable:** el stock nunca se edita «a mano». Toda variación ocurre dentro de una transacción atómica que registra un movimiento entre **Bodega** y **Venta**:
-   - `Inventario inicial`, `Compra` (costo opcional), `Traspaso a Venta` (surtir), `Devolución a Bodega`, `Venta`, `Uso interno`, `Merma` y `Ajuste` (manual o por conteo físico).
-4. **Cuadre y reportes verificables:** al cierre puedes comparar el inventario esperado contra tu conteo físico real usando la fórmula:
+   - `Inventario inicial`, `Compra` (costo opcional), `Traspaso a Venta` (surtir), `Devolución a Bodega`, `Venta`, `Devolución de cliente` (a stock o a merma), `Uso interno` (`Operación` o asignado a `Personal`), `Merma` y `Ajuste` manual.
+4. **Cuadre y reportes verificables:** al cierre puedes comparar el inventario esperado contra tu conteo real usando la fórmula:
 
-$$\text{Inicial} + \text{Compras} \pm \text{Ajustes} - \text{Ventas} - \text{Uso interno} - \text{Mermas} = \text{Saldo final (Bodega + Venta)}$$
+$$\text{Inicial} + \text{Compras} \pm \text{Ajustes} - \text{Ventas netas} - \text{Uso interno} - \text{Mermas} = \text{Saldo final (Bodega + Venta)}$$
 
 ---
 
 ## Qué tiene implementado actualmente
 
 ### Operación diaria
-- **Ventas (registro básico):** captura rápida por buscador de SKU/nombre, soporte de presentaciones, listado ocultable/visible, filtros por categoría y anuladas, y **anulación total o parcial** con motivo y reversión exacta de stock.
-- **Inventario › Existencias:** tablero por producto con saldos separados de **Bodega** y **Venta** (en unidad base y equivalencia en empaques), acciones rápidas de *Compra*, *Surtir*, *Devolver*, *Venta*, *Uso interno*, *Merma*, *Ajuste* y **Conteo físico rápido**.
+- **Ventas (turno / sesión activa):**
+  - Enfocada en la sesión de trabajo abierta con **Nueva venta** (cantidad `1` por defecto y monto total autocalculado editable si el producto tiene precio unitario), **Devolución de cliente** (disponible en menú y FAB móvil, eligiendo `Regresar a stock` o `Mandar a merma` en una sola transacción atómica), **Uso interno** (`Operación` vs. `Personal` con búsqueda por nombre/alias y atajo para crear personal), listado ocultable/visible y acceso rápido a **Reportes › Historial de ventas**.
+- **Inventario › Existencias:** tablero por producto con saldos separados de **Bodega** y **Venta** (en unidad base y equivalencia en empaques), acciones rápidas de *Compra*, *Surtir*, *Devolver a Bodega*, *Uso interno* (`Operación / Personal`), *Merma* y *Ajuste manual*.
 - **Selector local de Punto de Servicio:** en **Existencias** y **Reportes** puedes cambiar temporalmente el punto consultado mediante la pastilla del encabezado sin alterar el punto global de la app (el punto global solo se cambia en **Configuración › Puntos de servicio**).
 
-### Catálogos
-- **Categorías:** alta, edición, código autogenerado en mayúsculas y activación/desactivación.
-- **Productos:** SKU autogenerado editable, unidad base (`pza`, `kg`, `lt`, `paq`, `bolsa` u otra), soporte de decimales y **múltiples presentaciones/empaques** por producto (ej. *Caja 24*, *Caja 12*).
+### Catálogo global
+- **Inventario › Productos (`Catálogo global`):** SKU autogenerado editable, unidad base (`pza`, `kg`, `lt`, `paq`, `bolsa` u otra), **precio de venta unitario opcional**, soporte de decimales y **múltiples presentaciones/empaques** por producto (ej. *Caja 24*, *Caja 12*).
+- **Inventario › Categorías:** alta, edición, código autogenerado en mayúsculas y activación/desactivación.
 - **Personal:** catálogo ligero con nombre y alias opcional para etiquetar consumos internos o ventas.
+- **Normalización automática:** nombres de categorías, productos, empaques, personal, alias y puntos de servicio se normalizan automáticamente a *Title Case* al guardar.
 
 ### Reportes y exportación
-- **Cuadre:** tabla comparativa de entradas, salidas, saldo esperado y captura de conteo real por producto con aplicación de ajustes/mermas.
-- **Bitácora:** historial completo de movimientos con filtros por categoría, persona, tipo y estado.
-- **Historial de cuadres:** guardado de cierres/cuadres por categoría con nota y diferencia registrada.
-- **Consumo personal:** resumen agrupado por persona y producto.
-- **Exportación:** resumen formateado listo para copiar a **WhatsApp**, exportación a **CSV** y exportación a **PDF** (global o filtrado por categoría).
+- **Corte:** tabla comparativa de entradas, salidas, saldo esperado y guardado de cortes de auditoría por producto o por categoría (con historial de cortes).
+- **Historial de ventas:** vista de solo lectura con ventas y devoluciones, **Total neto**, filtro por un solo día (`Hoy`, `Ayer`, `Elegir fecha` basado en la fecha de apertura de la sesión), sesiones, categoría y columnas separadas (`Monto` y `Nota`).
+- **Bitácora:** historial completo de movimientos con filtros por día (fecha de apertura de sesión), sesiones, tipo, categoría y persona, con columnas separadas (`Monto / Costo` y `Nota`).
+- **Consumos:** consumo interno agrupado por persona y producto, filtrable por sesión.
+- **Exportación offline:** **CSV** (con BOM UTF-8 compatible con Excel y zona horaria del punto) y **PDF** (tablas separadas por sesión con subtotales en *Historial de ventas*, encabezado de alcance y tablas por sesión en *Bitácora*, más exportación de *Cortes* y *Consumos*).
 
 ### Configuración y respaldo
-- **Puntos de servicio:** creación con continuidad/arrastre selectivo, selección de zona horaria de México, cambio del punto activo global y cierre de puntos (los puntos cerrados quedan en solo lectura para consulta histórica).
+- **Puntos de servicio:** creación con continuidad/arrastre selectivo, **edición de nombre**, selección de zona horaria de México, cambio del punto activo global y cierre de puntos (los puntos cerrados quedan en solo lectura para consulta histórica).
 - **Respaldo y restauración SQLite (`.db`):** exportación ejecutando `PRAGMA wal_checkpoint(TRUNCATE)` y restauración validando cabecera, integridad (`PRAGMA integrity_check`) y esquema de Stoko con rollback seguro ante errores.
 - **Apariencia y experiencia adaptativa:** tema **Claro / Oscuro** (Material 3) con logo adaptable, sidebar colapsable en escritorio/tablet, `Drawer` + `NavigationBar` en móvil, soporte de escalado de texto hasta 200 % e íconos nativos configurados para Android, iOS, Linux, Windows, macOS y Web.
 
@@ -104,7 +106,7 @@ fvm flutter analyze
 fvm flutter test
 ```
 
-> **Identificador de paquete:** `com.man.dev.stoko` · **Suite actual:** 157 pruebas unitarias, de DAOs en memoria, de widgets y de integración.
+> **Identificador de paquete:** `com.man.dev.stoko` · **Suite actual:** 201 pruebas unitarias, de DAOs en memoria, de widgets y de integración.
 
 ---
 

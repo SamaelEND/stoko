@@ -264,51 +264,96 @@ void main() {
       );
     });
 
-    test('filtra movimientos por tipo, persona y rango de fechas', () async {
-      final t0 = DateTime(2026, 12, 1, 8);
-      final m1 = await dao.recordMovement(
-        RecordMovementDaoParams(
-          servicePointId: pointId,
-          productId: productId,
-          personId: personId,
-          type: MovementType.internalUse,
-          zone: StockZone.sales,
-          quantityThousandths: 1000,
-          createdAt: t0,
-        ),
-      );
-      await dao.recordMovement(
-        RecordMovementDaoParams(
-          servicePointId: pointId,
-          productId: productId,
-          type: MovementType.sale,
-          zone: StockZone.sales,
-          quantityThousandths: 2000,
-          createdAt: t0.add(const Duration(hours: 2)),
-        ),
-      );
+    test(
+      'filtra movimientos por tipo, persona, rango de fechas y límite',
+      () async {
+        final t0 = DateTime(2026, 12, 1, 8);
+        await dao.recordMovement(
+          RecordMovementDaoParams(
+            servicePointId: pointId,
+            productId: productId,
+            type: MovementType.initialInventory,
+            zone: StockZone.sales,
+            quantityThousandths: 10000,
+            createdAt: t0.subtract(const Duration(minutes: 10)),
+          ),
+        );
+        final m1 = await dao.recordMovement(
+          RecordMovementDaoParams(
+            servicePointId: pointId,
+            productId: productId,
+            personId: personId,
+            type: MovementType.internalUse,
+            zone: StockZone.sales,
+            quantityThousandths: 1000,
+            createdAt: t0,
+          ),
+        );
+        await dao.recordMovement(
+          RecordMovementDaoParams(
+            servicePointId: pointId,
+            productId: productId,
+            type: MovementType.sale,
+            zone: StockZone.sales,
+            quantityThousandths: 2000,
+            createdAt: t0.add(const Duration(hours: 2)),
+          ),
+        );
 
-      final onlySales = await dao.getMovements(
-        MovementFilterDaoParams(
-          servicePointId: pointId,
-          type: MovementType.sale,
-        ),
-      );
-      final byPerson = await dao.getMovements(
-        MovementFilterDaoParams(servicePointId: pointId, personId: personId),
-      );
-      final byDate = await dao.getMovements(
-        MovementFilterDaoParams(
-          servicePointId: pointId,
-          fromDate: t0.add(const Duration(hours: 1)),
-        ),
-      );
+        final onlySales = await dao.getMovements(
+          MovementFilterDaoParams(
+            servicePointId: pointId,
+            type: MovementType.sale,
+          ),
+        );
+        final byPerson = await dao.getMovements(
+          MovementFilterDaoParams(servicePointId: pointId, personId: personId),
+        );
+        final byDate = await dao.getMovements(
+          MovementFilterDaoParams(
+            servicePointId: pointId,
+            fromDate: t0.add(const Duration(hours: 1)),
+          ),
+        );
+        final limited = await dao.getMovements(
+          MovementFilterDaoParams(servicePointId: pointId, limit: 2),
+        );
 
-      expect(onlySales.length, 1);
-      expect(onlySales.first.type, MovementType.sale.dbValue);
-      expect(byPerson.map((m) => m.id), [m1.id]);
-      expect(byDate.length, 1);
-      expect(byDate.first.type, MovementType.sale.dbValue);
-    });
+        expect(onlySales.length, 1);
+        expect(onlySales.first.type, MovementType.sale.dbValue);
+        expect(byPerson.map((m) => m.id), [m1.id]);
+        expect(byDate.length, 1);
+        expect(byDate.first.type, MovementType.sale.dbValue);
+        expect(limited.length, 2);
+      },
+    );
+
+    test(
+      'impide dejar stock negativo en Bodega o Venta dentro de la transacción',
+      () async {
+        final now = DateTime(2026, 12, 1, 9);
+        await expectLater(
+          () => dao.recordMovement(
+            RecordMovementDaoParams(
+              servicePointId: pointId,
+              productId: productId,
+              type: MovementType.sale,
+              zone: StockZone.sales,
+              quantityThousandths: 1000,
+              createdAt: now,
+            ),
+          ),
+          throwsA(isA<StateError>()),
+        );
+
+        expect(await currentStock(), (warehouse: 0, sales: 0));
+        expect(
+          await dao.getMovements(
+            MovementFilterDaoParams(servicePointId: pointId),
+          ),
+          isEmpty,
+        );
+      },
+    );
   });
 }

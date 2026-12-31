@@ -31,6 +31,7 @@ class ServicePointsCubit extends Cubit<ServicePointsState> {
   Future<void> loadAll() async {
     emit(state.copyWith(status: ServicePointsStatus.loading, clearError: true));
     final result = await _getServicePoints();
+    if (isClosed) return;
     switch (result) {
       case FailureResult(:final failure):
         emit(
@@ -45,6 +46,7 @@ class ServicePointsCubit extends Cubit<ServicePointsState> {
         if (resolvedActiveId != storedActiveId) {
           await _setActiveServicePointId(resolvedActiveId);
         }
+        if (isClosed) return;
         _syncTimezoneFor(value, resolvedActiveId);
         emit(
           state.copyWith(
@@ -61,6 +63,7 @@ class ServicePointsCubit extends Cubit<ServicePointsState> {
   Future<void> selectActivePoint(int servicePointId) async {
     if (state.activePointId == servicePointId) return;
     await _setActiveServicePointId(servicePointId);
+    if (isClosed) return;
     _syncTimezoneFor(state.servicePoints, servicePointId);
     emit(state.copyWith(activePointId: servicePointId));
   }
@@ -77,6 +80,12 @@ class ServicePointsCubit extends Cubit<ServicePointsState> {
     emit(state.copyWith(isSubmitting: true, clearError: true));
 
     final result = await _createServicePoint(params);
+    if (isClosed) {
+      return switch (result) {
+        FailureResult(:final failure) => failure.message,
+        Success() => null,
+      };
+    }
     switch (result) {
       case FailureResult(:final failure):
         emit(state.copyWith(isSubmitting: false));
@@ -114,6 +123,12 @@ class ServicePointsCubit extends Cubit<ServicePointsState> {
     final result = await useCase(
       RenameServicePointParams(id: servicePointId, name: name),
     );
+    if (isClosed) {
+      return switch (result) {
+        FailureResult(:final failure) => failure.message,
+        Success() => null,
+      };
+    }
     switch (result) {
       case FailureResult(:final failure):
         emit(state.copyWith(isSubmitting: false));
@@ -144,6 +159,12 @@ class ServicePointsCubit extends Cubit<ServicePointsState> {
         endDate: DateTime.now().toUtc(),
       ),
     );
+    if (isClosed) {
+      return switch (result) {
+        FailureResult(:final failure) => failure.message,
+        Success() => null,
+      };
+    }
     switch (result) {
       case FailureResult(:final failure):
         emit(state.copyWith(isSubmitting: false));

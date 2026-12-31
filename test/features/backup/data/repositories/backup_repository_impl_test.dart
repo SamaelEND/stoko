@@ -114,4 +114,50 @@ void main() {
     final categories = await activeDb.catalogsDao.getCategories();
     expect(categories.single.name, 'Aguas');
   });
+
+  test(
+    'rechaza respaldo con versión de esquema incompatible o tablas faltantes',
+    () async {
+      await activeDb.catalogsDao.insertCategory(
+        const CreateCategoryDaoParams(code: 'BEB-001', name: 'Bebidas'),
+      );
+
+      // Exportamos un respaldo válido y luego alteramos su user_version a 99.
+      final wrongVersionFile = File(p.join(tempDir.path, 'wrong_version.db'));
+      await repository.exportBackup(destinationPath: wrongVersionFile.path);
+      final wrongVersionDb = AppDatabase.forTesting(
+        NativeDatabase(wrongVersionFile),
+      );
+      await wrongVersionDb.customStatement('PRAGMA user_version = 99;');
+      await wrongVersionDb.close();
+
+      final wrongVersionResult = await repository.validateBackupFile(
+        wrongVersionFile.path,
+      );
+      expect(wrongVersionResult, isA<FailureResult<void>>());
+      expect(
+        (wrongVersionResult as FailureResult).failure,
+        isA<ValidationFailure>(),
+      );
+
+      // Exportamos otro respaldo y eliminamos la tabla work_sessions.
+      final incompleteFile = File(p.join(tempDir.path, 'incomplete.db'));
+      await repository.exportBackup(destinationPath: incompleteFile.path);
+      final incompleteDb = AppDatabase.forTesting(
+        NativeDatabase(incompleteFile),
+      );
+      await incompleteDb.customStatement('PRAGMA foreign_keys = OFF;');
+      await incompleteDb.customStatement('DROP TABLE work_sessions;');
+      await incompleteDb.close();
+
+      final incompleteResult = await repository.validateBackupFile(
+        incompleteFile.path,
+      );
+      expect(incompleteResult, isA<FailureResult<void>>());
+      expect(
+        (incompleteResult as FailureResult).failure,
+        isA<ValidationFailure>(),
+      );
+    },
+  );
 }

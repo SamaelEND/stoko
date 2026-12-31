@@ -6,6 +6,10 @@ import 'service_points_table.dart';
 
 /// Tabla de historial inmutable de cortes (por producto o categoría) con cantidades en milésimas.
 @DataClassName('ReconciliationSnapshotData')
+@TableIndex(
+  name: 'idx_reconciliation_snapshots_point_created',
+  columns: {#servicePointId, #createdAt},
+)
 class ReconciliationSnapshots extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get servicePointId => integer().references(ServicePoints, #id)();

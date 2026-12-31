@@ -4,13 +4,13 @@ import 'dart:typed_data';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/result.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/backup_info.dart';
 import '../../domain/repositories/backup_repository.dart';
 
@@ -36,10 +36,13 @@ const List<int> _sqliteMagicHeader = [
 const Set<String> _requiredStokoTables = {
   'categories',
   'products',
+  'product_packages',
   'people',
   'service_points',
   'point_stocks',
   'movements',
+  'reconciliation_snapshots',
+  'work_sessions',
 };
 
 /// Implementación local de respaldo y restauración `.db` con WAL checkpoint,
@@ -107,7 +110,7 @@ final class BackupRepositoryImpl implements BackupRepository {
 
       final bytes = await dbFile.readAsBytes();
       final now = DateTime.now();
-      final stamp = DateFormat('yyyyMMdd_HHmm').format(now);
+      final stamp = Formatters.formatFileTimestamp(now);
       final suggestedName = 'stoko_backup_$stamp.db';
 
       String? targetPath = destinationPath;
@@ -187,9 +190,24 @@ final class BackupRepositoryImpl implements BackupRepository {
     final tempDir = await Directory.systemTemp.createTemp('stoko_validate_');
     final tempDbFile = File(p.join(tempDir.path, 'candidate.db'));
     _BackupProbeDatabase? probeDb;
+    int? detectedSchemaVersion;
     try {
       await sourceFile.copy(tempDbFile.path);
-      probeDb = _BackupProbeDatabase(NativeDatabase(tempDbFile));
+      probeDb = _BackupProbeDatabase(
+        NativeDatabase(
+          tempDbFile,
+          setup: (rawDb) {
+            // Lee PRAGMA user_version antes de que Drift ejecute su estrategia de apertura.
+            final rows = rawDb.select('PRAGMA user_version;');
+            if (rows.isNotEmpty) {
+              final raw = rows.first.values.first;
+              detectedSchemaVersion = raw is int
+                  ? raw
+                  : int.tryParse(raw.toString());
+            }
+          },
+        ),
+      );
 
       final integrityRows = await probeDb
           .customSelect('PRAGMA integrity_check;')
@@ -201,6 +219,15 @@ final class BackupRepositoryImpl implements BackupRepository {
       if (!integrityOk) {
         return const FailureResult(
           ValidationFailure('El archivo de respaldo está dañado o incompleto.'),
+        );
+      }
+
+      final expectedVersion = _getDatabase().schemaVersion;
+      if (detectedSchemaVersion != expectedVersion) {
+        return FailureResult(
+          ValidationFailure(
+            'La versión del respaldo (v${detectedSchemaVersion ?? 0}) no es compatible con Stoko v$expectedVersion.',
+          ),
         );
       }
 
@@ -241,6 +268,7 @@ final class BackupRepositoryImpl implements BackupRepository {
     final targetFile = await _resolveDatabaseFile();
     final safetyBackup = File('${targetFile.path}.restore_bak');
     var hasSafetyBackup = false;
+    var activeDbClosed = false;
 
     try {
       final activeDb = _getDatabase();
@@ -252,12 +280,13 @@ final class BackupRepositoryImpl implements BackupRepository {
 
       // Cerrar la conexión activa antes de reemplazar el archivo en disco.
       await activeDb.close();
+      activeDbClosed = true;
       await _deleteSidecarFiles(targetFile.path);
 
       await targetFile.parent.create(recursive: true);
       await File(sourcePath).copy(targetFile.path);
 
-      // Reabrir AppDatabase (ejecuta migraciones pendientes si el respaldo es de versión previa).
+      // Reabrir AppDatabase sobre el archivo restaurado (esquema v1).
       await _onDatabaseReopen();
 
       if (hasSafetyBackup && await safetyBackup.exists()) {
@@ -270,6 +299,9 @@ final class BackupRepositoryImpl implements BackupRepository {
         await _deleteSidecarFiles(targetFile.path);
         await safetyBackup.copy(targetFile.path);
         await safetyBackup.delete();
+        await _onDatabaseReopen();
+      } else if (activeDbClosed) {
+        // Evita dejar la instancia de AppDatabase cerrada si falló antes de existir respaldo previo.
         await _onDatabaseReopen();
       }
       return FailureResult(

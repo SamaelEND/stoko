@@ -373,6 +373,9 @@ class CatalogsRepositoryImpl implements CatalogsRepository {
     String uniqueMessage = 'Ya existe un registro con ese valor.',
     String foreignKeyMessage = 'La referencia seleccionada no existe.',
   }) {
+    if (error is ArgumentError) {
+      return ValidationFailure(error.message?.toString() ?? 'Datos inválidos.');
+    }
     if (error is SqliteException) {
       final message = error.message.toUpperCase();
       if (message.contains('UNIQUE')) {

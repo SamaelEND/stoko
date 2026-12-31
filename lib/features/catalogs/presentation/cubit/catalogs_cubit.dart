@@ -45,6 +45,7 @@ class CatalogsCubit extends Cubit<CatalogsState> {
       _getProducts(),
       _getPeople(),
     ).wait;
+    if (isClosed) return;
 
     if (categoriesResult case FailureResult(:final failure)) {
       emit(
@@ -180,6 +181,12 @@ class CatalogsCubit extends Cubit<CatalogsState> {
     emit(state.copyWith(isSubmitting: true, clearError: true));
 
     final result = await action();
+    if (isClosed) {
+      return switch (result) {
+        FailureResult(:final failure) => failure.message,
+        Success() => null,
+      };
+    }
     switch (result) {
       case FailureResult(:final failure):
         emit(state.copyWith(isSubmitting: false));
@@ -190,6 +197,7 @@ class CatalogsCubit extends Cubit<CatalogsState> {
           _getProducts(),
           _getPeople(),
         ).wait;
+        if (isClosed) return null;
 
         emit(
           state.copyWith(

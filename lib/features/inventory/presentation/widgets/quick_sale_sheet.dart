@@ -271,7 +271,7 @@ class _QuickSaleSheetState extends State<_QuickSaleSheet> {
         children: [
           SmartDropdownField<InventoryItem>(
             label: 'Buscar por SKU o nombre',
-            hintText: 'Ej. COCA-001, coc 600, pan...',
+            hintText: 'Ej. PULS-001, pulsera, agua...',
             controller: _productSearchController,
             enabled: !_isSubmitting,
             leadingIcon: const Icon(Icons.search_rounded),

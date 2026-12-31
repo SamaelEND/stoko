@@ -40,7 +40,7 @@ final class DayFilter extends Equatable {
     final baseDay = DateTime(current.year, current.month, current.day);
     return kind == DayFilterKind.today
         ? baseDay
-        : baseDay.subtract(const Duration(days: 1));
+        : DateTime(current.year, current.month, current.day - 1);
   }
 
   /// Verifica si [timestamp] (en UTC o local) cae dentro del día calendario

@@ -9,18 +9,43 @@ final class Money extends Equatable implements Comparable<Money> {
 
   factory Money.fromInt(int value) => Money._(Decimal.fromInt(value));
 
-  /// Parsea texto monetario admitiendo símbolo de moneda y coma decimal o de miles.
-  factory Money.parse(String input) {
+  /// Parsea texto monetario admitiendo símbolo de moneda, comas como separador
+  /// de miles y punto como separador decimal (hasta 4 decimales por defecto).
+  factory Money.parse(String input, {int maxDecimals = maxInputDecimals}) {
     var normalized = input.trim().replaceAll('\$', '').trim();
     if (normalized.isEmpty) {
       throw const FormatException('El monto no puede estar vacío.');
     }
-    // Si hay punto y coma, la coma actúa como separador de miles.
-    if (normalized.contains('.') && normalized.contains(',')) {
-      normalized = normalized.replaceAll(',', '');
-    } else if (normalized.contains(',')) {
-      normalized = normalized.replaceAll(',', '.');
+
+    // Valida formato de comas (solo separador de miles en la parte entera).
+    final dotIndex = normalized.indexOf('.');
+    final integerPart = dotIndex == -1
+        ? normalized
+        : normalized.substring(0, dotIndex);
+    final decimalPart = dotIndex == -1
+        ? null
+        : normalized.substring(dotIndex + 1);
+
+    if (decimalPart != null) {
+      if (decimalPart.contains('.') || decimalPart.contains(',')) {
+        throw FormatException('Monto inválido: $input');
+      }
+      if (decimalPart.length > maxDecimals) {
+        throw FormatException(
+          'El monto admite como máximo $maxDecimals decimales.',
+        );
+      }
     }
+
+    if (integerPart.contains(',')) {
+      if (integerPart.startsWith(',') ||
+          integerPart.endsWith(',') ||
+          integerPart.contains(',,')) {
+        throw FormatException('Monto inválido: $input');
+      }
+      normalized = normalized.replaceAll(',', '');
+    }
+
     final parsed = Decimal.tryParse(normalized);
     if (parsed == null) {
       throw FormatException('Monto inválido: $input');
@@ -29,6 +54,7 @@ final class Money extends Equatable implements Comparable<Money> {
   }
 
   static const int scale = 2;
+  static const int maxInputDecimals = 4;
   static final Money zero = Money._(Decimal.zero);
 
   final Decimal value;

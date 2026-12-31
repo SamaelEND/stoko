@@ -33,7 +33,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
   ) async {
     try {
       final (products, categories, stocks, allPackages) = await (
-        _catalogsDao.getProducts(onlyActive: true),
+        _catalogsDao.getProducts(),
         _catalogsDao.getCategories(),
         _servicePointsDao.getStocksByServicePoint(servicePointId),
         _catalogsDao.getAllProductPackages(),
@@ -50,7 +50,13 @@ class InventoryRepositoryImpl implements InventoryRepository {
         packagesByProduct.putIfAbsent(pkg.productId, () => []).add(pkg);
       }
 
-      final items = products
+      // Incluye productos activos y cualquier producto inactivo que ya tenga registro de stock en el punto.
+      final visibleProducts = products.where(
+        (productData) =>
+            productData.isActive || stocksByProduct.containsKey(productData.id),
+      );
+
+      final items = visibleProducts
           .map((productData) {
             final stock = stocksByProduct[productData.id];
             return InventoryItem(
@@ -104,11 +110,10 @@ class InventoryRepositoryImpl implements InventoryRepository {
   }) async {
     try {
       final rows = await _movementsDao.getMovements(
-        MovementFilterDaoParams(servicePointId: servicePointId),
+        MovementFilterDaoParams(servicePointId: servicePointId, limit: limit),
       );
-      final sliced = rows.length > limit ? rows.sublist(0, limit) : rows;
       return Success(
-        sliced.map(InventoryMappers.movementFromData).toList(growable: false),
+        rows.map(InventoryMappers.movementFromData).toList(growable: false),
       );
     } catch (error) {
       return FailureResult(_mapError(error));

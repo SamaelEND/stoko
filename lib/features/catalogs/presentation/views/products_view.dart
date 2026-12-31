@@ -343,15 +343,15 @@ class _ProductsViewState extends State<ProductsView> {
       emptyState = GenericEmptyState(
         icon: Icons.category_outlined,
         title: 'Primero crea una categoría',
-        subtitle: 'Organiza tus productos, insumos y materia prima por categoría (ej. Refrescos, Tortillas, Harinas) antes de darlos de alta.',
+        subtitle: 'Organiza tus productos o artículos por categoría (ej. Accesorios, Bebidas, Abarrotes) antes de darlos de alta.',
         actionLabel: 'Ir a categorías',
         onAction: widget.onGoToCategories,
       );
     } else if (state.products.isEmpty) {
       emptyState = GenericEmptyState(
         icon: Icons.inventory_2_outlined,
-        title: 'Aún no hay productos ni insumos',
-        subtitle: 'Registra aquí tus productos, insumos y materia prima base una sola vez (con su unidad y empaque) para controlar existencias en todos tus puntos de servicio.',
+        title: 'Aún no hay productos registrados',
+        subtitle: 'Registra aquí tus productos una sola vez (con su unidad, precio y empaque opcional) para controlar existencias en todos tus puntos de servicio.',
         actionLabel: selectableCategories.isEmpty ? null : 'Crear producto',
         onAction: selectableCategories.isEmpty
             ? null

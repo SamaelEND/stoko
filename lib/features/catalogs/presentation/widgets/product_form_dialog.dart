@@ -266,7 +266,7 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
               onChanged: _onNameChanged,
               decoration: const InputDecoration(
                 labelText: 'Nombre del producto',
-                hintText: 'Ej. Coca-Cola 600ml, Pan, Tortillas',
+                hintText: 'Ej. Pulsera Dorada, Agua 600ml, Playera M',
               ),
               validator: (value) => (value == null || value.trim().isEmpty)
                   ? 'Ingresa el nombre del producto.'
@@ -280,7 +280,7 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
               onChanged: (_) => _userEditedSku = true,
               decoration: const InputDecoration(
                 labelText: 'SKU',
-                hintText: 'Ej. COCA-001, PAN-002',
+                hintText: 'Ej. PULS-001, AGUA-002',
                 helperText:
                     'Se genera con 1–4 letras + consecutivo (puedes editarlo).',
               ),

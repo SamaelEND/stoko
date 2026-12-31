@@ -190,6 +190,7 @@ abstract final class ReportExporter {
     required String servicePointName,
     required List<MovementLogEntry> entries,
     Map<int, String> sessionLabelsById = const {},
+    String? timezoneId,
   }) {
     final buffer = StringBuffer()
       ..writeln('*Bitácora de Movimientos — $servicePointName*')
@@ -209,14 +210,17 @@ abstract final class ReportExporter {
           : ' · ${m.sessionId == null ? 'Sin sesión' : (sessionLabelsById[m.sessionId!] ?? 'Sesión #${m.sessionId}')}';
       final costText = m.totalCost != null ? ' · ${m.totalCost!.format()}' : '';
       buffer.writeln(
-        '• ${Formatters.formatDateTime(m.createdAt)} · ${movementTypeLabel(m.type)} · *${entry.product.name}* ($qty ${entry.product.baseUnit})$costText$sessionText',
+        '• ${Formatters.formatDateTime(m.createdAt, timezoneId: timezoneId)} · ${movementTypeLabel(m.type)} · *${entry.product.name}* ($qty ${entry.product.baseUnit})$costText$sessionText',
       );
     }
     return buffer.toString().trimRight();
   }
 
   /// Exporta los cortes guardados a CSV estándar (incluyendo tipo y alcance).
-  static String buildSnapshotsCsv(List<ReconciliationSnapshot> snapshots) {
+  static String buildSnapshotsCsv(
+    List<ReconciliationSnapshot> snapshots, {
+    String? timezoneId,
+  }) {
     final table = <List<Object?>>[
       [
         'Fecha',
@@ -233,7 +237,7 @@ abstract final class ReportExporter {
       ],
       for (final s in snapshots)
         [
-          Formatters.formatDateTime(s.createdAt),
+          Formatters.formatDateTime(s.createdAt, timezoneId: timezoneId),
           s.isProductCut ? 'Producto' : 'Categoría',
           s.scopeLabel,
           s.countTarget.label,

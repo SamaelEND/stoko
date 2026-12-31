@@ -138,7 +138,7 @@ final class CreateReconciliationSnapshotDaoParams extends Equatable {
 class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
   ReportsDao(super.db);
 
-  /// Suma cantidades y costos por producto, tipo y signo excluyendo anulados.
+  /// Suma cantidades y costos por producto, tipo y signo.
   Future<List<MovementAggregateRow>> getMovementTotalsByProduct(
     MovementSummaryFilterDaoParams filter,
   ) async {
@@ -200,7 +200,7 @@ class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
         .toList(growable: false);
   }
 
-  /// Suma consumo interno no anulado agrupado por persona y producto.
+  /// Suma consumo interno agrupado por persona y producto.
   Future<List<PersonConsumptionRow>> getConsumptionByPerson({
     required int servicePointId,
     int? personId,

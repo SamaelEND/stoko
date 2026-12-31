@@ -98,7 +98,6 @@ class _SalesViewState extends State<SalesView> {
     required MovementType type,
   }) async {
     final invCubit = context.read<InventoryCubit>();
-    final reportsCubit = context.read<ReportsCubit>();
     final messenger = ScaffoldMessenger.of(context);
 
     final saved = await showQuickSaleSheet(
@@ -110,9 +109,8 @@ class _SalesViewState extends State<SalesView> {
       onSubmit: invCubit.registerMovement,
       onGoToPeople: widget.onGoToPeople,
     );
+    // El BlocListener<InventoryCubit> ya recarga ReportsCubit al actualizarse el inventario.
     if (saved == true && mounted) {
-      await reportsCubit.loadForServicePoint(activePoint.id);
-      if (!mounted) return;
       final message = switch (type) {
         MovementType.sale => 'Venta registrada correctamente.',
         MovementType.customerReturn => 'Devolución de cliente registrada.',
@@ -300,6 +298,22 @@ class _SalesViewState extends State<SalesView> {
             Expanded(
               child: BlocBuilder<ReportsCubit, ReportsState>(
                 builder: (context, reportsState) {
+                  if (invState.status == InventoryStatus.failure) {
+                    return ContentBounds(
+                      child: GenericEmptyState(
+                        icon: Icons.error_outline_rounded,
+                        title: 'No se pudo cargar el inventario',
+                        subtitle:
+                            invState.errorMessage ??
+                            'Ocurrió un error al consultar.',
+                        actionLabel: 'Reintentar',
+                        onAction: () => context
+                            .read<InventoryCubit>()
+                            .loadForServicePoint(activePoint.id),
+                        isError: true,
+                      ),
+                    );
+                  }
                   if (reportsState.status == ReportsStatus.initial ||
                       reportsState.status == ReportsStatus.loading ||
                       reportsState.servicePointId != activePoint.id ||
