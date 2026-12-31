@@ -1,0 +1,63 @@
+import '../../../../core/database/app_database.dart';
+import '../../../../core/database/converters/money_mapper.dart';
+import '../../../../core/database/converters/quantity_mapper.dart';
+import '../../../../core/database/daos/movements_dao.dart';
+import '../../domain/entities/movement.dart';
+import '../../domain/entities/movement_type.dart';
+import '../../domain/entities/point_stock.dart';
+import '../../domain/entities/stock_zone.dart';
+import '../../domain/repositories/inventory_repository.dart';
+
+/// Mappers puros entre filas Drift (`*Data`), `*DaoParams` y Entities de inventario.
+abstract final class InventoryMappers {
+  static PointStock pointStockFromData(PointStockData data) {
+    return PointStock(
+      id: data.id,
+      servicePointId: data.servicePointId,
+      productId: data.productId,
+      warehouseStock: QuantityMapper.fromThousandths(
+        data.warehouseStockThousandths,
+      ),
+      salesStock: QuantityMapper.fromThousandths(data.salesStockThousandths),
+    );
+  }
+
+  static Movement movementFromData(MovementData data) {
+    return Movement(
+      id: data.id,
+      servicePointId: data.servicePointId,
+      productId: data.productId,
+      personId: data.personId,
+      sessionId: data.sessionId,
+      type: MovementType.fromDbValue(data.type),
+      zone: StockZone.fromDbValue(data.zone),
+      quantity: QuantityMapper.fromThousandths(data.quantityThousandths),
+      isPositive: data.isPositive,
+      totalCost: data.totalCostCents == null
+          ? null
+          : MoneyMapper.fromCents(data.totalCostCents!),
+      note: data.note,
+      isVoided: data.isVoided,
+      createdAt: data.createdAt,
+    );
+  }
+
+  static RecordMovementDaoParams toRecordDaoParams(
+    RecordMovementParams params,
+  ) {
+    return RecordMovementDaoParams(
+      servicePointId: params.servicePointId,
+      productId: params.productId,
+      personId: params.personId,
+      type: params.type,
+      zone: params.zone,
+      quantityThousandths: QuantityMapper.toThousandths(params.quantity),
+      isPositive: params.isPositive,
+      totalCostCents: params.totalCost == null
+          ? null
+          : MoneyMapper.toCents(params.totalCost!),
+      note: params.note,
+      createdAt: params.createdAt,
+    );
+  }
+}

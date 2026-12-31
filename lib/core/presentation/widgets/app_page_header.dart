@@ -1,0 +1,179 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../theme/app_tokens.dart';
+import '../../utils/responsive.dart';
+import 'mobile_shell_drawer.dart';
+import 'service_point_switcher_pill.dart';
+
+/// Cabecera de sección con breadcrumb sutil, título principal,
+/// pastilla verde para cambiar de Punto de Servicio y botones de acción.
+class AppPageHeader extends StatelessWidget {
+  const AppPageHeader({
+    super.key,
+    required this.sectionLabel,
+    required this.title,
+    this.subtitle,
+    this.titleBadges = const [],
+    this.actions = const [],
+    this.trailing,
+    this.showServicePointPill = false,
+    this.selectedServicePointId,
+    this.onServicePointSelected,
+    this.onManageServicePoints,
+  });
+
+  final String sectionLabel;
+  final String title;
+  final String? subtitle;
+  final List<Widget> titleBadges;
+  final List<Widget> actions;
+  final Widget? trailing;
+  final bool showServicePointPill;
+  final int? selectedServicePointId;
+  final ValueChanged<int>? onServicePointSelected;
+  final VoidCallback? onManageServicePoints;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(
+          bottom: BorderSide(
+            color: colors.outlineVariant.withValues(alpha: 0.45),
+          ),
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
+          final compact =
+              constraints.maxWidth < 680 || isLargeText || context.isShort;
+          final horizontalPad = compact ? AppInsets.lg : AppInsets.xl;
+
+          final hasDrawer = MobileShellDrawerScope.maybeOf(context) != null;
+          final titleBlock = Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (hasDrawer) ...[
+                const MobileDrawerButton(),
+                const SizedBox(width: AppInsets.xs),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!compact) ...[
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '$sectionLabel › ',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                            TextSpan(
+                              text: title,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: AppInsets.xs),
+                    ],
+                    Wrap(
+                      spacing: AppInsets.sm,
+                      runSpacing: AppInsets.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          title,
+                          style:
+                              (compact
+                                      ? theme.textTheme.titleLarge
+                                      : theme.textTheme.headlineSmall)
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        if (showServicePointPill)
+                          ServicePointSwitcherPill(
+                            selectedPointId: selectedServicePointId,
+                            onSelected: onServicePointSelected,
+                            onManagePoints: onManageServicePoints,
+                          ),
+                        ...titleBadges,
+                      ],
+                    ),
+                    if (subtitle != null && subtitle!.isNotEmpty) ...[
+                      const SizedBox(height: AppInsets.xs),
+                      Text(
+                        subtitle!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[
+                const SizedBox(width: AppInsets.xs),
+                trailing!,
+              ],
+            ],
+          );
+
+          return Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontalPad,
+              vertical: AppInsets.md,
+            ),
+            child: compact
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      titleBlock,
+                      if (actions.isNotEmpty) ...[
+                        const SizedBox(height: AppInsets.md),
+                        Wrap(
+                          spacing: AppInsets.sm,
+                          runSpacing: AppInsets.sm,
+                          children: actions,
+                        ),
+                      ],
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(child: titleBlock),
+                      if (actions.isNotEmpty) ...[
+                        const SizedBox(width: AppInsets.md),
+                        Wrap(
+                          spacing: AppInsets.sm,
+                          runSpacing: AppInsets.sm,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: actions,
+                        ),
+                      ],
+                    ],
+                  ),
+          );
+        },
+      ),
+    );
+  }
+}

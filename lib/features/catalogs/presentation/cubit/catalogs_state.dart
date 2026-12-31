@@ -1,0 +1,57 @@
+import 'package:equatable/equatable.dart';
+
+import '../../domain/entities/category.dart';
+import '../../domain/entities/person.dart';
+import '../../domain/entities/product.dart';
+
+enum CatalogsStatus { initial, loading, loaded, failure }
+
+final class CatalogsState extends Equatable {
+  const CatalogsState({
+    this.status = CatalogsStatus.initial,
+    this.categories = const [],
+    this.products = const [],
+    this.people = const [],
+    this.isSubmitting = false,
+    this.errorMessage,
+  });
+
+  final CatalogsStatus status;
+  final List<Category> categories;
+  final List<Product> products;
+  final List<Person> people;
+  final bool isSubmitting;
+  final String? errorMessage;
+
+  List<Category> get activeCategories =>
+      categories.where((c) => c.isActive).toList(growable: false);
+
+  CatalogsState copyWith({
+    CatalogsStatus? status,
+    List<Category>? categories,
+    List<Product>? products,
+    List<Person>? people,
+    bool? isSubmitting,
+    String? errorMessage,
+    bool clearError = false,
+  }) {
+    return CatalogsState(
+      status: status ?? this.status,
+      categories: categories ?? this.categories,
+      products: products ?? this.products,
+      people: people ?? this.people,
+      isSubmitting: isSubmitting ?? this.isSubmitting,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    status,
+    categories,
+    products,
+    people,
+    isSubmitting,
+    errorMessage,
+  ];
+}

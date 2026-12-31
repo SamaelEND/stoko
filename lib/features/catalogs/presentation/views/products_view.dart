@@ -1,0 +1,448 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/presentation/dialogs/app_confirm_dialog.dart';
+import '../../../../core/presentation/popovers/adaptive_filter_anchor.dart';
+import '../../../../core/presentation/popovers/app_filter_panel_components.dart';
+import '../../../../core/presentation/widgets/app_list_toolbar.dart';
+import '../../../../core/presentation/widgets/app_page_header.dart';
+import '../../../../core/presentation/widgets/app_speed_dial_fab.dart';
+import '../../../../core/presentation/widgets/card_grid.dart';
+import '../../../../core/presentation/widgets/content_bounds.dart';
+import '../../../../core/presentation/widgets/generic_empty_state.dart';
+import '../../../../core/presentation/widgets/smart_search_bar.dart';
+import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/responsive.dart';
+import '../../domain/entities/category.dart';
+import '../../domain/entities/product.dart';
+import '../../domain/repositories/catalogs_repository.dart';
+import '../../domain/utils/product_sku_generator.dart';
+import '../cubit/catalogs_cubit.dart';
+import '../cubit/catalogs_state.dart';
+import '../widgets/catalog_cards.dart';
+import '../widgets/product_detail_sheet.dart';
+import '../widgets/product_form_dialog.dart';
+import '../widgets/products_table.dart';
+
+/// Vista del catálogo global de productos con búsqueda, panel de filtros y alta/edición.
+class ProductsView extends StatefulWidget {
+  const ProductsView({
+    super.key,
+    required this.onGoToCategories,
+    this.onGoToServicePoints,
+  });
+
+  final VoidCallback onGoToCategories;
+  final VoidCallback? onGoToServicePoints;
+
+  @override
+  State<ProductsView> createState() => _ProductsViewState();
+}
+
+class _ProductsViewState extends State<ProductsView> {
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
+  Set<int> _selectedCategoryIds = const {};
+  bool _showInactive = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  int get _activeFilterCount =>
+      (_selectedCategoryIds.isNotEmpty ? 1 : 0) + (_showInactive ? 1 : 0);
+
+  Future<void> _openForm(
+    BuildContext context,
+    List<Category> categories, {
+    Product? product,
+  }) async {
+    final cubit = context.read<CatalogsCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final existingSkus = product == null
+        ? await cubit.loadProductSkus()
+        : const <String>[];
+    if (!context.mounted) return;
+    final saved = await showProductFormDialog(
+      context: context,
+      categories: categories,
+      initialProduct: product,
+      existingSkus: existingSkus,
+      onSave: (payload) {
+        if (product == null) {
+          return cubit.createProduct(
+            CreateProductParams(
+              categoryId: payload.categoryId,
+              sku: payload.sku,
+              name: payload.name,
+              baseUnit: payload.baseUnit,
+              allowDecimals: payload.allowDecimals,
+              packages: payload.packages,
+              isActive: payload.isActive,
+            ),
+          );
+        }
+        return cubit.updateProduct(
+          UpdateProductParams(
+            id: product.id,
+            categoryId: payload.categoryId,
+            sku: payload.sku,
+            name: payload.name,
+            baseUnit: payload.baseUnit,
+            allowDecimals: payload.allowDecimals,
+            packages: payload.packages,
+            isActive: payload.isActive,
+          ),
+        );
+      },
+    );
+    if (saved == true && mounted) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            product == null ? 'Producto creado.' : 'Producto actualizado.',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _toggleActive(BuildContext context, Product product) async {
+    final willDeactivate = product.isActive;
+    final confirmed = await showAppConfirmDialog(
+      context: context,
+      title: willDeactivate ? 'Desactivar producto' : 'Activar producto',
+      message: willDeactivate
+          ? '¿Deseas desactivar "${product.name}"? Dejará de aparecer en búsquedas y registros nuevos, pero conservará su historial.'
+          : '¿Deseas reactivar "${product.name}"? Volverá a estar disponible para registros e inventario.',
+      confirmLabel: willDeactivate ? 'Desactivar' : 'Activar',
+      isDestructive: willDeactivate,
+    );
+    if (!confirmed || !context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final error = await context.read<CatalogsCubit>().toggleProductActive(
+      product,
+    );
+    if (!mounted) return;
+    final msg =
+        error ??
+        (willDeactivate ? 'Producto desactivado.' : 'Producto activo.');
+    messenger.showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  void _openDetail(
+    BuildContext context,
+    Product product,
+    String categoryName,
+    List<Category> formCategories,
+  ) {
+    showProductDetailSheet(
+      context: context,
+      product: product,
+      categoryName: categoryName,
+      onEdit: () => _openForm(context, formCategories, product: product),
+      onToggleActive: () => _toggleActive(context, product),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<CatalogsCubit, CatalogsState>(
+      builder: (context, state) {
+        if (state.status == CatalogsStatus.initial ||
+            state.status == CatalogsStatus.loading) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (state.status == CatalogsStatus.failure) {
+          return GenericEmptyState(
+            icon: Icons.error_outline_rounded,
+            title: 'No se pudo cargar el catálogo',
+            subtitle: state.errorMessage ?? 'Ocurrió un error al consultar.',
+            actionLabel: 'Reintentar',
+            onAction: () => context.read<CatalogsCubit>().loadAll(),
+            isError: true,
+          );
+        }
+
+        final categoryById = <int, Category>{
+          for (final c in state.categories) c.id: c,
+        };
+        final selectableCategories = state.activeCategories;
+        final normalizedQuery = _searchQuery.trim().toLowerCase();
+
+        final filtered = state.products
+            .where((product) {
+              if (!_showInactive && !product.isActive) return false;
+              if (_selectedCategoryIds.isNotEmpty &&
+                  !_selectedCategoryIds.contains(product.categoryId)) {
+                return false;
+              }
+              if (normalizedQuery.isNotEmpty) {
+                final categoryName = categoryById[product.categoryId]?.name;
+                return ProductSkuGenerator.matchesSearchTokens(
+                  normalizedQuery,
+                  [product.sku, product.name, product.baseUnit, categoryName],
+                );
+              }
+              return true;
+            })
+            .toList(growable: false);
+
+        final countByCategory = <int, int>{};
+        for (final product in state.products) {
+          if (!_showInactive && !product.isActive) continue;
+          countByCategory[product.categoryId] =
+              (countByCategory[product.categoryId] ?? 0) + 1;
+        }
+
+        final compact = context.isCompact;
+        final countLabel = filtered.length == 1 ? 'producto' : 'productos';
+        final toolbar = AppListToolbar(
+          count: filtered.length,
+          countLabel: countLabel,
+          subtitle: 'Productos, insumos y materia prima',
+          showCounter: !compact,
+          searchBar: SmartSearchBar(
+            controller: _searchController,
+            labelText: 'Buscar por SKU, producto o categoría',
+            onChanged: (value) => setState(() => _searchQuery = value),
+          ),
+          filterAnchor: AdaptiveFilterAnchor(
+            activeCount: _activeFilterCount,
+            sheetTitle: 'Filtrar productos',
+            contentBuilder: (_, close) => StatefulBuilder(
+              builder: (context, setPanelState) => AppFilterPanelFrame(
+                title: 'Filtros',
+                activeCount: _activeFilterCount,
+                filteredCount: filtered.length,
+                totalCount: state.products.length,
+                onClearAll: () {
+                  setState(() {
+                    _selectedCategoryIds = const {};
+                    _showInactive = false;
+                  });
+                  setPanelState(() {});
+                },
+                onClose: close,
+                children: [
+                  const AppFilterSectionLabel(label: 'VISIBILIDAD'),
+                  const SizedBox(height: AppInsets.sm),
+                  AppFilterSegmentedBar<bool>(
+                    selected: _showInactive,
+                    options: const [(false, 'Solo activos'), (true, 'Todos')],
+                    onChanged: (value) {
+                      setState(() => _showInactive = value);
+                      setPanelState(() {});
+                    },
+                  ),
+                  if (selectableCategories.isNotEmpty) ...[
+                    const SizedBox(height: AppInsets.lg),
+                    AppFilterSectionLabel(
+                      label: 'CATEGORÍA',
+                      actionLabel: _selectedCategoryIds.isNotEmpty
+                          ? 'Todas'
+                          : null,
+                      onAction: () {
+                        setState(() => _selectedCategoryIds = const {});
+                        setPanelState(() {});
+                      },
+                    ),
+                    const SizedBox(height: AppInsets.xs),
+                    for (final category in selectableCategories)
+                      AppFilterCheckRow(
+                        label: category.name,
+                        count: countByCategory[category.id] ?? 0,
+                        checked: _selectedCategoryIds.contains(category.id),
+                        onTap: () {
+                          setState(() {
+                            final next = {..._selectedCategoryIds};
+                            if (!next.add(category.id)) {
+                              next.remove(category.id);
+                            }
+                            _selectedCategoryIds = next;
+                          });
+                          setPanelState(() {});
+                        },
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+
+        return Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          floatingActionButton: compact && selectableCategories.isNotEmpty
+              ? AppSpeedDialFab(
+                  heroTag: 'fab_products',
+                  isDisabled: state.isSubmitting,
+                  actions: [
+                    AppSpeedDialAction(
+                      icon: Icons.add_rounded,
+                      label: 'Nuevo producto',
+                      onTap: () => _openForm(context, selectableCategories),
+                    ),
+                  ],
+                )
+              : null,
+          body: Column(
+            children: [
+              AppPageHeader(
+                sectionLabel: 'Inventario',
+                title: 'Catálogo',
+                showServicePointPill: false,
+                subtitle: compact
+                    ? 'Insumos y materia prima · ${filtered.length} $countLabel'
+                    : null,
+                onManageServicePoints: widget.onGoToServicePoints,
+                actions: [
+                  if (!compact && selectableCategories.isNotEmpty)
+                    FilledButton.icon(
+                      onPressed: state.isSubmitting
+                          ? null
+                          : () => _openForm(context, selectableCategories),
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Nuevo producto'),
+                    ),
+                ],
+              ),
+              Expanded(
+                child: ContentBounds(
+                  child: _buildBody(
+                    context,
+                    toolbar,
+                    state,
+                    filtered,
+                    categoryById,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    Widget header,
+    CatalogsState state,
+    List<Product> filtered,
+    Map<int, Category> categoryById,
+  ) {
+    final selectableCategories = state.activeCategories;
+    Widget? emptyState;
+    if (state.categories.isEmpty) {
+      emptyState = GenericEmptyState(
+        icon: Icons.category_outlined,
+        title: 'Primero crea una categoría',
+        subtitle: 'Organiza tus productos, insumos y materia prima por categoría (ej. Refrescos, Tortillas, Harinas) antes de darlos de alta.',
+        actionLabel: 'Ir a categorías',
+        onAction: widget.onGoToCategories,
+      );
+    } else if (state.products.isEmpty) {
+      emptyState = GenericEmptyState(
+        icon: Icons.inventory_2_outlined,
+        title: 'Aún no hay productos ni insumos',
+        subtitle: 'Registra aquí tus productos, insumos y materia prima base una sola vez (con su unidad y empaque) para controlar existencias en todos tus puntos de servicio.',
+        actionLabel: selectableCategories.isEmpty ? null : 'Crear producto',
+        onAction: selectableCategories.isEmpty
+            ? null
+            : () => _openForm(context, selectableCategories),
+      );
+    } else if (filtered.isEmpty) {
+      emptyState = GenericEmptyState(
+        icon: Icons.search_off_rounded,
+        title: 'Sin resultados',
+        subtitle: 'Prueba con otro término de búsqueda o limpia los filtros.',
+        actionLabel: 'Limpiar filtros',
+        onAction: () {
+          _searchController.clear();
+          setState(() {
+            _searchQuery = '';
+            _selectedCategoryIds = const {};
+            _showInactive = false;
+          });
+        },
+      );
+    }
+
+    if (!context.isCompact) {
+      return ListView(
+        children: [
+          header,
+          const SizedBox(height: AppInsets.md),
+          emptyState ??
+              ProductsDataTable(
+                products: filtered,
+                categoryById: categoryById,
+                isBusy: state.isSubmitting,
+                onSelectProduct: (product) => _openDetail(
+                  context,
+                  product,
+                  categoryById[product.categoryId]?.name ?? 'Sin categoría',
+                  _formCategoriesFor(
+                    product,
+                    categoryById,
+                    selectableCategories,
+                  ),
+                ),
+                onEditProduct: (product) => _openForm(
+                  context,
+                  _formCategoriesFor(
+                    product,
+                    categoryById,
+                    selectableCategories,
+                  ),
+                  product: product,
+                ),
+                onToggleActive: (product) => _toggleActive(context, product),
+              ),
+        ],
+      );
+    }
+
+    Widget buildCard(BuildContext context, int index) {
+      final product = filtered[index];
+      final categoryName =
+          categoryById[product.categoryId]?.name ?? 'Sin categoría';
+      final formCategories = _formCategoriesFor(
+        product,
+        categoryById,
+        selectableCategories,
+      );
+      return ProductCard(
+        product: product,
+        categoryName: categoryName,
+        isBusy: state.isSubmitting,
+        onTap: () =>
+            _openDetail(context, product, categoryName, formCategories),
+        onEdit: () => _openForm(context, formCategories, product: product),
+        onToggleActive: () => _toggleActive(context, product),
+      );
+    }
+
+    return CardGrid(
+      header: header,
+      itemCount: emptyState != null ? 0 : filtered.length,
+      emptyState: emptyState,
+      horizontalCard: buildCard,
+      verticalCard: buildCard,
+    );
+  }
+
+  List<Category> _formCategoriesFor(
+    Product product,
+    Map<int, Category> categoryById,
+    List<Category> selectableCategories,
+  ) => [
+    ...selectableCategories,
+    if (categoryById[product.categoryId] case final cat? when !cat.isActive)
+      cat,
+  ];
+}

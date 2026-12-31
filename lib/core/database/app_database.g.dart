@@ -1,0 +1,9431 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'app_database.dart';
+
+// ignore_for_file: type=lint
+class $CategoriesTable extends Categories
+    with TableInfo<$CategoriesTable, CategoryData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CategoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  @override
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+    'code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, code, name, isActive];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'categories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CategoryData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('code')) {
+      context.handle(
+        _codeMeta,
+        code.isAcceptableOrUnknown(data['code']!, _codeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_codeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CategoryData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CategoryData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      code: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      isActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active'],
+      )!,
+    );
+  }
+
+  @override
+  $CategoriesTable createAlias(String alias) {
+    return $CategoriesTable(attachedDatabase, alias);
+  }
+}
+
+class CategoryData extends DataClass implements Insertable<CategoryData> {
+  final int id;
+  final String code;
+  final String name;
+  final bool isActive;
+  const CategoryData({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.isActive,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['code'] = Variable<String>(code);
+    map['name'] = Variable<String>(name);
+    map['is_active'] = Variable<bool>(isActive);
+    return map;
+  }
+
+  CategoriesCompanion toCompanion(bool nullToAbsent) {
+    return CategoriesCompanion(
+      id: Value(id),
+      code: Value(code),
+      name: Value(name),
+      isActive: Value(isActive),
+    );
+  }
+
+  factory CategoryData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CategoryData(
+      id: serializer.fromJson<int>(json['id']),
+      code: serializer.fromJson<String>(json['code']),
+      name: serializer.fromJson<String>(json['name']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'code': serializer.toJson<String>(code),
+      'name': serializer.toJson<String>(name),
+      'isActive': serializer.toJson<bool>(isActive),
+    };
+  }
+
+  CategoryData copyWith({
+    int? id,
+    String? code,
+    String? name,
+    bool? isActive,
+  }) => CategoryData(
+    id: id ?? this.id,
+    code: code ?? this.code,
+    name: name ?? this.name,
+    isActive: isActive ?? this.isActive,
+  );
+  CategoryData copyWithCompanion(CategoriesCompanion data) {
+    return CategoryData(
+      id: data.id.present ? data.id.value : this.id,
+      code: data.code.present ? data.code.value : this.code,
+      name: data.name.present ? data.name.value : this.name,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CategoryData(')
+          ..write('id: $id, ')
+          ..write('code: $code, ')
+          ..write('name: $name, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, code, name, isActive);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CategoryData &&
+          other.id == this.id &&
+          other.code == this.code &&
+          other.name == this.name &&
+          other.isActive == this.isActive);
+}
+
+class CategoriesCompanion extends UpdateCompanion<CategoryData> {
+  final Value<int> id;
+  final Value<String> code;
+  final Value<String> name;
+  final Value<bool> isActive;
+  const CategoriesCompanion({
+    this.id = const Value.absent(),
+    this.code = const Value.absent(),
+    this.name = const Value.absent(),
+    this.isActive = const Value.absent(),
+  });
+  CategoriesCompanion.insert({
+    this.id = const Value.absent(),
+    required String code,
+    required String name,
+    this.isActive = const Value.absent(),
+  }) : code = Value(code),
+       name = Value(name);
+  static Insertable<CategoryData> custom({
+    Expression<int>? id,
+    Expression<String>? code,
+    Expression<String>? name,
+    Expression<bool>? isActive,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (code != null) 'code': code,
+      if (name != null) 'name': name,
+      if (isActive != null) 'is_active': isActive,
+    });
+  }
+
+  CategoriesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? code,
+    Value<String>? name,
+    Value<bool>? isActive,
+  }) {
+    return CategoriesCompanion(
+      id: id ?? this.id,
+      code: code ?? this.code,
+      name: name ?? this.name,
+      isActive: isActive ?? this.isActive,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CategoriesCompanion(')
+          ..write('id: $id, ')
+          ..write('code: $code, ')
+          ..write('name: $name, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProductsTable extends Products
+    with TableInfo<$ProductsTable, ProductData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProductsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<int> categoryId = GeneratedColumn<int>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES categories (id)',
+    ),
+  );
+  static const VerificationMeta _skuMeta = const VerificationMeta('sku');
+  @override
+  late final GeneratedColumn<String> sku = GeneratedColumn<String>(
+    'sku',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _baseUnitMeta = const VerificationMeta(
+    'baseUnit',
+  );
+  @override
+  late final GeneratedColumn<String> baseUnit = GeneratedColumn<String>(
+    'base_unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _allowDecimalsMeta = const VerificationMeta(
+    'allowDecimals',
+  );
+  @override
+  late final GeneratedColumn<bool> allowDecimals = GeneratedColumn<bool>(
+    'allow_decimals',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("allow_decimals" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _packageNameMeta = const VerificationMeta(
+    'packageName',
+  );
+  @override
+  late final GeneratedColumn<String> packageName = GeneratedColumn<String>(
+    'package_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _quantityPerPackageThousandthsMeta =
+      const VerificationMeta('quantityPerPackageThousandths');
+  @override
+  late final GeneratedColumn<int> quantityPerPackageThousandths =
+      GeneratedColumn<int>(
+        'quantity_per_package_thousandths',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    categoryId,
+    sku,
+    name,
+    baseUnit,
+    allowDecimals,
+    packageName,
+    quantityPerPackageThousandths,
+    isActive,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'products';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProductData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('sku')) {
+      context.handle(
+        _skuMeta,
+        sku.isAcceptableOrUnknown(data['sku']!, _skuMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_skuMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('base_unit')) {
+      context.handle(
+        _baseUnitMeta,
+        baseUnit.isAcceptableOrUnknown(data['base_unit']!, _baseUnitMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_baseUnitMeta);
+    }
+    if (data.containsKey('allow_decimals')) {
+      context.handle(
+        _allowDecimalsMeta,
+        allowDecimals.isAcceptableOrUnknown(
+          data['allow_decimals']!,
+          _allowDecimalsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('package_name')) {
+      context.handle(
+        _packageNameMeta,
+        packageName.isAcceptableOrUnknown(
+          data['package_name']!,
+          _packageNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('quantity_per_package_thousandths')) {
+      context.handle(
+        _quantityPerPackageThousandthsMeta,
+        quantityPerPackageThousandths.isAcceptableOrUnknown(
+          data['quantity_per_package_thousandths']!,
+          _quantityPerPackageThousandthsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ProductData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProductData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}category_id'],
+      )!,
+      sku: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sku'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      baseUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}base_unit'],
+      )!,
+      allowDecimals: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}allow_decimals'],
+      )!,
+      packageName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}package_name'],
+      ),
+      quantityPerPackageThousandths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity_per_package_thousandths'],
+      ),
+      isActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active'],
+      )!,
+    );
+  }
+
+  @override
+  $ProductsTable createAlias(String alias) {
+    return $ProductsTable(attachedDatabase, alias);
+  }
+}
+
+class ProductData extends DataClass implements Insertable<ProductData> {
+  final int id;
+  final int categoryId;
+  final String sku;
+  final String name;
+  final String baseUnit;
+  final bool allowDecimals;
+  final String? packageName;
+  final int? quantityPerPackageThousandths;
+  final bool isActive;
+  const ProductData({
+    required this.id,
+    required this.categoryId,
+    required this.sku,
+    required this.name,
+    required this.baseUnit,
+    required this.allowDecimals,
+    this.packageName,
+    this.quantityPerPackageThousandths,
+    required this.isActive,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['category_id'] = Variable<int>(categoryId);
+    map['sku'] = Variable<String>(sku);
+    map['name'] = Variable<String>(name);
+    map['base_unit'] = Variable<String>(baseUnit);
+    map['allow_decimals'] = Variable<bool>(allowDecimals);
+    if (!nullToAbsent || packageName != null) {
+      map['package_name'] = Variable<String>(packageName);
+    }
+    if (!nullToAbsent || quantityPerPackageThousandths != null) {
+      map['quantity_per_package_thousandths'] = Variable<int>(
+        quantityPerPackageThousandths,
+      );
+    }
+    map['is_active'] = Variable<bool>(isActive);
+    return map;
+  }
+
+  ProductsCompanion toCompanion(bool nullToAbsent) {
+    return ProductsCompanion(
+      id: Value(id),
+      categoryId: Value(categoryId),
+      sku: Value(sku),
+      name: Value(name),
+      baseUnit: Value(baseUnit),
+      allowDecimals: Value(allowDecimals),
+      packageName: packageName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(packageName),
+      quantityPerPackageThousandths:
+          quantityPerPackageThousandths == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quantityPerPackageThousandths),
+      isActive: Value(isActive),
+    );
+  }
+
+  factory ProductData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProductData(
+      id: serializer.fromJson<int>(json['id']),
+      categoryId: serializer.fromJson<int>(json['categoryId']),
+      sku: serializer.fromJson<String>(json['sku']),
+      name: serializer.fromJson<String>(json['name']),
+      baseUnit: serializer.fromJson<String>(json['baseUnit']),
+      allowDecimals: serializer.fromJson<bool>(json['allowDecimals']),
+      packageName: serializer.fromJson<String?>(json['packageName']),
+      quantityPerPackageThousandths: serializer.fromJson<int?>(
+        json['quantityPerPackageThousandths'],
+      ),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'categoryId': serializer.toJson<int>(categoryId),
+      'sku': serializer.toJson<String>(sku),
+      'name': serializer.toJson<String>(name),
+      'baseUnit': serializer.toJson<String>(baseUnit),
+      'allowDecimals': serializer.toJson<bool>(allowDecimals),
+      'packageName': serializer.toJson<String?>(packageName),
+      'quantityPerPackageThousandths': serializer.toJson<int?>(
+        quantityPerPackageThousandths,
+      ),
+      'isActive': serializer.toJson<bool>(isActive),
+    };
+  }
+
+  ProductData copyWith({
+    int? id,
+    int? categoryId,
+    String? sku,
+    String? name,
+    String? baseUnit,
+    bool? allowDecimals,
+    Value<String?> packageName = const Value.absent(),
+    Value<int?> quantityPerPackageThousandths = const Value.absent(),
+    bool? isActive,
+  }) => ProductData(
+    id: id ?? this.id,
+    categoryId: categoryId ?? this.categoryId,
+    sku: sku ?? this.sku,
+    name: name ?? this.name,
+    baseUnit: baseUnit ?? this.baseUnit,
+    allowDecimals: allowDecimals ?? this.allowDecimals,
+    packageName: packageName.present ? packageName.value : this.packageName,
+    quantityPerPackageThousandths: quantityPerPackageThousandths.present
+        ? quantityPerPackageThousandths.value
+        : this.quantityPerPackageThousandths,
+    isActive: isActive ?? this.isActive,
+  );
+  ProductData copyWithCompanion(ProductsCompanion data) {
+    return ProductData(
+      id: data.id.present ? data.id.value : this.id,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      sku: data.sku.present ? data.sku.value : this.sku,
+      name: data.name.present ? data.name.value : this.name,
+      baseUnit: data.baseUnit.present ? data.baseUnit.value : this.baseUnit,
+      allowDecimals: data.allowDecimals.present
+          ? data.allowDecimals.value
+          : this.allowDecimals,
+      packageName: data.packageName.present
+          ? data.packageName.value
+          : this.packageName,
+      quantityPerPackageThousandths: data.quantityPerPackageThousandths.present
+          ? data.quantityPerPackageThousandths.value
+          : this.quantityPerPackageThousandths,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductData(')
+          ..write('id: $id, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('sku: $sku, ')
+          ..write('name: $name, ')
+          ..write('baseUnit: $baseUnit, ')
+          ..write('allowDecimals: $allowDecimals, ')
+          ..write('packageName: $packageName, ')
+          ..write(
+            'quantityPerPackageThousandths: $quantityPerPackageThousandths, ',
+          )
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    categoryId,
+    sku,
+    name,
+    baseUnit,
+    allowDecimals,
+    packageName,
+    quantityPerPackageThousandths,
+    isActive,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProductData &&
+          other.id == this.id &&
+          other.categoryId == this.categoryId &&
+          other.sku == this.sku &&
+          other.name == this.name &&
+          other.baseUnit == this.baseUnit &&
+          other.allowDecimals == this.allowDecimals &&
+          other.packageName == this.packageName &&
+          other.quantityPerPackageThousandths ==
+              this.quantityPerPackageThousandths &&
+          other.isActive == this.isActive);
+}
+
+class ProductsCompanion extends UpdateCompanion<ProductData> {
+  final Value<int> id;
+  final Value<int> categoryId;
+  final Value<String> sku;
+  final Value<String> name;
+  final Value<String> baseUnit;
+  final Value<bool> allowDecimals;
+  final Value<String?> packageName;
+  final Value<int?> quantityPerPackageThousandths;
+  final Value<bool> isActive;
+  const ProductsCompanion({
+    this.id = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.sku = const Value.absent(),
+    this.name = const Value.absent(),
+    this.baseUnit = const Value.absent(),
+    this.allowDecimals = const Value.absent(),
+    this.packageName = const Value.absent(),
+    this.quantityPerPackageThousandths = const Value.absent(),
+    this.isActive = const Value.absent(),
+  });
+  ProductsCompanion.insert({
+    this.id = const Value.absent(),
+    required int categoryId,
+    required String sku,
+    required String name,
+    required String baseUnit,
+    this.allowDecimals = const Value.absent(),
+    this.packageName = const Value.absent(),
+    this.quantityPerPackageThousandths = const Value.absent(),
+    this.isActive = const Value.absent(),
+  }) : categoryId = Value(categoryId),
+       sku = Value(sku),
+       name = Value(name),
+       baseUnit = Value(baseUnit);
+  static Insertable<ProductData> custom({
+    Expression<int>? id,
+    Expression<int>? categoryId,
+    Expression<String>? sku,
+    Expression<String>? name,
+    Expression<String>? baseUnit,
+    Expression<bool>? allowDecimals,
+    Expression<String>? packageName,
+    Expression<int>? quantityPerPackageThousandths,
+    Expression<bool>? isActive,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (categoryId != null) 'category_id': categoryId,
+      if (sku != null) 'sku': sku,
+      if (name != null) 'name': name,
+      if (baseUnit != null) 'base_unit': baseUnit,
+      if (allowDecimals != null) 'allow_decimals': allowDecimals,
+      if (packageName != null) 'package_name': packageName,
+      if (quantityPerPackageThousandths != null)
+        'quantity_per_package_thousandths': quantityPerPackageThousandths,
+      if (isActive != null) 'is_active': isActive,
+    });
+  }
+
+  ProductsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? categoryId,
+    Value<String>? sku,
+    Value<String>? name,
+    Value<String>? baseUnit,
+    Value<bool>? allowDecimals,
+    Value<String?>? packageName,
+    Value<int?>? quantityPerPackageThousandths,
+    Value<bool>? isActive,
+  }) {
+    return ProductsCompanion(
+      id: id ?? this.id,
+      categoryId: categoryId ?? this.categoryId,
+      sku: sku ?? this.sku,
+      name: name ?? this.name,
+      baseUnit: baseUnit ?? this.baseUnit,
+      allowDecimals: allowDecimals ?? this.allowDecimals,
+      packageName: packageName ?? this.packageName,
+      quantityPerPackageThousandths:
+          quantityPerPackageThousandths ?? this.quantityPerPackageThousandths,
+      isActive: isActive ?? this.isActive,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<int>(categoryId.value);
+    }
+    if (sku.present) {
+      map['sku'] = Variable<String>(sku.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (baseUnit.present) {
+      map['base_unit'] = Variable<String>(baseUnit.value);
+    }
+    if (allowDecimals.present) {
+      map['allow_decimals'] = Variable<bool>(allowDecimals.value);
+    }
+    if (packageName.present) {
+      map['package_name'] = Variable<String>(packageName.value);
+    }
+    if (quantityPerPackageThousandths.present) {
+      map['quantity_per_package_thousandths'] = Variable<int>(
+        quantityPerPackageThousandths.value,
+      );
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductsCompanion(')
+          ..write('id: $id, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('sku: $sku, ')
+          ..write('name: $name, ')
+          ..write('baseUnit: $baseUnit, ')
+          ..write('allowDecimals: $allowDecimals, ')
+          ..write('packageName: $packageName, ')
+          ..write(
+            'quantityPerPackageThousandths: $quantityPerPackageThousandths, ',
+          )
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProductPackagesTable extends ProductPackages
+    with TableInfo<$ProductPackagesTable, ProductPackageData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProductPackagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  @override
+  late final GeneratedColumn<int> productId = GeneratedColumn<int>(
+    'product_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES products (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quantityPerPackageThousandthsMeta =
+      const VerificationMeta('quantityPerPackageThousandths');
+  @override
+  late final GeneratedColumn<int> quantityPerPackageThousandths =
+      GeneratedColumn<int>(
+        'quantity_per_package_thousandths',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    productId,
+    name,
+    quantityPerPackageThousandths,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'product_packages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProductPackageData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_productIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('quantity_per_package_thousandths')) {
+      context.handle(
+        _quantityPerPackageThousandthsMeta,
+        quantityPerPackageThousandths.isAcceptableOrUnknown(
+          data['quantity_per_package_thousandths']!,
+          _quantityPerPackageThousandthsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_quantityPerPackageThousandthsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ProductPackageData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProductPackageData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}product_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      quantityPerPackageThousandths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity_per_package_thousandths'],
+      )!,
+    );
+  }
+
+  @override
+  $ProductPackagesTable createAlias(String alias) {
+    return $ProductPackagesTable(attachedDatabase, alias);
+  }
+}
+
+class ProductPackageData extends DataClass
+    implements Insertable<ProductPackageData> {
+  final int id;
+  final int productId;
+  final String name;
+  final int quantityPerPackageThousandths;
+  const ProductPackageData({
+    required this.id,
+    required this.productId,
+    required this.name,
+    required this.quantityPerPackageThousandths,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['product_id'] = Variable<int>(productId);
+    map['name'] = Variable<String>(name);
+    map['quantity_per_package_thousandths'] = Variable<int>(
+      quantityPerPackageThousandths,
+    );
+    return map;
+  }
+
+  ProductPackagesCompanion toCompanion(bool nullToAbsent) {
+    return ProductPackagesCompanion(
+      id: Value(id),
+      productId: Value(productId),
+      name: Value(name),
+      quantityPerPackageThousandths: Value(quantityPerPackageThousandths),
+    );
+  }
+
+  factory ProductPackageData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProductPackageData(
+      id: serializer.fromJson<int>(json['id']),
+      productId: serializer.fromJson<int>(json['productId']),
+      name: serializer.fromJson<String>(json['name']),
+      quantityPerPackageThousandths: serializer.fromJson<int>(
+        json['quantityPerPackageThousandths'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'productId': serializer.toJson<int>(productId),
+      'name': serializer.toJson<String>(name),
+      'quantityPerPackageThousandths': serializer.toJson<int>(
+        quantityPerPackageThousandths,
+      ),
+    };
+  }
+
+  ProductPackageData copyWith({
+    int? id,
+    int? productId,
+    String? name,
+    int? quantityPerPackageThousandths,
+  }) => ProductPackageData(
+    id: id ?? this.id,
+    productId: productId ?? this.productId,
+    name: name ?? this.name,
+    quantityPerPackageThousandths:
+        quantityPerPackageThousandths ?? this.quantityPerPackageThousandths,
+  );
+  ProductPackageData copyWithCompanion(ProductPackagesCompanion data) {
+    return ProductPackageData(
+      id: data.id.present ? data.id.value : this.id,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      name: data.name.present ? data.name.value : this.name,
+      quantityPerPackageThousandths: data.quantityPerPackageThousandths.present
+          ? data.quantityPerPackageThousandths.value
+          : this.quantityPerPackageThousandths,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductPackageData(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('name: $name, ')
+          ..write(
+            'quantityPerPackageThousandths: $quantityPerPackageThousandths',
+          )
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, productId, name, quantityPerPackageThousandths);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProductPackageData &&
+          other.id == this.id &&
+          other.productId == this.productId &&
+          other.name == this.name &&
+          other.quantityPerPackageThousandths ==
+              this.quantityPerPackageThousandths);
+}
+
+class ProductPackagesCompanion extends UpdateCompanion<ProductPackageData> {
+  final Value<int> id;
+  final Value<int> productId;
+  final Value<String> name;
+  final Value<int> quantityPerPackageThousandths;
+  const ProductPackagesCompanion({
+    this.id = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.quantityPerPackageThousandths = const Value.absent(),
+  });
+  ProductPackagesCompanion.insert({
+    this.id = const Value.absent(),
+    required int productId,
+    required String name,
+    required int quantityPerPackageThousandths,
+  }) : productId = Value(productId),
+       name = Value(name),
+       quantityPerPackageThousandths = Value(quantityPerPackageThousandths);
+  static Insertable<ProductPackageData> custom({
+    Expression<int>? id,
+    Expression<int>? productId,
+    Expression<String>? name,
+    Expression<int>? quantityPerPackageThousandths,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (productId != null) 'product_id': productId,
+      if (name != null) 'name': name,
+      if (quantityPerPackageThousandths != null)
+        'quantity_per_package_thousandths': quantityPerPackageThousandths,
+    });
+  }
+
+  ProductPackagesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? productId,
+    Value<String>? name,
+    Value<int>? quantityPerPackageThousandths,
+  }) {
+    return ProductPackagesCompanion(
+      id: id ?? this.id,
+      productId: productId ?? this.productId,
+      name: name ?? this.name,
+      quantityPerPackageThousandths:
+          quantityPerPackageThousandths ?? this.quantityPerPackageThousandths,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<int>(productId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (quantityPerPackageThousandths.present) {
+      map['quantity_per_package_thousandths'] = Variable<int>(
+        quantityPerPackageThousandths.value,
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductPackagesCompanion(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('name: $name, ')
+          ..write(
+            'quantityPerPackageThousandths: $quantityPerPackageThousandths',
+          )
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PeopleTable extends People with TableInfo<$PeopleTable, PersonData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PeopleTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _aliasMeta = const VerificationMeta('alias');
+  @override
+  late final GeneratedColumn<String> alias = GeneratedColumn<String>(
+    'alias',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, alias, isActive];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'people';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PersonData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('alias')) {
+      context.handle(
+        _aliasMeta,
+        alias.isAcceptableOrUnknown(data['alias']!, _aliasMeta),
+      );
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PersonData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PersonData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      alias: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}alias'],
+      ),
+      isActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active'],
+      )!,
+    );
+  }
+
+  @override
+  $PeopleTable createAlias(String alias) {
+    return $PeopleTable(attachedDatabase, alias);
+  }
+}
+
+class PersonData extends DataClass implements Insertable<PersonData> {
+  final int id;
+  final String name;
+  final String? alias;
+  final bool isActive;
+  const PersonData({
+    required this.id,
+    required this.name,
+    this.alias,
+    required this.isActive,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || alias != null) {
+      map['alias'] = Variable<String>(alias);
+    }
+    map['is_active'] = Variable<bool>(isActive);
+    return map;
+  }
+
+  PeopleCompanion toCompanion(bool nullToAbsent) {
+    return PeopleCompanion(
+      id: Value(id),
+      name: Value(name),
+      alias: alias == null && nullToAbsent
+          ? const Value.absent()
+          : Value(alias),
+      isActive: Value(isActive),
+    );
+  }
+
+  factory PersonData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PersonData(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      alias: serializer.fromJson<String?>(json['alias']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'alias': serializer.toJson<String?>(alias),
+      'isActive': serializer.toJson<bool>(isActive),
+    };
+  }
+
+  PersonData copyWith({
+    int? id,
+    String? name,
+    Value<String?> alias = const Value.absent(),
+    bool? isActive,
+  }) => PersonData(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    alias: alias.present ? alias.value : this.alias,
+    isActive: isActive ?? this.isActive,
+  );
+  PersonData copyWithCompanion(PeopleCompanion data) {
+    return PersonData(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      alias: data.alias.present ? data.alias.value : this.alias,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PersonData(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('alias: $alias, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, alias, isActive);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PersonData &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.alias == this.alias &&
+          other.isActive == this.isActive);
+}
+
+class PeopleCompanion extends UpdateCompanion<PersonData> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<String?> alias;
+  final Value<bool> isActive;
+  const PeopleCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.alias = const Value.absent(),
+    this.isActive = const Value.absent(),
+  });
+  PeopleCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    this.alias = const Value.absent(),
+    this.isActive = const Value.absent(),
+  }) : name = Value(name);
+  static Insertable<PersonData> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<String>? alias,
+    Expression<bool>? isActive,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (alias != null) 'alias': alias,
+      if (isActive != null) 'is_active': isActive,
+    });
+  }
+
+  PeopleCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<String?>? alias,
+    Value<bool>? isActive,
+  }) {
+    return PeopleCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      alias: alias ?? this.alias,
+      isActive: isActive ?? this.isActive,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (alias.present) {
+      map['alias'] = Variable<String>(alias.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PeopleCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('alias: $alias, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ServicePointsTable extends ServicePoints
+    with TableInfo<$ServicePointsTable, ServicePointData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ServicePointsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startDateMeta = const VerificationMeta(
+    'startDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startDate = GeneratedColumn<DateTime>(
+    'start_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endDateMeta = const VerificationMeta(
+    'endDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endDate = GeneratedColumn<DateTime>(
+    'end_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _timezoneMeta = const VerificationMeta(
+    'timezone',
+  );
+  @override
+  late final GeneratedColumn<String> timezone = GeneratedColumn<String>(
+    'timezone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('America/Merida'),
+  );
+  static const VerificationMeta _originPointIdMeta = const VerificationMeta(
+    'originPointId',
+  );
+  @override
+  late final GeneratedColumn<int> originPointId = GeneratedColumn<int>(
+    'origin_point_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES service_points (id)',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    startDate,
+    endDate,
+    status,
+    timezone,
+    originPointId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'service_points';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ServicePointData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('start_date')) {
+      context.handle(
+        _startDateMeta,
+        startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startDateMeta);
+    }
+    if (data.containsKey('end_date')) {
+      context.handle(
+        _endDateMeta,
+        endDate.isAcceptableOrUnknown(data['end_date']!, _endDateMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('timezone')) {
+      context.handle(
+        _timezoneMeta,
+        timezone.isAcceptableOrUnknown(data['timezone']!, _timezoneMeta),
+      );
+    }
+    if (data.containsKey('origin_point_id')) {
+      context.handle(
+        _originPointIdMeta,
+        originPointId.isAcceptableOrUnknown(
+          data['origin_point_id']!,
+          _originPointIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ServicePointData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ServicePointData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      startDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}start_date'],
+      )!,
+      endDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}end_date'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      timezone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}timezone'],
+      )!,
+      originPointId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}origin_point_id'],
+      ),
+    );
+  }
+
+  @override
+  $ServicePointsTable createAlias(String alias) {
+    return $ServicePointsTable(attachedDatabase, alias);
+  }
+}
+
+class ServicePointData extends DataClass
+    implements Insertable<ServicePointData> {
+  final int id;
+  final String name;
+  final DateTime startDate;
+  final DateTime? endDate;
+  final String status;
+  final String timezone;
+  final int? originPointId;
+  const ServicePointData({
+    required this.id,
+    required this.name,
+    required this.startDate,
+    this.endDate,
+    required this.status,
+    required this.timezone,
+    this.originPointId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['start_date'] = Variable<DateTime>(startDate);
+    if (!nullToAbsent || endDate != null) {
+      map['end_date'] = Variable<DateTime>(endDate);
+    }
+    map['status'] = Variable<String>(status);
+    map['timezone'] = Variable<String>(timezone);
+    if (!nullToAbsent || originPointId != null) {
+      map['origin_point_id'] = Variable<int>(originPointId);
+    }
+    return map;
+  }
+
+  ServicePointsCompanion toCompanion(bool nullToAbsent) {
+    return ServicePointsCompanion(
+      id: Value(id),
+      name: Value(name),
+      startDate: Value(startDate),
+      endDate: endDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endDate),
+      status: Value(status),
+      timezone: Value(timezone),
+      originPointId: originPointId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originPointId),
+    );
+  }
+
+  factory ServicePointData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ServicePointData(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      startDate: serializer.fromJson<DateTime>(json['startDate']),
+      endDate: serializer.fromJson<DateTime?>(json['endDate']),
+      status: serializer.fromJson<String>(json['status']),
+      timezone: serializer.fromJson<String>(json['timezone']),
+      originPointId: serializer.fromJson<int?>(json['originPointId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'startDate': serializer.toJson<DateTime>(startDate),
+      'endDate': serializer.toJson<DateTime?>(endDate),
+      'status': serializer.toJson<String>(status),
+      'timezone': serializer.toJson<String>(timezone),
+      'originPointId': serializer.toJson<int?>(originPointId),
+    };
+  }
+
+  ServicePointData copyWith({
+    int? id,
+    String? name,
+    DateTime? startDate,
+    Value<DateTime?> endDate = const Value.absent(),
+    String? status,
+    String? timezone,
+    Value<int?> originPointId = const Value.absent(),
+  }) => ServicePointData(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    startDate: startDate ?? this.startDate,
+    endDate: endDate.present ? endDate.value : this.endDate,
+    status: status ?? this.status,
+    timezone: timezone ?? this.timezone,
+    originPointId: originPointId.present
+        ? originPointId.value
+        : this.originPointId,
+  );
+  ServicePointData copyWithCompanion(ServicePointsCompanion data) {
+    return ServicePointData(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      startDate: data.startDate.present ? data.startDate.value : this.startDate,
+      endDate: data.endDate.present ? data.endDate.value : this.endDate,
+      status: data.status.present ? data.status.value : this.status,
+      timezone: data.timezone.present ? data.timezone.value : this.timezone,
+      originPointId: data.originPointId.present
+          ? data.originPointId.value
+          : this.originPointId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ServicePointData(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('startDate: $startDate, ')
+          ..write('endDate: $endDate, ')
+          ..write('status: $status, ')
+          ..write('timezone: $timezone, ')
+          ..write('originPointId: $originPointId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    startDate,
+    endDate,
+    status,
+    timezone,
+    originPointId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ServicePointData &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.startDate == this.startDate &&
+          other.endDate == this.endDate &&
+          other.status == this.status &&
+          other.timezone == this.timezone &&
+          other.originPointId == this.originPointId);
+}
+
+class ServicePointsCompanion extends UpdateCompanion<ServicePointData> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<DateTime> startDate;
+  final Value<DateTime?> endDate;
+  final Value<String> status;
+  final Value<String> timezone;
+  final Value<int?> originPointId;
+  const ServicePointsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.endDate = const Value.absent(),
+    this.status = const Value.absent(),
+    this.timezone = const Value.absent(),
+    this.originPointId = const Value.absent(),
+  });
+  ServicePointsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required DateTime startDate,
+    this.endDate = const Value.absent(),
+    required String status,
+    this.timezone = const Value.absent(),
+    this.originPointId = const Value.absent(),
+  }) : name = Value(name),
+       startDate = Value(startDate),
+       status = Value(status);
+  static Insertable<ServicePointData> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<DateTime>? startDate,
+    Expression<DateTime>? endDate,
+    Expression<String>? status,
+    Expression<String>? timezone,
+    Expression<int>? originPointId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (startDate != null) 'start_date': startDate,
+      if (endDate != null) 'end_date': endDate,
+      if (status != null) 'status': status,
+      if (timezone != null) 'timezone': timezone,
+      if (originPointId != null) 'origin_point_id': originPointId,
+    });
+  }
+
+  ServicePointsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<DateTime>? startDate,
+    Value<DateTime?>? endDate,
+    Value<String>? status,
+    Value<String>? timezone,
+    Value<int?>? originPointId,
+  }) {
+    return ServicePointsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+      status: status ?? this.status,
+      timezone: timezone ?? this.timezone,
+      originPointId: originPointId ?? this.originPointId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (startDate.present) {
+      map['start_date'] = Variable<DateTime>(startDate.value);
+    }
+    if (endDate.present) {
+      map['end_date'] = Variable<DateTime>(endDate.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (timezone.present) {
+      map['timezone'] = Variable<String>(timezone.value);
+    }
+    if (originPointId.present) {
+      map['origin_point_id'] = Variable<int>(originPointId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ServicePointsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('startDate: $startDate, ')
+          ..write('endDate: $endDate, ')
+          ..write('status: $status, ')
+          ..write('timezone: $timezone, ')
+          ..write('originPointId: $originPointId')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PointStocksTable extends PointStocks
+    with TableInfo<$PointStocksTable, PointStockData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PointStocksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _servicePointIdMeta = const VerificationMeta(
+    'servicePointId',
+  );
+  @override
+  late final GeneratedColumn<int> servicePointId = GeneratedColumn<int>(
+    'service_point_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES service_points (id)',
+    ),
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  @override
+  late final GeneratedColumn<int> productId = GeneratedColumn<int>(
+    'product_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES products (id)',
+    ),
+  );
+  static const VerificationMeta _warehouseStockThousandthsMeta =
+      const VerificationMeta('warehouseStockThousandths');
+  @override
+  late final GeneratedColumn<int> warehouseStockThousandths =
+      GeneratedColumn<int>(
+        'warehouse_stock_thousandths',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(0),
+      );
+  static const VerificationMeta _salesStockThousandthsMeta =
+      const VerificationMeta('salesStockThousandths');
+  @override
+  late final GeneratedColumn<int> salesStockThousandths = GeneratedColumn<int>(
+    'sales_stock_thousandths',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    servicePointId,
+    productId,
+    warehouseStockThousandths,
+    salesStockThousandths,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'point_stocks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PointStockData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('service_point_id')) {
+      context.handle(
+        _servicePointIdMeta,
+        servicePointId.isAcceptableOrUnknown(
+          data['service_point_id']!,
+          _servicePointIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_servicePointIdMeta);
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_productIdMeta);
+    }
+    if (data.containsKey('warehouse_stock_thousandths')) {
+      context.handle(
+        _warehouseStockThousandthsMeta,
+        warehouseStockThousandths.isAcceptableOrUnknown(
+          data['warehouse_stock_thousandths']!,
+          _warehouseStockThousandthsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sales_stock_thousandths')) {
+      context.handle(
+        _salesStockThousandthsMeta,
+        salesStockThousandths.isAcceptableOrUnknown(
+          data['sales_stock_thousandths']!,
+          _salesStockThousandthsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {servicePointId, productId},
+  ];
+  @override
+  PointStockData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PointStockData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      servicePointId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}service_point_id'],
+      )!,
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}product_id'],
+      )!,
+      warehouseStockThousandths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}warehouse_stock_thousandths'],
+      )!,
+      salesStockThousandths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sales_stock_thousandths'],
+      )!,
+    );
+  }
+
+  @override
+  $PointStocksTable createAlias(String alias) {
+    return $PointStocksTable(attachedDatabase, alias);
+  }
+}
+
+class PointStockData extends DataClass implements Insertable<PointStockData> {
+  final int id;
+  final int servicePointId;
+  final int productId;
+  final int warehouseStockThousandths;
+  final int salesStockThousandths;
+  const PointStockData({
+    required this.id,
+    required this.servicePointId,
+    required this.productId,
+    required this.warehouseStockThousandths,
+    required this.salesStockThousandths,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['service_point_id'] = Variable<int>(servicePointId);
+    map['product_id'] = Variable<int>(productId);
+    map['warehouse_stock_thousandths'] = Variable<int>(
+      warehouseStockThousandths,
+    );
+    map['sales_stock_thousandths'] = Variable<int>(salesStockThousandths);
+    return map;
+  }
+
+  PointStocksCompanion toCompanion(bool nullToAbsent) {
+    return PointStocksCompanion(
+      id: Value(id),
+      servicePointId: Value(servicePointId),
+      productId: Value(productId),
+      warehouseStockThousandths: Value(warehouseStockThousandths),
+      salesStockThousandths: Value(salesStockThousandths),
+    );
+  }
+
+  factory PointStockData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PointStockData(
+      id: serializer.fromJson<int>(json['id']),
+      servicePointId: serializer.fromJson<int>(json['servicePointId']),
+      productId: serializer.fromJson<int>(json['productId']),
+      warehouseStockThousandths: serializer.fromJson<int>(
+        json['warehouseStockThousandths'],
+      ),
+      salesStockThousandths: serializer.fromJson<int>(
+        json['salesStockThousandths'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'servicePointId': serializer.toJson<int>(servicePointId),
+      'productId': serializer.toJson<int>(productId),
+      'warehouseStockThousandths': serializer.toJson<int>(
+        warehouseStockThousandths,
+      ),
+      'salesStockThousandths': serializer.toJson<int>(salesStockThousandths),
+    };
+  }
+
+  PointStockData copyWith({
+    int? id,
+    int? servicePointId,
+    int? productId,
+    int? warehouseStockThousandths,
+    int? salesStockThousandths,
+  }) => PointStockData(
+    id: id ?? this.id,
+    servicePointId: servicePointId ?? this.servicePointId,
+    productId: productId ?? this.productId,
+    warehouseStockThousandths:
+        warehouseStockThousandths ?? this.warehouseStockThousandths,
+    salesStockThousandths: salesStockThousandths ?? this.salesStockThousandths,
+  );
+  PointStockData copyWithCompanion(PointStocksCompanion data) {
+    return PointStockData(
+      id: data.id.present ? data.id.value : this.id,
+      servicePointId: data.servicePointId.present
+          ? data.servicePointId.value
+          : this.servicePointId,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      warehouseStockThousandths: data.warehouseStockThousandths.present
+          ? data.warehouseStockThousandths.value
+          : this.warehouseStockThousandths,
+      salesStockThousandths: data.salesStockThousandths.present
+          ? data.salesStockThousandths.value
+          : this.salesStockThousandths,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PointStockData(')
+          ..write('id: $id, ')
+          ..write('servicePointId: $servicePointId, ')
+          ..write('productId: $productId, ')
+          ..write('warehouseStockThousandths: $warehouseStockThousandths, ')
+          ..write('salesStockThousandths: $salesStockThousandths')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    servicePointId,
+    productId,
+    warehouseStockThousandths,
+    salesStockThousandths,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PointStockData &&
+          other.id == this.id &&
+          other.servicePointId == this.servicePointId &&
+          other.productId == this.productId &&
+          other.warehouseStockThousandths == this.warehouseStockThousandths &&
+          other.salesStockThousandths == this.salesStockThousandths);
+}
+
+class PointStocksCompanion extends UpdateCompanion<PointStockData> {
+  final Value<int> id;
+  final Value<int> servicePointId;
+  final Value<int> productId;
+  final Value<int> warehouseStockThousandths;
+  final Value<int> salesStockThousandths;
+  const PointStocksCompanion({
+    this.id = const Value.absent(),
+    this.servicePointId = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.warehouseStockThousandths = const Value.absent(),
+    this.salesStockThousandths = const Value.absent(),
+  });
+  PointStocksCompanion.insert({
+    this.id = const Value.absent(),
+    required int servicePointId,
+    required int productId,
+    this.warehouseStockThousandths = const Value.absent(),
+    this.salesStockThousandths = const Value.absent(),
+  }) : servicePointId = Value(servicePointId),
+       productId = Value(productId);
+  static Insertable<PointStockData> custom({
+    Expression<int>? id,
+    Expression<int>? servicePointId,
+    Expression<int>? productId,
+    Expression<int>? warehouseStockThousandths,
+    Expression<int>? salesStockThousandths,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (servicePointId != null) 'service_point_id': servicePointId,
+      if (productId != null) 'product_id': productId,
+      if (warehouseStockThousandths != null)
+        'warehouse_stock_thousandths': warehouseStockThousandths,
+      if (salesStockThousandths != null)
+        'sales_stock_thousandths': salesStockThousandths,
+    });
+  }
+
+  PointStocksCompanion copyWith({
+    Value<int>? id,
+    Value<int>? servicePointId,
+    Value<int>? productId,
+    Value<int>? warehouseStockThousandths,
+    Value<int>? salesStockThousandths,
+  }) {
+    return PointStocksCompanion(
+      id: id ?? this.id,
+      servicePointId: servicePointId ?? this.servicePointId,
+      productId: productId ?? this.productId,
+      warehouseStockThousandths:
+          warehouseStockThousandths ?? this.warehouseStockThousandths,
+      salesStockThousandths:
+          salesStockThousandths ?? this.salesStockThousandths,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (servicePointId.present) {
+      map['service_point_id'] = Variable<int>(servicePointId.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<int>(productId.value);
+    }
+    if (warehouseStockThousandths.present) {
+      map['warehouse_stock_thousandths'] = Variable<int>(
+        warehouseStockThousandths.value,
+      );
+    }
+    if (salesStockThousandths.present) {
+      map['sales_stock_thousandths'] = Variable<int>(
+        salesStockThousandths.value,
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PointStocksCompanion(')
+          ..write('id: $id, ')
+          ..write('servicePointId: $servicePointId, ')
+          ..write('productId: $productId, ')
+          ..write('warehouseStockThousandths: $warehouseStockThousandths, ')
+          ..write('salesStockThousandths: $salesStockThousandths')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $WorkSessionsTable extends WorkSessions
+    with TableInfo<$WorkSessionsTable, WorkSessionData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WorkSessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _servicePointIdMeta = const VerificationMeta(
+    'servicePointId',
+  );
+  @override
+  late final GeneratedColumn<int> servicePointId = GeneratedColumn<int>(
+    'service_point_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES service_points (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _openedAtMeta = const VerificationMeta(
+    'openedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> openedAt = GeneratedColumn<DateTime>(
+    'opened_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _closedAtMeta = const VerificationMeta(
+    'closedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> closedAt = GeneratedColumn<DateTime>(
+    'closed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    servicePointId,
+    description,
+    openedAt,
+    closedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'work_sessions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WorkSessionData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('service_point_id')) {
+      context.handle(
+        _servicePointIdMeta,
+        servicePointId.isAcceptableOrUnknown(
+          data['service_point_id']!,
+          _servicePointIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_servicePointIdMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('opened_at')) {
+      context.handle(
+        _openedAtMeta,
+        openedAt.isAcceptableOrUnknown(data['opened_at']!, _openedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_openedAtMeta);
+    }
+    if (data.containsKey('closed_at')) {
+      context.handle(
+        _closedAtMeta,
+        closedAt.isAcceptableOrUnknown(data['closed_at']!, _closedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  WorkSessionData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WorkSessionData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      servicePointId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}service_point_id'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      openedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}opened_at'],
+      )!,
+      closedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}closed_at'],
+      ),
+    );
+  }
+
+  @override
+  $WorkSessionsTable createAlias(String alias) {
+    return $WorkSessionsTable(attachedDatabase, alias);
+  }
+}
+
+class WorkSessionData extends DataClass implements Insertable<WorkSessionData> {
+  final int id;
+  final int servicePointId;
+  final String? description;
+  final DateTime openedAt;
+  final DateTime? closedAt;
+  const WorkSessionData({
+    required this.id,
+    required this.servicePointId,
+    this.description,
+    required this.openedAt,
+    this.closedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['service_point_id'] = Variable<int>(servicePointId);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    map['opened_at'] = Variable<DateTime>(openedAt);
+    if (!nullToAbsent || closedAt != null) {
+      map['closed_at'] = Variable<DateTime>(closedAt);
+    }
+    return map;
+  }
+
+  WorkSessionsCompanion toCompanion(bool nullToAbsent) {
+    return WorkSessionsCompanion(
+      id: Value(id),
+      servicePointId: Value(servicePointId),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      openedAt: Value(openedAt),
+      closedAt: closedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(closedAt),
+    );
+  }
+
+  factory WorkSessionData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WorkSessionData(
+      id: serializer.fromJson<int>(json['id']),
+      servicePointId: serializer.fromJson<int>(json['servicePointId']),
+      description: serializer.fromJson<String?>(json['description']),
+      openedAt: serializer.fromJson<DateTime>(json['openedAt']),
+      closedAt: serializer.fromJson<DateTime?>(json['closedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'servicePointId': serializer.toJson<int>(servicePointId),
+      'description': serializer.toJson<String?>(description),
+      'openedAt': serializer.toJson<DateTime>(openedAt),
+      'closedAt': serializer.toJson<DateTime?>(closedAt),
+    };
+  }
+
+  WorkSessionData copyWith({
+    int? id,
+    int? servicePointId,
+    Value<String?> description = const Value.absent(),
+    DateTime? openedAt,
+    Value<DateTime?> closedAt = const Value.absent(),
+  }) => WorkSessionData(
+    id: id ?? this.id,
+    servicePointId: servicePointId ?? this.servicePointId,
+    description: description.present ? description.value : this.description,
+    openedAt: openedAt ?? this.openedAt,
+    closedAt: closedAt.present ? closedAt.value : this.closedAt,
+  );
+  WorkSessionData copyWithCompanion(WorkSessionsCompanion data) {
+    return WorkSessionData(
+      id: data.id.present ? data.id.value : this.id,
+      servicePointId: data.servicePointId.present
+          ? data.servicePointId.value
+          : this.servicePointId,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      openedAt: data.openedAt.present ? data.openedAt.value : this.openedAt,
+      closedAt: data.closedAt.present ? data.closedAt.value : this.closedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WorkSessionData(')
+          ..write('id: $id, ')
+          ..write('servicePointId: $servicePointId, ')
+          ..write('description: $description, ')
+          ..write('openedAt: $openedAt, ')
+          ..write('closedAt: $closedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, servicePointId, description, openedAt, closedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WorkSessionData &&
+          other.id == this.id &&
+          other.servicePointId == this.servicePointId &&
+          other.description == this.description &&
+          other.openedAt == this.openedAt &&
+          other.closedAt == this.closedAt);
+}
+
+class WorkSessionsCompanion extends UpdateCompanion<WorkSessionData> {
+  final Value<int> id;
+  final Value<int> servicePointId;
+  final Value<String?> description;
+  final Value<DateTime> openedAt;
+  final Value<DateTime?> closedAt;
+  const WorkSessionsCompanion({
+    this.id = const Value.absent(),
+    this.servicePointId = const Value.absent(),
+    this.description = const Value.absent(),
+    this.openedAt = const Value.absent(),
+    this.closedAt = const Value.absent(),
+  });
+  WorkSessionsCompanion.insert({
+    this.id = const Value.absent(),
+    required int servicePointId,
+    this.description = const Value.absent(),
+    required DateTime openedAt,
+    this.closedAt = const Value.absent(),
+  }) : servicePointId = Value(servicePointId),
+       openedAt = Value(openedAt);
+  static Insertable<WorkSessionData> custom({
+    Expression<int>? id,
+    Expression<int>? servicePointId,
+    Expression<String>? description,
+    Expression<DateTime>? openedAt,
+    Expression<DateTime>? closedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (servicePointId != null) 'service_point_id': servicePointId,
+      if (description != null) 'description': description,
+      if (openedAt != null) 'opened_at': openedAt,
+      if (closedAt != null) 'closed_at': closedAt,
+    });
+  }
+
+  WorkSessionsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? servicePointId,
+    Value<String?>? description,
+    Value<DateTime>? openedAt,
+    Value<DateTime?>? closedAt,
+  }) {
+    return WorkSessionsCompanion(
+      id: id ?? this.id,
+      servicePointId: servicePointId ?? this.servicePointId,
+      description: description ?? this.description,
+      openedAt: openedAt ?? this.openedAt,
+      closedAt: closedAt ?? this.closedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (servicePointId.present) {
+      map['service_point_id'] = Variable<int>(servicePointId.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (openedAt.present) {
+      map['opened_at'] = Variable<DateTime>(openedAt.value);
+    }
+    if (closedAt.present) {
+      map['closed_at'] = Variable<DateTime>(closedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WorkSessionsCompanion(')
+          ..write('id: $id, ')
+          ..write('servicePointId: $servicePointId, ')
+          ..write('description: $description, ')
+          ..write('openedAt: $openedAt, ')
+          ..write('closedAt: $closedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MovementsTable extends Movements
+    with TableInfo<$MovementsTable, MovementData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MovementsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _servicePointIdMeta = const VerificationMeta(
+    'servicePointId',
+  );
+  @override
+  late final GeneratedColumn<int> servicePointId = GeneratedColumn<int>(
+    'service_point_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES service_points (id)',
+    ),
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  @override
+  late final GeneratedColumn<int> productId = GeneratedColumn<int>(
+    'product_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES products (id)',
+    ),
+  );
+  static const VerificationMeta _personIdMeta = const VerificationMeta(
+    'personId',
+  );
+  @override
+  late final GeneratedColumn<int> personId = GeneratedColumn<int>(
+    'person_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES people (id)',
+    ),
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<int> sessionId = GeneratedColumn<int>(
+    'session_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES work_sessions (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _zoneMeta = const VerificationMeta('zone');
+  @override
+  late final GeneratedColumn<String> zone = GeneratedColumn<String>(
+    'zone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quantityThousandthsMeta =
+      const VerificationMeta('quantityThousandths');
+  @override
+  late final GeneratedColumn<int> quantityThousandths = GeneratedColumn<int>(
+    'quantity_thousandths',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isPositiveMeta = const VerificationMeta(
+    'isPositive',
+  );
+  @override
+  late final GeneratedColumn<bool> isPositive = GeneratedColumn<bool>(
+    'is_positive',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_positive" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _totalCostCentsMeta = const VerificationMeta(
+    'totalCostCents',
+  );
+  @override
+  late final GeneratedColumn<int> totalCostCents = GeneratedColumn<int>(
+    'total_cost_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isVoidedMeta = const VerificationMeta(
+    'isVoided',
+  );
+  @override
+  late final GeneratedColumn<bool> isVoided = GeneratedColumn<bool>(
+    'is_voided',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_voided" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    servicePointId,
+    productId,
+    personId,
+    sessionId,
+    type,
+    zone,
+    quantityThousandths,
+    isPositive,
+    totalCostCents,
+    note,
+    isVoided,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'movements';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MovementData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('service_point_id')) {
+      context.handle(
+        _servicePointIdMeta,
+        servicePointId.isAcceptableOrUnknown(
+          data['service_point_id']!,
+          _servicePointIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_servicePointIdMeta);
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_productIdMeta);
+    }
+    if (data.containsKey('person_id')) {
+      context.handle(
+        _personIdMeta,
+        personId.isAcceptableOrUnknown(data['person_id']!, _personIdMeta),
+      );
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('zone')) {
+      context.handle(
+        _zoneMeta,
+        zone.isAcceptableOrUnknown(data['zone']!, _zoneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_zoneMeta);
+    }
+    if (data.containsKey('quantity_thousandths')) {
+      context.handle(
+        _quantityThousandthsMeta,
+        quantityThousandths.isAcceptableOrUnknown(
+          data['quantity_thousandths']!,
+          _quantityThousandthsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_quantityThousandthsMeta);
+    }
+    if (data.containsKey('is_positive')) {
+      context.handle(
+        _isPositiveMeta,
+        isPositive.isAcceptableOrUnknown(data['is_positive']!, _isPositiveMeta),
+      );
+    }
+    if (data.containsKey('total_cost_cents')) {
+      context.handle(
+        _totalCostCentsMeta,
+        totalCostCents.isAcceptableOrUnknown(
+          data['total_cost_cents']!,
+          _totalCostCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('is_voided')) {
+      context.handle(
+        _isVoidedMeta,
+        isVoided.isAcceptableOrUnknown(data['is_voided']!, _isVoidedMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MovementData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MovementData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      servicePointId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}service_point_id'],
+      )!,
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}product_id'],
+      )!,
+      personId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}person_id'],
+      ),
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}session_id'],
+      ),
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      zone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}zone'],
+      )!,
+      quantityThousandths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity_thousandths'],
+      )!,
+      isPositive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_positive'],
+      )!,
+      totalCostCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_cost_cents'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      isVoided: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_voided'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MovementsTable createAlias(String alias) {
+    return $MovementsTable(attachedDatabase, alias);
+  }
+}
+
+class MovementData extends DataClass implements Insertable<MovementData> {
+  final int id;
+  final int servicePointId;
+  final int productId;
+  final int? personId;
+  final int? sessionId;
+  final String type;
+  final String zone;
+  final int quantityThousandths;
+  final bool isPositive;
+  final int? totalCostCents;
+  final String? note;
+  final bool isVoided;
+  final DateTime createdAt;
+  const MovementData({
+    required this.id,
+    required this.servicePointId,
+    required this.productId,
+    this.personId,
+    this.sessionId,
+    required this.type,
+    required this.zone,
+    required this.quantityThousandths,
+    required this.isPositive,
+    this.totalCostCents,
+    this.note,
+    required this.isVoided,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['service_point_id'] = Variable<int>(servicePointId);
+    map['product_id'] = Variable<int>(productId);
+    if (!nullToAbsent || personId != null) {
+      map['person_id'] = Variable<int>(personId);
+    }
+    if (!nullToAbsent || sessionId != null) {
+      map['session_id'] = Variable<int>(sessionId);
+    }
+    map['type'] = Variable<String>(type);
+    map['zone'] = Variable<String>(zone);
+    map['quantity_thousandths'] = Variable<int>(quantityThousandths);
+    map['is_positive'] = Variable<bool>(isPositive);
+    if (!nullToAbsent || totalCostCents != null) {
+      map['total_cost_cents'] = Variable<int>(totalCostCents);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['is_voided'] = Variable<bool>(isVoided);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  MovementsCompanion toCompanion(bool nullToAbsent) {
+    return MovementsCompanion(
+      id: Value(id),
+      servicePointId: Value(servicePointId),
+      productId: Value(productId),
+      personId: personId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(personId),
+      sessionId: sessionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sessionId),
+      type: Value(type),
+      zone: Value(zone),
+      quantityThousandths: Value(quantityThousandths),
+      isPositive: Value(isPositive),
+      totalCostCents: totalCostCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totalCostCents),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      isVoided: Value(isVoided),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory MovementData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MovementData(
+      id: serializer.fromJson<int>(json['id']),
+      servicePointId: serializer.fromJson<int>(json['servicePointId']),
+      productId: serializer.fromJson<int>(json['productId']),
+      personId: serializer.fromJson<int?>(json['personId']),
+      sessionId: serializer.fromJson<int?>(json['sessionId']),
+      type: serializer.fromJson<String>(json['type']),
+      zone: serializer.fromJson<String>(json['zone']),
+      quantityThousandths: serializer.fromJson<int>(
+        json['quantityThousandths'],
+      ),
+      isPositive: serializer.fromJson<bool>(json['isPositive']),
+      totalCostCents: serializer.fromJson<int?>(json['totalCostCents']),
+      note: serializer.fromJson<String?>(json['note']),
+      isVoided: serializer.fromJson<bool>(json['isVoided']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'servicePointId': serializer.toJson<int>(servicePointId),
+      'productId': serializer.toJson<int>(productId),
+      'personId': serializer.toJson<int?>(personId),
+      'sessionId': serializer.toJson<int?>(sessionId),
+      'type': serializer.toJson<String>(type),
+      'zone': serializer.toJson<String>(zone),
+      'quantityThousandths': serializer.toJson<int>(quantityThousandths),
+      'isPositive': serializer.toJson<bool>(isPositive),
+      'totalCostCents': serializer.toJson<int?>(totalCostCents),
+      'note': serializer.toJson<String?>(note),
+      'isVoided': serializer.toJson<bool>(isVoided),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  MovementData copyWith({
+    int? id,
+    int? servicePointId,
+    int? productId,
+    Value<int?> personId = const Value.absent(),
+    Value<int?> sessionId = const Value.absent(),
+    String? type,
+    String? zone,
+    int? quantityThousandths,
+    bool? isPositive,
+    Value<int?> totalCostCents = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    bool? isVoided,
+    DateTime? createdAt,
+  }) => MovementData(
+    id: id ?? this.id,
+    servicePointId: servicePointId ?? this.servicePointId,
+    productId: productId ?? this.productId,
+    personId: personId.present ? personId.value : this.personId,
+    sessionId: sessionId.present ? sessionId.value : this.sessionId,
+    type: type ?? this.type,
+    zone: zone ?? this.zone,
+    quantityThousandths: quantityThousandths ?? this.quantityThousandths,
+    isPositive: isPositive ?? this.isPositive,
+    totalCostCents: totalCostCents.present
+        ? totalCostCents.value
+        : this.totalCostCents,
+    note: note.present ? note.value : this.note,
+    isVoided: isVoided ?? this.isVoided,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  MovementData copyWithCompanion(MovementsCompanion data) {
+    return MovementData(
+      id: data.id.present ? data.id.value : this.id,
+      servicePointId: data.servicePointId.present
+          ? data.servicePointId.value
+          : this.servicePointId,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      personId: data.personId.present ? data.personId.value : this.personId,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      type: data.type.present ? data.type.value : this.type,
+      zone: data.zone.present ? data.zone.value : this.zone,
+      quantityThousandths: data.quantityThousandths.present
+          ? data.quantityThousandths.value
+          : this.quantityThousandths,
+      isPositive: data.isPositive.present
+          ? data.isPositive.value
+          : this.isPositive,
+      totalCostCents: data.totalCostCents.present
+          ? data.totalCostCents.value
+          : this.totalCostCents,
+      note: data.note.present ? data.note.value : this.note,
+      isVoided: data.isVoided.present ? data.isVoided.value : this.isVoided,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MovementData(')
+          ..write('id: $id, ')
+          ..write('servicePointId: $servicePointId, ')
+          ..write('productId: $productId, ')
+          ..write('personId: $personId, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('type: $type, ')
+          ..write('zone: $zone, ')
+          ..write('quantityThousandths: $quantityThousandths, ')
+          ..write('isPositive: $isPositive, ')
+          ..write('totalCostCents: $totalCostCents, ')
+          ..write('note: $note, ')
+          ..write('isVoided: $isVoided, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    servicePointId,
+    productId,
+    personId,
+    sessionId,
+    type,
+    zone,
+    quantityThousandths,
+    isPositive,
+    totalCostCents,
+    note,
+    isVoided,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MovementData &&
+          other.id == this.id &&
+          other.servicePointId == this.servicePointId &&
+          other.productId == this.productId &&
+          other.personId == this.personId &&
+          other.sessionId == this.sessionId &&
+          other.type == this.type &&
+          other.zone == this.zone &&
+          other.quantityThousandths == this.quantityThousandths &&
+          other.isPositive == this.isPositive &&
+          other.totalCostCents == this.totalCostCents &&
+          other.note == this.note &&
+          other.isVoided == this.isVoided &&
+          other.createdAt == this.createdAt);
+}
+
+class MovementsCompanion extends UpdateCompanion<MovementData> {
+  final Value<int> id;
+  final Value<int> servicePointId;
+  final Value<int> productId;
+  final Value<int?> personId;
+  final Value<int?> sessionId;
+  final Value<String> type;
+  final Value<String> zone;
+  final Value<int> quantityThousandths;
+  final Value<bool> isPositive;
+  final Value<int?> totalCostCents;
+  final Value<String?> note;
+  final Value<bool> isVoided;
+  final Value<DateTime> createdAt;
+  const MovementsCompanion({
+    this.id = const Value.absent(),
+    this.servicePointId = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.type = const Value.absent(),
+    this.zone = const Value.absent(),
+    this.quantityThousandths = const Value.absent(),
+    this.isPositive = const Value.absent(),
+    this.totalCostCents = const Value.absent(),
+    this.note = const Value.absent(),
+    this.isVoided = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  MovementsCompanion.insert({
+    this.id = const Value.absent(),
+    required int servicePointId,
+    required int productId,
+    this.personId = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    required String type,
+    required String zone,
+    required int quantityThousandths,
+    this.isPositive = const Value.absent(),
+    this.totalCostCents = const Value.absent(),
+    this.note = const Value.absent(),
+    this.isVoided = const Value.absent(),
+    required DateTime createdAt,
+  }) : servicePointId = Value(servicePointId),
+       productId = Value(productId),
+       type = Value(type),
+       zone = Value(zone),
+       quantityThousandths = Value(quantityThousandths),
+       createdAt = Value(createdAt);
+  static Insertable<MovementData> custom({
+    Expression<int>? id,
+    Expression<int>? servicePointId,
+    Expression<int>? productId,
+    Expression<int>? personId,
+    Expression<int>? sessionId,
+    Expression<String>? type,
+    Expression<String>? zone,
+    Expression<int>? quantityThousandths,
+    Expression<bool>? isPositive,
+    Expression<int>? totalCostCents,
+    Expression<String>? note,
+    Expression<bool>? isVoided,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (servicePointId != null) 'service_point_id': servicePointId,
+      if (productId != null) 'product_id': productId,
+      if (personId != null) 'person_id': personId,
+      if (sessionId != null) 'session_id': sessionId,
+      if (type != null) 'type': type,
+      if (zone != null) 'zone': zone,
+      if (quantityThousandths != null)
+        'quantity_thousandths': quantityThousandths,
+      if (isPositive != null) 'is_positive': isPositive,
+      if (totalCostCents != null) 'total_cost_cents': totalCostCents,
+      if (note != null) 'note': note,
+      if (isVoided != null) 'is_voided': isVoided,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  MovementsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? servicePointId,
+    Value<int>? productId,
+    Value<int?>? personId,
+    Value<int?>? sessionId,
+    Value<String>? type,
+    Value<String>? zone,
+    Value<int>? quantityThousandths,
+    Value<bool>? isPositive,
+    Value<int?>? totalCostCents,
+    Value<String?>? note,
+    Value<bool>? isVoided,
+    Value<DateTime>? createdAt,
+  }) {
+    return MovementsCompanion(
+      id: id ?? this.id,
+      servicePointId: servicePointId ?? this.servicePointId,
+      productId: productId ?? this.productId,
+      personId: personId ?? this.personId,
+      sessionId: sessionId ?? this.sessionId,
+      type: type ?? this.type,
+      zone: zone ?? this.zone,
+      quantityThousandths: quantityThousandths ?? this.quantityThousandths,
+      isPositive: isPositive ?? this.isPositive,
+      totalCostCents: totalCostCents ?? this.totalCostCents,
+      note: note ?? this.note,
+      isVoided: isVoided ?? this.isVoided,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (servicePointId.present) {
+      map['service_point_id'] = Variable<int>(servicePointId.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<int>(productId.value);
+    }
+    if (personId.present) {
+      map['person_id'] = Variable<int>(personId.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<int>(sessionId.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (zone.present) {
+      map['zone'] = Variable<String>(zone.value);
+    }
+    if (quantityThousandths.present) {
+      map['quantity_thousandths'] = Variable<int>(quantityThousandths.value);
+    }
+    if (isPositive.present) {
+      map['is_positive'] = Variable<bool>(isPositive.value);
+    }
+    if (totalCostCents.present) {
+      map['total_cost_cents'] = Variable<int>(totalCostCents.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (isVoided.present) {
+      map['is_voided'] = Variable<bool>(isVoided.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MovementsCompanion(')
+          ..write('id: $id, ')
+          ..write('servicePointId: $servicePointId, ')
+          ..write('productId: $productId, ')
+          ..write('personId: $personId, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('type: $type, ')
+          ..write('zone: $zone, ')
+          ..write('quantityThousandths: $quantityThousandths, ')
+          ..write('isPositive: $isPositive, ')
+          ..write('totalCostCents: $totalCostCents, ')
+          ..write('note: $note, ')
+          ..write('isVoided: $isVoided, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ReconciliationSnapshotsTable extends ReconciliationSnapshots
+    with TableInfo<$ReconciliationSnapshotsTable, ReconciliationSnapshotData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReconciliationSnapshotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _servicePointIdMeta = const VerificationMeta(
+    'servicePointId',
+  );
+  @override
+  late final GeneratedColumn<int> servicePointId = GeneratedColumn<int>(
+    'service_point_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES service_points (id)',
+    ),
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<int> categoryId = GeneratedColumn<int>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES categories (id)',
+    ),
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  @override
+  late final GeneratedColumn<int> productId = GeneratedColumn<int>(
+    'product_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES products (id)',
+    ),
+  );
+  static const VerificationMeta _countTargetMeta = const VerificationMeta(
+    'countTarget',
+  );
+  @override
+  late final GeneratedColumn<String> countTarget = GeneratedColumn<String>(
+    'count_target',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('TOTAL'),
+  );
+  static const VerificationMeta _scopeLabelMeta = const VerificationMeta(
+    'scopeLabel',
+  );
+  @override
+  late final GeneratedColumn<String> scopeLabel = GeneratedColumn<String>(
+    'scope_label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _baseUnitMeta = const VerificationMeta(
+    'baseUnit',
+  );
+  @override
+  late final GeneratedColumn<String> baseUnit = GeneratedColumn<String>(
+    'base_unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _allowDecimalsMeta = const VerificationMeta(
+    'allowDecimals',
+  );
+  @override
+  late final GeneratedColumn<bool> allowDecimals = GeneratedColumn<bool>(
+    'allow_decimals',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("allow_decimals" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _entriesThousandthsMeta =
+      const VerificationMeta('entriesThousandths');
+  @override
+  late final GeneratedColumn<int> entriesThousandths = GeneratedColumn<int>(
+    'entries_thousandths',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _salesThousandthsMeta = const VerificationMeta(
+    'salesThousandths',
+  );
+  @override
+  late final GeneratedColumn<int> salesThousandths = GeneratedColumn<int>(
+    'sales_thousandths',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _otherOutThousandthsMeta =
+      const VerificationMeta('otherOutThousandths');
+  @override
+  late final GeneratedColumn<int> otherOutThousandths = GeneratedColumn<int>(
+    'other_out_thousandths',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _expectedWarehouseThousandthsMeta =
+      const VerificationMeta('expectedWarehouseThousandths');
+  @override
+  late final GeneratedColumn<int> expectedWarehouseThousandths =
+      GeneratedColumn<int>(
+        'expected_warehouse_thousandths',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _expectedSalesThousandthsMeta =
+      const VerificationMeta('expectedSalesThousandths');
+  @override
+  late final GeneratedColumn<int> expectedSalesThousandths =
+      GeneratedColumn<int>(
+        'expected_sales_thousandths',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _manualCountThousandthsMeta =
+      const VerificationMeta('manualCountThousandths');
+  @override
+  late final GeneratedColumn<int> manualCountThousandths = GeneratedColumn<int>(
+    'manual_count_thousandths',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _differenceThousandthsMeta =
+      const VerificationMeta('differenceThousandths');
+  @override
+  late final GeneratedColumn<int> differenceThousandths = GeneratedColumn<int>(
+    'difference_thousandths',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    servicePointId,
+    categoryId,
+    productId,
+    countTarget,
+    scopeLabel,
+    baseUnit,
+    allowDecimals,
+    entriesThousandths,
+    salesThousandths,
+    otherOutThousandths,
+    expectedWarehouseThousandths,
+    expectedSalesThousandths,
+    manualCountThousandths,
+    differenceThousandths,
+    note,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reconciliation_snapshots';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReconciliationSnapshotData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('service_point_id')) {
+      context.handle(
+        _servicePointIdMeta,
+        servicePointId.isAcceptableOrUnknown(
+          data['service_point_id']!,
+          _servicePointIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_servicePointIdMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    }
+    if (data.containsKey('count_target')) {
+      context.handle(
+        _countTargetMeta,
+        countTarget.isAcceptableOrUnknown(
+          data['count_target']!,
+          _countTargetMeta,
+        ),
+      );
+    }
+    if (data.containsKey('scope_label')) {
+      context.handle(
+        _scopeLabelMeta,
+        scopeLabel.isAcceptableOrUnknown(data['scope_label']!, _scopeLabelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scopeLabelMeta);
+    }
+    if (data.containsKey('base_unit')) {
+      context.handle(
+        _baseUnitMeta,
+        baseUnit.isAcceptableOrUnknown(data['base_unit']!, _baseUnitMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_baseUnitMeta);
+    }
+    if (data.containsKey('allow_decimals')) {
+      context.handle(
+        _allowDecimalsMeta,
+        allowDecimals.isAcceptableOrUnknown(
+          data['allow_decimals']!,
+          _allowDecimalsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('entries_thousandths')) {
+      context.handle(
+        _entriesThousandthsMeta,
+        entriesThousandths.isAcceptableOrUnknown(
+          data['entries_thousandths']!,
+          _entriesThousandthsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_entriesThousandthsMeta);
+    }
+    if (data.containsKey('sales_thousandths')) {
+      context.handle(
+        _salesThousandthsMeta,
+        salesThousandths.isAcceptableOrUnknown(
+          data['sales_thousandths']!,
+          _salesThousandthsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_salesThousandthsMeta);
+    }
+    if (data.containsKey('other_out_thousandths')) {
+      context.handle(
+        _otherOutThousandthsMeta,
+        otherOutThousandths.isAcceptableOrUnknown(
+          data['other_out_thousandths']!,
+          _otherOutThousandthsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_otherOutThousandthsMeta);
+    }
+    if (data.containsKey('expected_warehouse_thousandths')) {
+      context.handle(
+        _expectedWarehouseThousandthsMeta,
+        expectedWarehouseThousandths.isAcceptableOrUnknown(
+          data['expected_warehouse_thousandths']!,
+          _expectedWarehouseThousandthsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_expectedWarehouseThousandthsMeta);
+    }
+    if (data.containsKey('expected_sales_thousandths')) {
+      context.handle(
+        _expectedSalesThousandthsMeta,
+        expectedSalesThousandths.isAcceptableOrUnknown(
+          data['expected_sales_thousandths']!,
+          _expectedSalesThousandthsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_expectedSalesThousandthsMeta);
+    }
+    if (data.containsKey('manual_count_thousandths')) {
+      context.handle(
+        _manualCountThousandthsMeta,
+        manualCountThousandths.isAcceptableOrUnknown(
+          data['manual_count_thousandths']!,
+          _manualCountThousandthsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_manualCountThousandthsMeta);
+    }
+    if (data.containsKey('difference_thousandths')) {
+      context.handle(
+        _differenceThousandthsMeta,
+        differenceThousandths.isAcceptableOrUnknown(
+          data['difference_thousandths']!,
+          _differenceThousandthsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_differenceThousandthsMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReconciliationSnapshotData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReconciliationSnapshotData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      servicePointId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}service_point_id'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}category_id'],
+      ),
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}product_id'],
+      ),
+      countTarget: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}count_target'],
+      )!,
+      scopeLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scope_label'],
+      )!,
+      baseUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}base_unit'],
+      )!,
+      allowDecimals: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}allow_decimals'],
+      )!,
+      entriesThousandths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}entries_thousandths'],
+      )!,
+      salesThousandths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sales_thousandths'],
+      )!,
+      otherOutThousandths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}other_out_thousandths'],
+      )!,
+      expectedWarehouseThousandths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expected_warehouse_thousandths'],
+      )!,
+      expectedSalesThousandths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expected_sales_thousandths'],
+      )!,
+      manualCountThousandths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}manual_count_thousandths'],
+      )!,
+      differenceThousandths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}difference_thousandths'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ReconciliationSnapshotsTable createAlias(String alias) {
+    return $ReconciliationSnapshotsTable(attachedDatabase, alias);
+  }
+}
+
+class ReconciliationSnapshotData extends DataClass
+    implements Insertable<ReconciliationSnapshotData> {
+  final int id;
+  final int servicePointId;
+  final int? categoryId;
+  final int? productId;
+  final String countTarget;
+  final String scopeLabel;
+  final String baseUnit;
+  final bool allowDecimals;
+  final int entriesThousandths;
+  final int salesThousandths;
+  final int otherOutThousandths;
+  final int expectedWarehouseThousandths;
+  final int expectedSalesThousandths;
+  final int manualCountThousandths;
+  final int differenceThousandths;
+  final String? note;
+  final DateTime createdAt;
+  const ReconciliationSnapshotData({
+    required this.id,
+    required this.servicePointId,
+    this.categoryId,
+    this.productId,
+    required this.countTarget,
+    required this.scopeLabel,
+    required this.baseUnit,
+    required this.allowDecimals,
+    required this.entriesThousandths,
+    required this.salesThousandths,
+    required this.otherOutThousandths,
+    required this.expectedWarehouseThousandths,
+    required this.expectedSalesThousandths,
+    required this.manualCountThousandths,
+    required this.differenceThousandths,
+    this.note,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['service_point_id'] = Variable<int>(servicePointId);
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<int>(categoryId);
+    }
+    if (!nullToAbsent || productId != null) {
+      map['product_id'] = Variable<int>(productId);
+    }
+    map['count_target'] = Variable<String>(countTarget);
+    map['scope_label'] = Variable<String>(scopeLabel);
+    map['base_unit'] = Variable<String>(baseUnit);
+    map['allow_decimals'] = Variable<bool>(allowDecimals);
+    map['entries_thousandths'] = Variable<int>(entriesThousandths);
+    map['sales_thousandths'] = Variable<int>(salesThousandths);
+    map['other_out_thousandths'] = Variable<int>(otherOutThousandths);
+    map['expected_warehouse_thousandths'] = Variable<int>(
+      expectedWarehouseThousandths,
+    );
+    map['expected_sales_thousandths'] = Variable<int>(expectedSalesThousandths);
+    map['manual_count_thousandths'] = Variable<int>(manualCountThousandths);
+    map['difference_thousandths'] = Variable<int>(differenceThousandths);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  ReconciliationSnapshotsCompanion toCompanion(bool nullToAbsent) {
+    return ReconciliationSnapshotsCompanion(
+      id: Value(id),
+      servicePointId: Value(servicePointId),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      productId: productId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(productId),
+      countTarget: Value(countTarget),
+      scopeLabel: Value(scopeLabel),
+      baseUnit: Value(baseUnit),
+      allowDecimals: Value(allowDecimals),
+      entriesThousandths: Value(entriesThousandths),
+      salesThousandths: Value(salesThousandths),
+      otherOutThousandths: Value(otherOutThousandths),
+      expectedWarehouseThousandths: Value(expectedWarehouseThousandths),
+      expectedSalesThousandths: Value(expectedSalesThousandths),
+      manualCountThousandths: Value(manualCountThousandths),
+      differenceThousandths: Value(differenceThousandths),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ReconciliationSnapshotData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReconciliationSnapshotData(
+      id: serializer.fromJson<int>(json['id']),
+      servicePointId: serializer.fromJson<int>(json['servicePointId']),
+      categoryId: serializer.fromJson<int?>(json['categoryId']),
+      productId: serializer.fromJson<int?>(json['productId']),
+      countTarget: serializer.fromJson<String>(json['countTarget']),
+      scopeLabel: serializer.fromJson<String>(json['scopeLabel']),
+      baseUnit: serializer.fromJson<String>(json['baseUnit']),
+      allowDecimals: serializer.fromJson<bool>(json['allowDecimals']),
+      entriesThousandths: serializer.fromJson<int>(json['entriesThousandths']),
+      salesThousandths: serializer.fromJson<int>(json['salesThousandths']),
+      otherOutThousandths: serializer.fromJson<int>(
+        json['otherOutThousandths'],
+      ),
+      expectedWarehouseThousandths: serializer.fromJson<int>(
+        json['expectedWarehouseThousandths'],
+      ),
+      expectedSalesThousandths: serializer.fromJson<int>(
+        json['expectedSalesThousandths'],
+      ),
+      manualCountThousandths: serializer.fromJson<int>(
+        json['manualCountThousandths'],
+      ),
+      differenceThousandths: serializer.fromJson<int>(
+        json['differenceThousandths'],
+      ),
+      note: serializer.fromJson<String?>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'servicePointId': serializer.toJson<int>(servicePointId),
+      'categoryId': serializer.toJson<int?>(categoryId),
+      'productId': serializer.toJson<int?>(productId),
+      'countTarget': serializer.toJson<String>(countTarget),
+      'scopeLabel': serializer.toJson<String>(scopeLabel),
+      'baseUnit': serializer.toJson<String>(baseUnit),
+      'allowDecimals': serializer.toJson<bool>(allowDecimals),
+      'entriesThousandths': serializer.toJson<int>(entriesThousandths),
+      'salesThousandths': serializer.toJson<int>(salesThousandths),
+      'otherOutThousandths': serializer.toJson<int>(otherOutThousandths),
+      'expectedWarehouseThousandths': serializer.toJson<int>(
+        expectedWarehouseThousandths,
+      ),
+      'expectedSalesThousandths': serializer.toJson<int>(
+        expectedSalesThousandths,
+      ),
+      'manualCountThousandths': serializer.toJson<int>(manualCountThousandths),
+      'differenceThousandths': serializer.toJson<int>(differenceThousandths),
+      'note': serializer.toJson<String?>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  ReconciliationSnapshotData copyWith({
+    int? id,
+    int? servicePointId,
+    Value<int?> categoryId = const Value.absent(),
+    Value<int?> productId = const Value.absent(),
+    String? countTarget,
+    String? scopeLabel,
+    String? baseUnit,
+    bool? allowDecimals,
+    int? entriesThousandths,
+    int? salesThousandths,
+    int? otherOutThousandths,
+    int? expectedWarehouseThousandths,
+    int? expectedSalesThousandths,
+    int? manualCountThousandths,
+    int? differenceThousandths,
+    Value<String?> note = const Value.absent(),
+    DateTime? createdAt,
+  }) => ReconciliationSnapshotData(
+    id: id ?? this.id,
+    servicePointId: servicePointId ?? this.servicePointId,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    productId: productId.present ? productId.value : this.productId,
+    countTarget: countTarget ?? this.countTarget,
+    scopeLabel: scopeLabel ?? this.scopeLabel,
+    baseUnit: baseUnit ?? this.baseUnit,
+    allowDecimals: allowDecimals ?? this.allowDecimals,
+    entriesThousandths: entriesThousandths ?? this.entriesThousandths,
+    salesThousandths: salesThousandths ?? this.salesThousandths,
+    otherOutThousandths: otherOutThousandths ?? this.otherOutThousandths,
+    expectedWarehouseThousandths:
+        expectedWarehouseThousandths ?? this.expectedWarehouseThousandths,
+    expectedSalesThousandths:
+        expectedSalesThousandths ?? this.expectedSalesThousandths,
+    manualCountThousandths:
+        manualCountThousandths ?? this.manualCountThousandths,
+    differenceThousandths: differenceThousandths ?? this.differenceThousandths,
+    note: note.present ? note.value : this.note,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ReconciliationSnapshotData copyWithCompanion(
+    ReconciliationSnapshotsCompanion data,
+  ) {
+    return ReconciliationSnapshotData(
+      id: data.id.present ? data.id.value : this.id,
+      servicePointId: data.servicePointId.present
+          ? data.servicePointId.value
+          : this.servicePointId,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      countTarget: data.countTarget.present
+          ? data.countTarget.value
+          : this.countTarget,
+      scopeLabel: data.scopeLabel.present
+          ? data.scopeLabel.value
+          : this.scopeLabel,
+      baseUnit: data.baseUnit.present ? data.baseUnit.value : this.baseUnit,
+      allowDecimals: data.allowDecimals.present
+          ? data.allowDecimals.value
+          : this.allowDecimals,
+      entriesThousandths: data.entriesThousandths.present
+          ? data.entriesThousandths.value
+          : this.entriesThousandths,
+      salesThousandths: data.salesThousandths.present
+          ? data.salesThousandths.value
+          : this.salesThousandths,
+      otherOutThousandths: data.otherOutThousandths.present
+          ? data.otherOutThousandths.value
+          : this.otherOutThousandths,
+      expectedWarehouseThousandths: data.expectedWarehouseThousandths.present
+          ? data.expectedWarehouseThousandths.value
+          : this.expectedWarehouseThousandths,
+      expectedSalesThousandths: data.expectedSalesThousandths.present
+          ? data.expectedSalesThousandths.value
+          : this.expectedSalesThousandths,
+      manualCountThousandths: data.manualCountThousandths.present
+          ? data.manualCountThousandths.value
+          : this.manualCountThousandths,
+      differenceThousandths: data.differenceThousandths.present
+          ? data.differenceThousandths.value
+          : this.differenceThousandths,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReconciliationSnapshotData(')
+          ..write('id: $id, ')
+          ..write('servicePointId: $servicePointId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('productId: $productId, ')
+          ..write('countTarget: $countTarget, ')
+          ..write('scopeLabel: $scopeLabel, ')
+          ..write('baseUnit: $baseUnit, ')
+          ..write('allowDecimals: $allowDecimals, ')
+          ..write('entriesThousandths: $entriesThousandths, ')
+          ..write('salesThousandths: $salesThousandths, ')
+          ..write('otherOutThousandths: $otherOutThousandths, ')
+          ..write(
+            'expectedWarehouseThousandths: $expectedWarehouseThousandths, ',
+          )
+          ..write('expectedSalesThousandths: $expectedSalesThousandths, ')
+          ..write('manualCountThousandths: $manualCountThousandths, ')
+          ..write('differenceThousandths: $differenceThousandths, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    servicePointId,
+    categoryId,
+    productId,
+    countTarget,
+    scopeLabel,
+    baseUnit,
+    allowDecimals,
+    entriesThousandths,
+    salesThousandths,
+    otherOutThousandths,
+    expectedWarehouseThousandths,
+    expectedSalesThousandths,
+    manualCountThousandths,
+    differenceThousandths,
+    note,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReconciliationSnapshotData &&
+          other.id == this.id &&
+          other.servicePointId == this.servicePointId &&
+          other.categoryId == this.categoryId &&
+          other.productId == this.productId &&
+          other.countTarget == this.countTarget &&
+          other.scopeLabel == this.scopeLabel &&
+          other.baseUnit == this.baseUnit &&
+          other.allowDecimals == this.allowDecimals &&
+          other.entriesThousandths == this.entriesThousandths &&
+          other.salesThousandths == this.salesThousandths &&
+          other.otherOutThousandths == this.otherOutThousandths &&
+          other.expectedWarehouseThousandths ==
+              this.expectedWarehouseThousandths &&
+          other.expectedSalesThousandths == this.expectedSalesThousandths &&
+          other.manualCountThousandths == this.manualCountThousandths &&
+          other.differenceThousandths == this.differenceThousandths &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt);
+}
+
+class ReconciliationSnapshotsCompanion
+    extends UpdateCompanion<ReconciliationSnapshotData> {
+  final Value<int> id;
+  final Value<int> servicePointId;
+  final Value<int?> categoryId;
+  final Value<int?> productId;
+  final Value<String> countTarget;
+  final Value<String> scopeLabel;
+  final Value<String> baseUnit;
+  final Value<bool> allowDecimals;
+  final Value<int> entriesThousandths;
+  final Value<int> salesThousandths;
+  final Value<int> otherOutThousandths;
+  final Value<int> expectedWarehouseThousandths;
+  final Value<int> expectedSalesThousandths;
+  final Value<int> manualCountThousandths;
+  final Value<int> differenceThousandths;
+  final Value<String?> note;
+  final Value<DateTime> createdAt;
+  const ReconciliationSnapshotsCompanion({
+    this.id = const Value.absent(),
+    this.servicePointId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.countTarget = const Value.absent(),
+    this.scopeLabel = const Value.absent(),
+    this.baseUnit = const Value.absent(),
+    this.allowDecimals = const Value.absent(),
+    this.entriesThousandths = const Value.absent(),
+    this.salesThousandths = const Value.absent(),
+    this.otherOutThousandths = const Value.absent(),
+    this.expectedWarehouseThousandths = const Value.absent(),
+    this.expectedSalesThousandths = const Value.absent(),
+    this.manualCountThousandths = const Value.absent(),
+    this.differenceThousandths = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  ReconciliationSnapshotsCompanion.insert({
+    this.id = const Value.absent(),
+    required int servicePointId,
+    this.categoryId = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.countTarget = const Value.absent(),
+    required String scopeLabel,
+    required String baseUnit,
+    this.allowDecimals = const Value.absent(),
+    required int entriesThousandths,
+    required int salesThousandths,
+    required int otherOutThousandths,
+    required int expectedWarehouseThousandths,
+    required int expectedSalesThousandths,
+    required int manualCountThousandths,
+    required int differenceThousandths,
+    this.note = const Value.absent(),
+    required DateTime createdAt,
+  }) : servicePointId = Value(servicePointId),
+       scopeLabel = Value(scopeLabel),
+       baseUnit = Value(baseUnit),
+       entriesThousandths = Value(entriesThousandths),
+       salesThousandths = Value(salesThousandths),
+       otherOutThousandths = Value(otherOutThousandths),
+       expectedWarehouseThousandths = Value(expectedWarehouseThousandths),
+       expectedSalesThousandths = Value(expectedSalesThousandths),
+       manualCountThousandths = Value(manualCountThousandths),
+       differenceThousandths = Value(differenceThousandths),
+       createdAt = Value(createdAt);
+  static Insertable<ReconciliationSnapshotData> custom({
+    Expression<int>? id,
+    Expression<int>? servicePointId,
+    Expression<int>? categoryId,
+    Expression<int>? productId,
+    Expression<String>? countTarget,
+    Expression<String>? scopeLabel,
+    Expression<String>? baseUnit,
+    Expression<bool>? allowDecimals,
+    Expression<int>? entriesThousandths,
+    Expression<int>? salesThousandths,
+    Expression<int>? otherOutThousandths,
+    Expression<int>? expectedWarehouseThousandths,
+    Expression<int>? expectedSalesThousandths,
+    Expression<int>? manualCountThousandths,
+    Expression<int>? differenceThousandths,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (servicePointId != null) 'service_point_id': servicePointId,
+      if (categoryId != null) 'category_id': categoryId,
+      if (productId != null) 'product_id': productId,
+      if (countTarget != null) 'count_target': countTarget,
+      if (scopeLabel != null) 'scope_label': scopeLabel,
+      if (baseUnit != null) 'base_unit': baseUnit,
+      if (allowDecimals != null) 'allow_decimals': allowDecimals,
+      if (entriesThousandths != null) 'entries_thousandths': entriesThousandths,
+      if (salesThousandths != null) 'sales_thousandths': salesThousandths,
+      if (otherOutThousandths != null)
+        'other_out_thousandths': otherOutThousandths,
+      if (expectedWarehouseThousandths != null)
+        'expected_warehouse_thousandths': expectedWarehouseThousandths,
+      if (expectedSalesThousandths != null)
+        'expected_sales_thousandths': expectedSalesThousandths,
+      if (manualCountThousandths != null)
+        'manual_count_thousandths': manualCountThousandths,
+      if (differenceThousandths != null)
+        'difference_thousandths': differenceThousandths,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  ReconciliationSnapshotsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? servicePointId,
+    Value<int?>? categoryId,
+    Value<int?>? productId,
+    Value<String>? countTarget,
+    Value<String>? scopeLabel,
+    Value<String>? baseUnit,
+    Value<bool>? allowDecimals,
+    Value<int>? entriesThousandths,
+    Value<int>? salesThousandths,
+    Value<int>? otherOutThousandths,
+    Value<int>? expectedWarehouseThousandths,
+    Value<int>? expectedSalesThousandths,
+    Value<int>? manualCountThousandths,
+    Value<int>? differenceThousandths,
+    Value<String?>? note,
+    Value<DateTime>? createdAt,
+  }) {
+    return ReconciliationSnapshotsCompanion(
+      id: id ?? this.id,
+      servicePointId: servicePointId ?? this.servicePointId,
+      categoryId: categoryId ?? this.categoryId,
+      productId: productId ?? this.productId,
+      countTarget: countTarget ?? this.countTarget,
+      scopeLabel: scopeLabel ?? this.scopeLabel,
+      baseUnit: baseUnit ?? this.baseUnit,
+      allowDecimals: allowDecimals ?? this.allowDecimals,
+      entriesThousandths: entriesThousandths ?? this.entriesThousandths,
+      salesThousandths: salesThousandths ?? this.salesThousandths,
+      otherOutThousandths: otherOutThousandths ?? this.otherOutThousandths,
+      expectedWarehouseThousandths:
+          expectedWarehouseThousandths ?? this.expectedWarehouseThousandths,
+      expectedSalesThousandths:
+          expectedSalesThousandths ?? this.expectedSalesThousandths,
+      manualCountThousandths:
+          manualCountThousandths ?? this.manualCountThousandths,
+      differenceThousandths:
+          differenceThousandths ?? this.differenceThousandths,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (servicePointId.present) {
+      map['service_point_id'] = Variable<int>(servicePointId.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<int>(categoryId.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<int>(productId.value);
+    }
+    if (countTarget.present) {
+      map['count_target'] = Variable<String>(countTarget.value);
+    }
+    if (scopeLabel.present) {
+      map['scope_label'] = Variable<String>(scopeLabel.value);
+    }
+    if (baseUnit.present) {
+      map['base_unit'] = Variable<String>(baseUnit.value);
+    }
+    if (allowDecimals.present) {
+      map['allow_decimals'] = Variable<bool>(allowDecimals.value);
+    }
+    if (entriesThousandths.present) {
+      map['entries_thousandths'] = Variable<int>(entriesThousandths.value);
+    }
+    if (salesThousandths.present) {
+      map['sales_thousandths'] = Variable<int>(salesThousandths.value);
+    }
+    if (otherOutThousandths.present) {
+      map['other_out_thousandths'] = Variable<int>(otherOutThousandths.value);
+    }
+    if (expectedWarehouseThousandths.present) {
+      map['expected_warehouse_thousandths'] = Variable<int>(
+        expectedWarehouseThousandths.value,
+      );
+    }
+    if (expectedSalesThousandths.present) {
+      map['expected_sales_thousandths'] = Variable<int>(
+        expectedSalesThousandths.value,
+      );
+    }
+    if (manualCountThousandths.present) {
+      map['manual_count_thousandths'] = Variable<int>(
+        manualCountThousandths.value,
+      );
+    }
+    if (differenceThousandths.present) {
+      map['difference_thousandths'] = Variable<int>(
+        differenceThousandths.value,
+      );
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReconciliationSnapshotsCompanion(')
+          ..write('id: $id, ')
+          ..write('servicePointId: $servicePointId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('productId: $productId, ')
+          ..write('countTarget: $countTarget, ')
+          ..write('scopeLabel: $scopeLabel, ')
+          ..write('baseUnit: $baseUnit, ')
+          ..write('allowDecimals: $allowDecimals, ')
+          ..write('entriesThousandths: $entriesThousandths, ')
+          ..write('salesThousandths: $salesThousandths, ')
+          ..write('otherOutThousandths: $otherOutThousandths, ')
+          ..write(
+            'expectedWarehouseThousandths: $expectedWarehouseThousandths, ',
+          )
+          ..write('expectedSalesThousandths: $expectedSalesThousandths, ')
+          ..write('manualCountThousandths: $manualCountThousandths, ')
+          ..write('differenceThousandths: $differenceThousandths, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+abstract class _$AppDatabase extends GeneratedDatabase {
+  _$AppDatabase(QueryExecutor e) : super(e);
+  $AppDatabaseManager get managers => $AppDatabaseManager(this);
+  late final $CategoriesTable categories = $CategoriesTable(this);
+  late final $ProductsTable products = $ProductsTable(this);
+  late final $ProductPackagesTable productPackages = $ProductPackagesTable(
+    this,
+  );
+  late final $PeopleTable people = $PeopleTable(this);
+  late final $ServicePointsTable servicePoints = $ServicePointsTable(this);
+  late final $PointStocksTable pointStocks = $PointStocksTable(this);
+  late final $WorkSessionsTable workSessions = $WorkSessionsTable(this);
+  late final $MovementsTable movements = $MovementsTable(this);
+  late final $ReconciliationSnapshotsTable reconciliationSnapshots =
+      $ReconciliationSnapshotsTable(this);
+  late final CatalogsDao catalogsDao = CatalogsDao(this as AppDatabase);
+  late final ServicePointsDao servicePointsDao = ServicePointsDao(
+    this as AppDatabase,
+  );
+  late final MovementsDao movementsDao = MovementsDao(this as AppDatabase);
+  late final ReportsDao reportsDao = ReportsDao(this as AppDatabase);
+  late final WorkSessionsDao workSessionsDao = WorkSessionsDao(
+    this as AppDatabase,
+  );
+  @override
+  Iterable<TableInfo<Table, Object?>> get allTables =>
+      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  @override
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    categories,
+    products,
+    productPackages,
+    people,
+    servicePoints,
+    pointStocks,
+    workSessions,
+    movements,
+    reconciliationSnapshots,
+  ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'products',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('product_packages', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'service_points',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('work_sessions', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'work_sessions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('movements', kind: UpdateKind.update)],
+    ),
+  ]);
+}
+
+typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
+  Value<int> id,
+  required String code,
+  required String name,
+  Value<bool> isActive,
+});
+typedef $$CategoriesTableUpdateCompanionBuilder = CategoriesCompanion Function({
+  Value<int> id,
+  Value<String> code,
+  Value<String> name,
+  Value<bool> isActive,
+});
+
+final class $$CategoriesTableReferences
+    extends BaseReferences<_$AppDatabase, $CategoriesTable, CategoryData> {
+  $$CategoriesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$ProductsTable, List<ProductData>>
+  _productsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.products,
+    aliasName: 'categories__id__products__category_id',
+  );
+
+  $$ProductsTableProcessedTableManager get productsRefs {
+    final manager = $$ProductsTableTableManager(
+      $_db,
+      $_db.products,
+    ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_productsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $ReconciliationSnapshotsTable,
+    List<ReconciliationSnapshotData>
+  >
+  _reconciliationSnapshotsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.reconciliationSnapshots,
+        aliasName: 'categories__id__reconciliation_snapshots__category_id',
+      );
+
+  $$ReconciliationSnapshotsTableProcessedTableManager
+  get reconciliationSnapshotsRefs {
+    final manager = $$ReconciliationSnapshotsTableTableManager(
+      $_db,
+      $_db.reconciliationSnapshots,
+    ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _reconciliationSnapshotsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$CategoriesTableFilterComposer
+    extends Composer<_$AppDatabase, $CategoriesTable> {
+  $$CategoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> productsRefs(
+    Expression<bool> Function($$ProductsTableFilterComposer f) f,
+  ) {
+    final $$ProductsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableFilterComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> reconciliationSnapshotsRefs(
+    Expression<bool> Function($$ReconciliationSnapshotsTableFilterComposer f) f,
+  ) {
+    final $$ReconciliationSnapshotsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.reconciliationSnapshots,
+          getReferencedColumn: (t) => t.categoryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ReconciliationSnapshotsTableFilterComposer(
+                $db: $db,
+                $table: $db.reconciliationSnapshots,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$CategoriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CategoriesTable> {
+  $$CategoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CategoriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CategoriesTable> {
+  $$CategoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  Expression<T> productsRefs<T extends Object>(
+    Expression<T> Function($$ProductsTableAnnotationComposer a) f,
+  ) {
+    final $$ProductsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> reconciliationSnapshotsRefs<T extends Object>(
+    Expression<T> Function($$ReconciliationSnapshotsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$ReconciliationSnapshotsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.reconciliationSnapshots,
+          getReferencedColumn: (t) => t.categoryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ReconciliationSnapshotsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.reconciliationSnapshots,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$CategoriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CategoriesTable,
+          CategoryData,
+          $$CategoriesTableFilterComposer,
+          $$CategoriesTableOrderingComposer,
+          $$CategoriesTableAnnotationComposer,
+          $$CategoriesTableCreateCompanionBuilder,
+          $$CategoriesTableUpdateCompanionBuilder,
+          (CategoryData, $$CategoriesTableReferences),
+          CategoryData,
+          PrefetchHooks Function({
+            bool productsRefs,
+            bool reconciliationSnapshotsRefs,
+          })
+        > {
+  $$CategoriesTableTableManager(_$AppDatabase db, $CategoriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CategoriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CategoriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CategoriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> code = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+              }) => CategoriesCompanion(
+                id: id,
+                code: code,
+                name: name,
+                isActive: isActive,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String code,
+                required String name,
+                Value<bool> isActive = const Value.absent(),
+              }) => CategoriesCompanion.insert(
+                id: id,
+                code: code,
+                name: name,
+                isActive: isActive,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CategoriesTable, CategoryData>(table),
+                  $$CategoriesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({productsRefs = false, reconciliationSnapshotsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (productsRefs) db.products,
+                    if (reconciliationSnapshotsRefs) db.reconciliationSnapshots,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (productsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CategoryData,
+                          $CategoriesTable,
+                          ProductData,
+                          $ProductsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CategoriesTableReferences
+                              ._productsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CategoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).productsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
+                          typedResults: items,
+                        ),
+                      if (reconciliationSnapshotsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CategoryData,
+                          $CategoriesTable,
+                          ReconciliationSnapshotData,
+                          $ReconciliationSnapshotsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CategoriesTableReferences
+                              ._reconciliationSnapshotsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CategoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).reconciliationSnapshotsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$CategoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CategoriesTable,
+      CategoryData,
+      $$CategoriesTableFilterComposer,
+      $$CategoriesTableOrderingComposer,
+      $$CategoriesTableAnnotationComposer,
+      $$CategoriesTableCreateCompanionBuilder,
+      $$CategoriesTableUpdateCompanionBuilder,
+      (CategoryData, $$CategoriesTableReferences),
+      CategoryData,
+      PrefetchHooks Function({
+        bool productsRefs,
+        bool reconciliationSnapshotsRefs,
+      })
+    >;
+typedef $$ProductsTableCreateCompanionBuilder = ProductsCompanion Function({
+  Value<int> id,
+  required int categoryId,
+  required String sku,
+  required String name,
+  required String baseUnit,
+  Value<bool> allowDecimals,
+  Value<String?> packageName,
+  Value<int?> quantityPerPackageThousandths,
+  Value<bool> isActive,
+});
+typedef $$ProductsTableUpdateCompanionBuilder = ProductsCompanion Function({
+  Value<int> id,
+  Value<int> categoryId,
+  Value<String> sku,
+  Value<String> name,
+  Value<String> baseUnit,
+  Value<bool> allowDecimals,
+  Value<String?> packageName,
+  Value<int?> quantityPerPackageThousandths,
+  Value<bool> isActive,
+});
+
+final class $$ProductsTableReferences
+    extends BaseReferences<_$AppDatabase, $ProductsTable, ProductData> {
+  $$ProductsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $CategoriesTable _categoryIdTable(_$AppDatabase db) =>
+      db.categories.createAlias('products__category_id__categories__id');
+
+  $$CategoriesTableProcessedTableManager get categoryId {
+    final $_column = $_itemColumn<int>('category_id')!;
+
+    final manager = $$CategoriesTableTableManager(
+      $_db,
+      $_db.categories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$ProductPackagesTable, List<ProductPackageData>>
+  _productPackagesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.productPackages,
+    aliasName: 'products__id__product_packages__product_id',
+  );
+
+  $$ProductPackagesTableProcessedTableManager get productPackagesRefs {
+    final manager = $$ProductPackagesTableTableManager(
+      $_db,
+      $_db.productPackages,
+    ).filter((f) => f.productId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _productPackagesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PointStocksTable, List<PointStockData>>
+  _pointStocksRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pointStocks,
+    aliasName: 'products__id__point_stocks__product_id',
+  );
+
+  $$PointStocksTableProcessedTableManager get pointStocksRefs {
+    final manager = $$PointStocksTableTableManager(
+      $_db,
+      $_db.pointStocks,
+    ).filter((f) => f.productId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_pointStocksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$MovementsTable, List<MovementData>>
+  _movementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.movements,
+    aliasName: 'products__id__movements__product_id',
+  );
+
+  $$MovementsTableProcessedTableManager get movementsRefs {
+    final manager = $$MovementsTableTableManager(
+      $_db,
+      $_db.movements,
+    ).filter((f) => f.productId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_movementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $ReconciliationSnapshotsTable,
+    List<ReconciliationSnapshotData>
+  >
+  _reconciliationSnapshotsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.reconciliationSnapshots,
+        aliasName: 'products__id__reconciliation_snapshots__product_id',
+      );
+
+  $$ReconciliationSnapshotsTableProcessedTableManager
+  get reconciliationSnapshotsRefs {
+    final manager = $$ReconciliationSnapshotsTableTableManager(
+      $_db,
+      $_db.reconciliationSnapshots,
+    ).filter((f) => f.productId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _reconciliationSnapshotsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ProductsTableFilterComposer
+    extends Composer<_$AppDatabase, $ProductsTable> {
+  $$ProductsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sku => $composableBuilder(
+    column: $table.sku,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get baseUnit => $composableBuilder(
+    column: $table.baseUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get allowDecimals => $composableBuilder(
+    column: $table.allowDecimals,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get packageName => $composableBuilder(
+    column: $table.packageName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantityPerPackageThousandths => $composableBuilder(
+    column: $table.quantityPerPackageThousandths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CategoriesTableFilterComposer get categoryId {
+    final $$CategoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> productPackagesRefs(
+    Expression<bool> Function($$ProductPackagesTableFilterComposer f) f,
+  ) {
+    final $$ProductPackagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.productPackages,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductPackagesTableFilterComposer(
+            $db: $db,
+            $table: $db.productPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> pointStocksRefs(
+    Expression<bool> Function($$PointStocksTableFilterComposer f) f,
+  ) {
+    final $$PointStocksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pointStocks,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PointStocksTableFilterComposer(
+            $db: $db,
+            $table: $db.pointStocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> movementsRefs(
+    Expression<bool> Function($$MovementsTableFilterComposer f) f,
+  ) {
+    final $$MovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.movements,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.movements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> reconciliationSnapshotsRefs(
+    Expression<bool> Function($$ReconciliationSnapshotsTableFilterComposer f) f,
+  ) {
+    final $$ReconciliationSnapshotsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.reconciliationSnapshots,
+          getReferencedColumn: (t) => t.productId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ReconciliationSnapshotsTableFilterComposer(
+                $db: $db,
+                $table: $db.reconciliationSnapshots,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$ProductsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProductsTable> {
+  $$ProductsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sku => $composableBuilder(
+    column: $table.sku,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get baseUnit => $composableBuilder(
+    column: $table.baseUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get allowDecimals => $composableBuilder(
+    column: $table.allowDecimals,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get packageName => $composableBuilder(
+    column: $table.packageName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantityPerPackageThousandths => $composableBuilder(
+    column: $table.quantityPerPackageThousandths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CategoriesTableOrderingComposer get categoryId {
+    final $$CategoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProductsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProductsTable> {
+  $$ProductsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get sku =>
+      $composableBuilder(column: $table.sku, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get baseUnit =>
+      $composableBuilder(column: $table.baseUnit, builder: (column) => column);
+
+  GeneratedColumn<bool> get allowDecimals => $composableBuilder(
+    column: $table.allowDecimals,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get packageName => $composableBuilder(
+    column: $table.packageName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get quantityPerPackageThousandths => $composableBuilder(
+    column: $table.quantityPerPackageThousandths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  $$CategoriesTableAnnotationComposer get categoryId {
+    final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> productPackagesRefs<T extends Object>(
+    Expression<T> Function($$ProductPackagesTableAnnotationComposer a) f,
+  ) {
+    final $$ProductPackagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.productPackages,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductPackagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.productPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> pointStocksRefs<T extends Object>(
+    Expression<T> Function($$PointStocksTableAnnotationComposer a) f,
+  ) {
+    final $$PointStocksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pointStocks,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PointStocksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pointStocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> movementsRefs<T extends Object>(
+    Expression<T> Function($$MovementsTableAnnotationComposer a) f,
+  ) {
+    final $$MovementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.movements,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MovementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.movements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> reconciliationSnapshotsRefs<T extends Object>(
+    Expression<T> Function($$ReconciliationSnapshotsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$ReconciliationSnapshotsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.reconciliationSnapshots,
+          getReferencedColumn: (t) => t.productId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ReconciliationSnapshotsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.reconciliationSnapshots,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$ProductsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProductsTable,
+          ProductData,
+          $$ProductsTableFilterComposer,
+          $$ProductsTableOrderingComposer,
+          $$ProductsTableAnnotationComposer,
+          $$ProductsTableCreateCompanionBuilder,
+          $$ProductsTableUpdateCompanionBuilder,
+          (ProductData, $$ProductsTableReferences),
+          ProductData,
+          PrefetchHooks Function({
+            bool categoryId,
+            bool productPackagesRefs,
+            bool pointStocksRefs,
+            bool movementsRefs,
+            bool reconciliationSnapshotsRefs,
+          })
+        > {
+  $$ProductsTableTableManager(_$AppDatabase db, $ProductsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProductsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProductsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProductsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> categoryId = const Value.absent(),
+                Value<String> sku = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> baseUnit = const Value.absent(),
+                Value<bool> allowDecimals = const Value.absent(),
+                Value<String?> packageName = const Value.absent(),
+                Value<int?> quantityPerPackageThousandths =
+                    const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+              }) => ProductsCompanion(
+                id: id,
+                categoryId: categoryId,
+                sku: sku,
+                name: name,
+                baseUnit: baseUnit,
+                allowDecimals: allowDecimals,
+                packageName: packageName,
+                quantityPerPackageThousandths: quantityPerPackageThousandths,
+                isActive: isActive,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int categoryId,
+                required String sku,
+                required String name,
+                required String baseUnit,
+                Value<bool> allowDecimals = const Value.absent(),
+                Value<String?> packageName = const Value.absent(),
+                Value<int?> quantityPerPackageThousandths =
+                    const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+              }) => ProductsCompanion.insert(
+                id: id,
+                categoryId: categoryId,
+                sku: sku,
+                name: name,
+                baseUnit: baseUnit,
+                allowDecimals: allowDecimals,
+                packageName: packageName,
+                quantityPerPackageThousandths: quantityPerPackageThousandths,
+                isActive: isActive,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProductsTable, ProductData>(table),
+                  $$ProductsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                categoryId = false,
+                productPackagesRefs = false,
+                pointStocksRefs = false,
+                movementsRefs = false,
+                reconciliationSnapshotsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (productPackagesRefs) db.productPackages,
+                    if (pointStocksRefs) db.pointStocks,
+                    if (movementsRefs) db.movements,
+                    if (reconciliationSnapshotsRefs) db.reconciliationSnapshots,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (categoryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.categoryId,
+                            referencedTable: $$ProductsTableReferences
+                                ._categoryIdTable(db),
+                            referencedColumn: $$ProductsTableReferences
+                                ._categoryIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (productPackagesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProductData,
+                          $ProductsTable,
+                          ProductPackageData,
+                          $ProductPackagesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductsTableReferences
+                              ._productPackagesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).productPackagesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
+                          typedResults: items,
+                        ),
+                      if (pointStocksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProductData,
+                          $ProductsTable,
+                          PointStockData,
+                          $PointStocksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductsTableReferences
+                              ._pointStocksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pointStocksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
+                          typedResults: items,
+                        ),
+                      if (movementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProductData,
+                          $ProductsTable,
+                          MovementData,
+                          $MovementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductsTableReferences
+                              ._movementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).movementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
+                          typedResults: items,
+                        ),
+                      if (reconciliationSnapshotsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProductData,
+                          $ProductsTable,
+                          ReconciliationSnapshotData,
+                          $ReconciliationSnapshotsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductsTableReferences
+                              ._reconciliationSnapshotsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).reconciliationSnapshotsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ProductsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProductsTable,
+      ProductData,
+      $$ProductsTableFilterComposer,
+      $$ProductsTableOrderingComposer,
+      $$ProductsTableAnnotationComposer,
+      $$ProductsTableCreateCompanionBuilder,
+      $$ProductsTableUpdateCompanionBuilder,
+      (ProductData, $$ProductsTableReferences),
+      ProductData,
+      PrefetchHooks Function({
+        bool categoryId,
+        bool productPackagesRefs,
+        bool pointStocksRefs,
+        bool movementsRefs,
+        bool reconciliationSnapshotsRefs,
+      })
+    >;
+typedef $$ProductPackagesTableCreateCompanionBuilder =
+    ProductPackagesCompanion Function({
+      Value<int> id,
+      required int productId,
+      required String name,
+      required int quantityPerPackageThousandths,
+    });
+typedef $$ProductPackagesTableUpdateCompanionBuilder =
+    ProductPackagesCompanion Function({
+      Value<int> id,
+      Value<int> productId,
+      Value<String> name,
+      Value<int> quantityPerPackageThousandths,
+    });
+
+final class $$ProductPackagesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ProductPackagesTable,
+          ProductPackageData
+        > {
+  $$ProductPackagesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProductsTable _productIdTable(_$AppDatabase db) =>
+      db.products.createAlias('product_packages__product_id__products__id');
+
+  $$ProductsTableProcessedTableManager get productId {
+    final $_column = $_itemColumn<int>('product_id')!;
+
+    final manager = $$ProductsTableTableManager(
+      $_db,
+      $_db.products,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ProductPackagesTableFilterComposer
+    extends Composer<_$AppDatabase, $ProductPackagesTable> {
+  $$ProductPackagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantityPerPackageThousandths => $composableBuilder(
+    column: $table.quantityPerPackageThousandths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProductsTableFilterComposer get productId {
+    final $$ProductsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableFilterComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProductPackagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProductPackagesTable> {
+  $$ProductPackagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantityPerPackageThousandths => $composableBuilder(
+    column: $table.quantityPerPackageThousandths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProductsTableOrderingComposer get productId {
+    final $$ProductsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableOrderingComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProductPackagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProductPackagesTable> {
+  $$ProductPackagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get quantityPerPackageThousandths => $composableBuilder(
+    column: $table.quantityPerPackageThousandths,
+    builder: (column) => column,
+  );
+
+  $$ProductsTableAnnotationComposer get productId {
+    final $$ProductsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProductPackagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProductPackagesTable,
+          ProductPackageData,
+          $$ProductPackagesTableFilterComposer,
+          $$ProductPackagesTableOrderingComposer,
+          $$ProductPackagesTableAnnotationComposer,
+          $$ProductPackagesTableCreateCompanionBuilder,
+          $$ProductPackagesTableUpdateCompanionBuilder,
+          (ProductPackageData, $$ProductPackagesTableReferences),
+          ProductPackageData,
+          PrefetchHooks Function({bool productId})
+        > {
+  $$ProductPackagesTableTableManager(
+    _$AppDatabase db,
+    $ProductPackagesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProductPackagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProductPackagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProductPackagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> productId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> quantityPerPackageThousandths = const Value.absent(),
+              }) => ProductPackagesCompanion(
+                id: id,
+                productId: productId,
+                name: name,
+                quantityPerPackageThousandths: quantityPerPackageThousandths,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int productId,
+                required String name,
+                required int quantityPerPackageThousandths,
+              }) => ProductPackagesCompanion.insert(
+                id: id,
+                productId: productId,
+                name: name,
+                quantityPerPackageThousandths: quantityPerPackageThousandths,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProductPackagesTable, ProductPackageData>(table),
+                  $$ProductPackagesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({productId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (productId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.productId,
+                        referencedTable: $$ProductPackagesTableReferences
+                            ._productIdTable(db),
+                        referencedColumn: $$ProductPackagesTableReferences
+                            ._productIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ProductPackagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProductPackagesTable,
+      ProductPackageData,
+      $$ProductPackagesTableFilterComposer,
+      $$ProductPackagesTableOrderingComposer,
+      $$ProductPackagesTableAnnotationComposer,
+      $$ProductPackagesTableCreateCompanionBuilder,
+      $$ProductPackagesTableUpdateCompanionBuilder,
+      (ProductPackageData, $$ProductPackagesTableReferences),
+      ProductPackageData,
+      PrefetchHooks Function({bool productId})
+    >;
+typedef $$PeopleTableCreateCompanionBuilder = PeopleCompanion Function({
+  Value<int> id,
+  required String name,
+  Value<String?> alias,
+  Value<bool> isActive,
+});
+typedef $$PeopleTableUpdateCompanionBuilder = PeopleCompanion Function({
+  Value<int> id,
+  Value<String> name,
+  Value<String?> alias,
+  Value<bool> isActive,
+});
+
+final class $$PeopleTableReferences
+    extends BaseReferences<_$AppDatabase, $PeopleTable, PersonData> {
+  $$PeopleTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$MovementsTable, List<MovementData>>
+  _movementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.movements,
+    aliasName: 'people__id__movements__person_id',
+  );
+
+  $$MovementsTableProcessedTableManager get movementsRefs {
+    final manager = $$MovementsTableTableManager(
+      $_db,
+      $_db.movements,
+    ).filter((f) => f.personId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_movementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$PeopleTableFilterComposer
+    extends Composer<_$AppDatabase, $PeopleTable> {
+  $$PeopleTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get alias => $composableBuilder(
+    column: $table.alias,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> movementsRefs(
+    Expression<bool> Function($$MovementsTableFilterComposer f) f,
+  ) {
+    final $$MovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.movements,
+      getReferencedColumn: (t) => t.personId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.movements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$PeopleTableOrderingComposer
+    extends Composer<_$AppDatabase, $PeopleTable> {
+  $$PeopleTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get alias => $composableBuilder(
+    column: $table.alias,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PeopleTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PeopleTable> {
+  $$PeopleTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get alias =>
+      $composableBuilder(column: $table.alias, builder: (column) => column);
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  Expression<T> movementsRefs<T extends Object>(
+    Expression<T> Function($$MovementsTableAnnotationComposer a) f,
+  ) {
+    final $$MovementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.movements,
+      getReferencedColumn: (t) => t.personId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MovementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.movements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$PeopleTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PeopleTable,
+          PersonData,
+          $$PeopleTableFilterComposer,
+          $$PeopleTableOrderingComposer,
+          $$PeopleTableAnnotationComposer,
+          $$PeopleTableCreateCompanionBuilder,
+          $$PeopleTableUpdateCompanionBuilder,
+          (PersonData, $$PeopleTableReferences),
+          PersonData,
+          PrefetchHooks Function({bool movementsRefs})
+        > {
+  $$PeopleTableTableManager(_$AppDatabase db, $PeopleTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PeopleTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PeopleTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PeopleTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> alias = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+              }) => PeopleCompanion(
+                id: id,
+                name: name,
+                alias: alias,
+                isActive: isActive,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<String?> alias = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+              }) => PeopleCompanion.insert(
+                id: id,
+                name: name,
+                alias: alias,
+                isActive: isActive,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PeopleTable, PersonData>(table),
+                  $$PeopleTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({movementsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (movementsRefs) db.movements],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (movementsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      PersonData,
+                      $PeopleTable,
+                      MovementData,
+                      $MovementsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$PeopleTableReferences
+                          ._movementsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$PeopleTableReferences(db, table, p0).movementsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'person_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PeopleTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PeopleTable,
+      PersonData,
+      $$PeopleTableFilterComposer,
+      $$PeopleTableOrderingComposer,
+      $$PeopleTableAnnotationComposer,
+      $$PeopleTableCreateCompanionBuilder,
+      $$PeopleTableUpdateCompanionBuilder,
+      (PersonData, $$PeopleTableReferences),
+      PersonData,
+      PrefetchHooks Function({bool movementsRefs})
+    >;
+typedef $$ServicePointsTableCreateCompanionBuilder =
+    ServicePointsCompanion Function({
+      Value<int> id,
+      required String name,
+      required DateTime startDate,
+      Value<DateTime?> endDate,
+      required String status,
+      Value<String> timezone,
+      Value<int?> originPointId,
+    });
+typedef $$ServicePointsTableUpdateCompanionBuilder =
+    ServicePointsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<DateTime> startDate,
+      Value<DateTime?> endDate,
+      Value<String> status,
+      Value<String> timezone,
+      Value<int?> originPointId,
+    });
+
+final class $$ServicePointsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $ServicePointsTable, ServicePointData> {
+  $$ServicePointsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ServicePointsTable _originPointIdTable(_$AppDatabase db) => db
+      .servicePoints
+      .createAlias('service_points__origin_point_id__service_points__id');
+
+  $$ServicePointsTableProcessedTableManager? get originPointId {
+    final $_column = $_itemColumn<int>('origin_point_id');
+    if ($_column == null) return null;
+    final manager = $$ServicePointsTableTableManager(
+      $_db,
+      $_db.servicePoints,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_originPointIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$PointStocksTable, List<PointStockData>>
+  _pointStocksRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pointStocks,
+    aliasName: 'service_points__id__point_stocks__service_point_id',
+  );
+
+  $$PointStocksTableProcessedTableManager get pointStocksRefs {
+    final manager = $$PointStocksTableTableManager(
+      $_db,
+      $_db.pointStocks,
+    ).filter((f) => f.servicePointId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_pointStocksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$WorkSessionsTable, List<WorkSessionData>>
+  _workSessionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.workSessions,
+    aliasName: 'service_points__id__work_sessions__service_point_id',
+  );
+
+  $$WorkSessionsTableProcessedTableManager get workSessionsRefs {
+    final manager = $$WorkSessionsTableTableManager(
+      $_db,
+      $_db.workSessions,
+    ).filter((f) => f.servicePointId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_workSessionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$MovementsTable, List<MovementData>>
+  _movementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.movements,
+    aliasName: 'service_points__id__movements__service_point_id',
+  );
+
+  $$MovementsTableProcessedTableManager get movementsRefs {
+    final manager = $$MovementsTableTableManager(
+      $_db,
+      $_db.movements,
+    ).filter((f) => f.servicePointId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_movementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $ReconciliationSnapshotsTable,
+    List<ReconciliationSnapshotData>
+  >
+  _reconciliationSnapshotsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.reconciliationSnapshots,
+        aliasName:
+            'service_points__id__reconciliation_snapshots__service_point_id',
+      );
+
+  $$ReconciliationSnapshotsTableProcessedTableManager
+  get reconciliationSnapshotsRefs {
+    final manager = $$ReconciliationSnapshotsTableTableManager(
+      $_db,
+      $_db.reconciliationSnapshots,
+    ).filter((f) => f.servicePointId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _reconciliationSnapshotsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ServicePointsTableFilterComposer
+    extends Composer<_$AppDatabase, $ServicePointsTable> {
+  $$ServicePointsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endDate => $composableBuilder(
+    column: $table.endDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get timezone => $composableBuilder(
+    column: $table.timezone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ServicePointsTableFilterComposer get originPointId {
+    final $$ServicePointsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.originPointId,
+      referencedTable: $db.servicePoints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicePointsTableFilterComposer(
+            $db: $db,
+            $table: $db.servicePoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> pointStocksRefs(
+    Expression<bool> Function($$PointStocksTableFilterComposer f) f,
+  ) {
+    final $$PointStocksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pointStocks,
+      getReferencedColumn: (t) => t.servicePointId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PointStocksTableFilterComposer(
+            $db: $db,
+            $table: $db.pointStocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> workSessionsRefs(
+    Expression<bool> Function($$WorkSessionsTableFilterComposer f) f,
+  ) {
+    final $$WorkSessionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.workSessions,
+      getReferencedColumn: (t) => t.servicePointId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkSessionsTableFilterComposer(
+            $db: $db,
+            $table: $db.workSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> movementsRefs(
+    Expression<bool> Function($$MovementsTableFilterComposer f) f,
+  ) {
+    final $$MovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.movements,
+      getReferencedColumn: (t) => t.servicePointId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.movements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> reconciliationSnapshotsRefs(
+    Expression<bool> Function($$ReconciliationSnapshotsTableFilterComposer f) f,
+  ) {
+    final $$ReconciliationSnapshotsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.reconciliationSnapshots,
+          getReferencedColumn: (t) => t.servicePointId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ReconciliationSnapshotsTableFilterComposer(
+                $db: $db,
+                $table: $db.reconciliationSnapshots,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$ServicePointsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ServicePointsTable> {
+  $$ServicePointsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endDate => $composableBuilder(
+    column: $table.endDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get timezone => $composableBuilder(
+    column: $table.timezone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ServicePointsTableOrderingComposer get originPointId {
+    final $$ServicePointsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.originPointId,
+      referencedTable: $db.servicePoints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicePointsTableOrderingComposer(
+            $db: $db,
+            $table: $db.servicePoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ServicePointsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ServicePointsTable> {
+  $$ServicePointsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startDate =>
+      $composableBuilder(column: $table.startDate, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endDate =>
+      $composableBuilder(column: $table.endDate, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get timezone =>
+      $composableBuilder(column: $table.timezone, builder: (column) => column);
+
+  $$ServicePointsTableAnnotationComposer get originPointId {
+    final $$ServicePointsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.originPointId,
+      referencedTable: $db.servicePoints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicePointsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.servicePoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> pointStocksRefs<T extends Object>(
+    Expression<T> Function($$PointStocksTableAnnotationComposer a) f,
+  ) {
+    final $$PointStocksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pointStocks,
+      getReferencedColumn: (t) => t.servicePointId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PointStocksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pointStocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> workSessionsRefs<T extends Object>(
+    Expression<T> Function($$WorkSessionsTableAnnotationComposer a) f,
+  ) {
+    final $$WorkSessionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.workSessions,
+      getReferencedColumn: (t) => t.servicePointId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkSessionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.workSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> movementsRefs<T extends Object>(
+    Expression<T> Function($$MovementsTableAnnotationComposer a) f,
+  ) {
+    final $$MovementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.movements,
+      getReferencedColumn: (t) => t.servicePointId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MovementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.movements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> reconciliationSnapshotsRefs<T extends Object>(
+    Expression<T> Function($$ReconciliationSnapshotsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$ReconciliationSnapshotsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.reconciliationSnapshots,
+          getReferencedColumn: (t) => t.servicePointId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ReconciliationSnapshotsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.reconciliationSnapshots,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$ServicePointsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ServicePointsTable,
+          ServicePointData,
+          $$ServicePointsTableFilterComposer,
+          $$ServicePointsTableOrderingComposer,
+          $$ServicePointsTableAnnotationComposer,
+          $$ServicePointsTableCreateCompanionBuilder,
+          $$ServicePointsTableUpdateCompanionBuilder,
+          (ServicePointData, $$ServicePointsTableReferences),
+          ServicePointData,
+          PrefetchHooks Function({
+            bool originPointId,
+            bool pointStocksRefs,
+            bool workSessionsRefs,
+            bool movementsRefs,
+            bool reconciliationSnapshotsRefs,
+          })
+        > {
+  $$ServicePointsTableTableManager(_$AppDatabase db, $ServicePointsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ServicePointsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ServicePointsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ServicePointsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<DateTime> startDate = const Value.absent(),
+                Value<DateTime?> endDate = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String> timezone = const Value.absent(),
+                Value<int?> originPointId = const Value.absent(),
+              }) => ServicePointsCompanion(
+                id: id,
+                name: name,
+                startDate: startDate,
+                endDate: endDate,
+                status: status,
+                timezone: timezone,
+                originPointId: originPointId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required DateTime startDate,
+                Value<DateTime?> endDate = const Value.absent(),
+                required String status,
+                Value<String> timezone = const Value.absent(),
+                Value<int?> originPointId = const Value.absent(),
+              }) => ServicePointsCompanion.insert(
+                id: id,
+                name: name,
+                startDate: startDate,
+                endDate: endDate,
+                status: status,
+                timezone: timezone,
+                originPointId: originPointId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ServicePointsTable, ServicePointData>(table),
+                  $$ServicePointsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                originPointId = false,
+                pointStocksRefs = false,
+                workSessionsRefs = false,
+                movementsRefs = false,
+                reconciliationSnapshotsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (pointStocksRefs) db.pointStocks,
+                    if (workSessionsRefs) db.workSessions,
+                    if (movementsRefs) db.movements,
+                    if (reconciliationSnapshotsRefs) db.reconciliationSnapshots,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (originPointId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.originPointId,
+                            referencedTable: $$ServicePointsTableReferences
+                                ._originPointIdTable(db),
+                            referencedColumn: $$ServicePointsTableReferences
+                                ._originPointIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (pointStocksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ServicePointData,
+                          $ServicePointsTable,
+                          PointStockData,
+                          $PointStocksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ServicePointsTableReferences
+                              ._pointStocksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ServicePointsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pointStocksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'service_point_id',
+                          typedResults: items,
+                        ),
+                      if (workSessionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ServicePointData,
+                          $ServicePointsTable,
+                          WorkSessionData,
+                          $WorkSessionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ServicePointsTableReferences
+                              ._workSessionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ServicePointsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).workSessionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'service_point_id',
+                          typedResults: items,
+                        ),
+                      if (movementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ServicePointData,
+                          $ServicePointsTable,
+                          MovementData,
+                          $MovementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ServicePointsTableReferences
+                              ._movementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ServicePointsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).movementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'service_point_id',
+                          typedResults: items,
+                        ),
+                      if (reconciliationSnapshotsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ServicePointData,
+                          $ServicePointsTable,
+                          ReconciliationSnapshotData,
+                          $ReconciliationSnapshotsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ServicePointsTableReferences
+                              ._reconciliationSnapshotsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ServicePointsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).reconciliationSnapshotsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'service_point_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ServicePointsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ServicePointsTable,
+      ServicePointData,
+      $$ServicePointsTableFilterComposer,
+      $$ServicePointsTableOrderingComposer,
+      $$ServicePointsTableAnnotationComposer,
+      $$ServicePointsTableCreateCompanionBuilder,
+      $$ServicePointsTableUpdateCompanionBuilder,
+      (ServicePointData, $$ServicePointsTableReferences),
+      ServicePointData,
+      PrefetchHooks Function({
+        bool originPointId,
+        bool pointStocksRefs,
+        bool workSessionsRefs,
+        bool movementsRefs,
+        bool reconciliationSnapshotsRefs,
+      })
+    >;
+typedef $$PointStocksTableCreateCompanionBuilder =
+    PointStocksCompanion Function({
+      Value<int> id,
+      required int servicePointId,
+      required int productId,
+      Value<int> warehouseStockThousandths,
+      Value<int> salesStockThousandths,
+    });
+typedef $$PointStocksTableUpdateCompanionBuilder =
+    PointStocksCompanion Function({
+      Value<int> id,
+      Value<int> servicePointId,
+      Value<int> productId,
+      Value<int> warehouseStockThousandths,
+      Value<int> salesStockThousandths,
+    });
+
+final class $$PointStocksTableReferences
+    extends BaseReferences<_$AppDatabase, $PointStocksTable, PointStockData> {
+  $$PointStocksTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ServicePointsTable _servicePointIdTable(_$AppDatabase db) => db
+      .servicePoints
+      .createAlias('point_stocks__service_point_id__service_points__id');
+
+  $$ServicePointsTableProcessedTableManager get servicePointId {
+    final $_column = $_itemColumn<int>('service_point_id')!;
+
+    final manager = $$ServicePointsTableTableManager(
+      $_db,
+      $_db.servicePoints,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_servicePointIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ProductsTable _productIdTable(_$AppDatabase db) =>
+      db.products.createAlias('point_stocks__product_id__products__id');
+
+  $$ProductsTableProcessedTableManager get productId {
+    final $_column = $_itemColumn<int>('product_id')!;
+
+    final manager = $$ProductsTableTableManager(
+      $_db,
+      $_db.products,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PointStocksTableFilterComposer
+    extends Composer<_$AppDatabase, $PointStocksTable> {
+  $$PointStocksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get warehouseStockThousandths => $composableBuilder(
+    column: $table.warehouseStockThousandths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get salesStockThousandths => $composableBuilder(
+    column: $table.salesStockThousandths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ServicePointsTableFilterComposer get servicePointId {
+    final $$ServicePointsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.servicePointId,
+      referencedTable: $db.servicePoints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicePointsTableFilterComposer(
+            $db: $db,
+            $table: $db.servicePoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductsTableFilterComposer get productId {
+    final $$ProductsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableFilterComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PointStocksTableOrderingComposer
+    extends Composer<_$AppDatabase, $PointStocksTable> {
+  $$PointStocksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get warehouseStockThousandths => $composableBuilder(
+    column: $table.warehouseStockThousandths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get salesStockThousandths => $composableBuilder(
+    column: $table.salesStockThousandths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ServicePointsTableOrderingComposer get servicePointId {
+    final $$ServicePointsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.servicePointId,
+      referencedTable: $db.servicePoints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicePointsTableOrderingComposer(
+            $db: $db,
+            $table: $db.servicePoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductsTableOrderingComposer get productId {
+    final $$ProductsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableOrderingComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PointStocksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PointStocksTable> {
+  $$PointStocksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get warehouseStockThousandths => $composableBuilder(
+    column: $table.warehouseStockThousandths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get salesStockThousandths => $composableBuilder(
+    column: $table.salesStockThousandths,
+    builder: (column) => column,
+  );
+
+  $$ServicePointsTableAnnotationComposer get servicePointId {
+    final $$ServicePointsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.servicePointId,
+      referencedTable: $db.servicePoints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicePointsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.servicePoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductsTableAnnotationComposer get productId {
+    final $$ProductsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PointStocksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PointStocksTable,
+          PointStockData,
+          $$PointStocksTableFilterComposer,
+          $$PointStocksTableOrderingComposer,
+          $$PointStocksTableAnnotationComposer,
+          $$PointStocksTableCreateCompanionBuilder,
+          $$PointStocksTableUpdateCompanionBuilder,
+          (PointStockData, $$PointStocksTableReferences),
+          PointStockData,
+          PrefetchHooks Function({bool servicePointId, bool productId})
+        > {
+  $$PointStocksTableTableManager(_$AppDatabase db, $PointStocksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PointStocksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PointStocksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PointStocksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> servicePointId = const Value.absent(),
+                Value<int> productId = const Value.absent(),
+                Value<int> warehouseStockThousandths = const Value.absent(),
+                Value<int> salesStockThousandths = const Value.absent(),
+              }) => PointStocksCompanion(
+                id: id,
+                servicePointId: servicePointId,
+                productId: productId,
+                warehouseStockThousandths: warehouseStockThousandths,
+                salesStockThousandths: salesStockThousandths,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int servicePointId,
+                required int productId,
+                Value<int> warehouseStockThousandths = const Value.absent(),
+                Value<int> salesStockThousandths = const Value.absent(),
+              }) => PointStocksCompanion.insert(
+                id: id,
+                servicePointId: servicePointId,
+                productId: productId,
+                warehouseStockThousandths: warehouseStockThousandths,
+                salesStockThousandths: salesStockThousandths,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PointStocksTable, PointStockData>(table),
+                  $$PointStocksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({servicePointId = false, productId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (servicePointId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.servicePointId,
+                        referencedTable: $$PointStocksTableReferences
+                            ._servicePointIdTable(db),
+                        referencedColumn: $$PointStocksTableReferences
+                            ._servicePointIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (productId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.productId,
+                        referencedTable: $$PointStocksTableReferences
+                            ._productIdTable(db),
+                        referencedColumn: $$PointStocksTableReferences
+                            ._productIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PointStocksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PointStocksTable,
+      PointStockData,
+      $$PointStocksTableFilterComposer,
+      $$PointStocksTableOrderingComposer,
+      $$PointStocksTableAnnotationComposer,
+      $$PointStocksTableCreateCompanionBuilder,
+      $$PointStocksTableUpdateCompanionBuilder,
+      (PointStockData, $$PointStocksTableReferences),
+      PointStockData,
+      PrefetchHooks Function({bool servicePointId, bool productId})
+    >;
+typedef $$WorkSessionsTableCreateCompanionBuilder =
+    WorkSessionsCompanion Function({
+      Value<int> id,
+      required int servicePointId,
+      Value<String?> description,
+      required DateTime openedAt,
+      Value<DateTime?> closedAt,
+    });
+typedef $$WorkSessionsTableUpdateCompanionBuilder =
+    WorkSessionsCompanion Function({
+      Value<int> id,
+      Value<int> servicePointId,
+      Value<String?> description,
+      Value<DateTime> openedAt,
+      Value<DateTime?> closedAt,
+    });
+
+final class $$WorkSessionsTableReferences
+    extends BaseReferences<_$AppDatabase, $WorkSessionsTable, WorkSessionData> {
+  $$WorkSessionsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ServicePointsTable _servicePointIdTable(_$AppDatabase db) => db
+      .servicePoints
+      .createAlias('work_sessions__service_point_id__service_points__id');
+
+  $$ServicePointsTableProcessedTableManager get servicePointId {
+    final $_column = $_itemColumn<int>('service_point_id')!;
+
+    final manager = $$ServicePointsTableTableManager(
+      $_db,
+      $_db.servicePoints,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_servicePointIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$MovementsTable, List<MovementData>>
+  _movementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.movements,
+    aliasName: 'work_sessions__id__movements__session_id',
+  );
+
+  $$MovementsTableProcessedTableManager get movementsRefs {
+    final manager = $$MovementsTableTableManager(
+      $_db,
+      $_db.movements,
+    ).filter((f) => f.sessionId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_movementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$WorkSessionsTableFilterComposer
+    extends Composer<_$AppDatabase, $WorkSessionsTable> {
+  $$WorkSessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get openedAt => $composableBuilder(
+    column: $table.openedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get closedAt => $composableBuilder(
+    column: $table.closedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ServicePointsTableFilterComposer get servicePointId {
+    final $$ServicePointsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.servicePointId,
+      referencedTable: $db.servicePoints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicePointsTableFilterComposer(
+            $db: $db,
+            $table: $db.servicePoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> movementsRefs(
+    Expression<bool> Function($$MovementsTableFilterComposer f) f,
+  ) {
+    final $$MovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.movements,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.movements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$WorkSessionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $WorkSessionsTable> {
+  $$WorkSessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get openedAt => $composableBuilder(
+    column: $table.openedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get closedAt => $composableBuilder(
+    column: $table.closedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ServicePointsTableOrderingComposer get servicePointId {
+    final $$ServicePointsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.servicePointId,
+      referencedTable: $db.servicePoints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicePointsTableOrderingComposer(
+            $db: $db,
+            $table: $db.servicePoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WorkSessionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WorkSessionsTable> {
+  $$WorkSessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get openedAt =>
+      $composableBuilder(column: $table.openedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get closedAt =>
+      $composableBuilder(column: $table.closedAt, builder: (column) => column);
+
+  $$ServicePointsTableAnnotationComposer get servicePointId {
+    final $$ServicePointsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.servicePointId,
+      referencedTable: $db.servicePoints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicePointsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.servicePoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> movementsRefs<T extends Object>(
+    Expression<T> Function($$MovementsTableAnnotationComposer a) f,
+  ) {
+    final $$MovementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.movements,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MovementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.movements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$WorkSessionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WorkSessionsTable,
+          WorkSessionData,
+          $$WorkSessionsTableFilterComposer,
+          $$WorkSessionsTableOrderingComposer,
+          $$WorkSessionsTableAnnotationComposer,
+          $$WorkSessionsTableCreateCompanionBuilder,
+          $$WorkSessionsTableUpdateCompanionBuilder,
+          (WorkSessionData, $$WorkSessionsTableReferences),
+          WorkSessionData,
+          PrefetchHooks Function({bool servicePointId, bool movementsRefs})
+        > {
+  $$WorkSessionsTableTableManager(_$AppDatabase db, $WorkSessionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WorkSessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WorkSessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WorkSessionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> servicePointId = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<DateTime> openedAt = const Value.absent(),
+                Value<DateTime?> closedAt = const Value.absent(),
+              }) => WorkSessionsCompanion(
+                id: id,
+                servicePointId: servicePointId,
+                description: description,
+                openedAt: openedAt,
+                closedAt: closedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int servicePointId,
+                Value<String?> description = const Value.absent(),
+                required DateTime openedAt,
+                Value<DateTime?> closedAt = const Value.absent(),
+              }) => WorkSessionsCompanion.insert(
+                id: id,
+                servicePointId: servicePointId,
+                description: description,
+                openedAt: openedAt,
+                closedAt: closedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$WorkSessionsTable, WorkSessionData>(table),
+                  $$WorkSessionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({servicePointId = false, movementsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [if (movementsRefs) db.movements],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (servicePointId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.servicePointId,
+                            referencedTable: $$WorkSessionsTableReferences
+                                ._servicePointIdTable(db),
+                            referencedColumn: $$WorkSessionsTableReferences
+                                ._servicePointIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (movementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          WorkSessionData,
+                          $WorkSessionsTable,
+                          MovementData,
+                          $MovementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$WorkSessionsTableReferences
+                              ._movementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$WorkSessionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).movementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'session_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$WorkSessionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WorkSessionsTable,
+      WorkSessionData,
+      $$WorkSessionsTableFilterComposer,
+      $$WorkSessionsTableOrderingComposer,
+      $$WorkSessionsTableAnnotationComposer,
+      $$WorkSessionsTableCreateCompanionBuilder,
+      $$WorkSessionsTableUpdateCompanionBuilder,
+      (WorkSessionData, $$WorkSessionsTableReferences),
+      WorkSessionData,
+      PrefetchHooks Function({bool servicePointId, bool movementsRefs})
+    >;
+typedef $$MovementsTableCreateCompanionBuilder = MovementsCompanion Function({
+  Value<int> id,
+  required int servicePointId,
+  required int productId,
+  Value<int?> personId,
+  Value<int?> sessionId,
+  required String type,
+  required String zone,
+  required int quantityThousandths,
+  Value<bool> isPositive,
+  Value<int?> totalCostCents,
+  Value<String?> note,
+  Value<bool> isVoided,
+  required DateTime createdAt,
+});
+typedef $$MovementsTableUpdateCompanionBuilder = MovementsCompanion Function({
+  Value<int> id,
+  Value<int> servicePointId,
+  Value<int> productId,
+  Value<int?> personId,
+  Value<int?> sessionId,
+  Value<String> type,
+  Value<String> zone,
+  Value<int> quantityThousandths,
+  Value<bool> isPositive,
+  Value<int?> totalCostCents,
+  Value<String?> note,
+  Value<bool> isVoided,
+  Value<DateTime> createdAt,
+});
+
+final class $$MovementsTableReferences
+    extends BaseReferences<_$AppDatabase, $MovementsTable, MovementData> {
+  $$MovementsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ServicePointsTable _servicePointIdTable(_$AppDatabase db) => db
+      .servicePoints
+      .createAlias('movements__service_point_id__service_points__id');
+
+  $$ServicePointsTableProcessedTableManager get servicePointId {
+    final $_column = $_itemColumn<int>('service_point_id')!;
+
+    final manager = $$ServicePointsTableTableManager(
+      $_db,
+      $_db.servicePoints,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_servicePointIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ProductsTable _productIdTable(_$AppDatabase db) =>
+      db.products.createAlias('movements__product_id__products__id');
+
+  $$ProductsTableProcessedTableManager get productId {
+    final $_column = $_itemColumn<int>('product_id')!;
+
+    final manager = $$ProductsTableTableManager(
+      $_db,
+      $_db.products,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PeopleTable _personIdTable(_$AppDatabase db) =>
+      db.people.createAlias('movements__person_id__people__id');
+
+  $$PeopleTableProcessedTableManager? get personId {
+    final $_column = $_itemColumn<int>('person_id');
+    if ($_column == null) return null;
+    final manager = $$PeopleTableTableManager(
+      $_db,
+      $_db.people,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_personIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $WorkSessionsTable _sessionIdTable(_$AppDatabase db) =>
+      db.workSessions.createAlias('movements__session_id__work_sessions__id');
+
+  $$WorkSessionsTableProcessedTableManager? get sessionId {
+    final $_column = $_itemColumn<int>('session_id');
+    if ($_column == null) return null;
+    final manager = $$WorkSessionsTableTableManager(
+      $_db,
+      $_db.workSessions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sessionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$MovementsTableFilterComposer
+    extends Composer<_$AppDatabase, $MovementsTable> {
+  $$MovementsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get zone => $composableBuilder(
+    column: $table.zone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantityThousandths => $composableBuilder(
+    column: $table.quantityThousandths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isPositive => $composableBuilder(
+    column: $table.isPositive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalCostCents => $composableBuilder(
+    column: $table.totalCostCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isVoided => $composableBuilder(
+    column: $table.isVoided,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ServicePointsTableFilterComposer get servicePointId {
+    final $$ServicePointsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.servicePointId,
+      referencedTable: $db.servicePoints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicePointsTableFilterComposer(
+            $db: $db,
+            $table: $db.servicePoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductsTableFilterComposer get productId {
+    final $$ProductsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableFilterComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PeopleTableFilterComposer get personId {
+    final $$PeopleTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.personId,
+      referencedTable: $db.people,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PeopleTableFilterComposer(
+            $db: $db,
+            $table: $db.people,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$WorkSessionsTableFilterComposer get sessionId {
+    final $$WorkSessionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.workSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkSessionsTableFilterComposer(
+            $db: $db,
+            $table: $db.workSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MovementsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MovementsTable> {
+  $$MovementsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get zone => $composableBuilder(
+    column: $table.zone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantityThousandths => $composableBuilder(
+    column: $table.quantityThousandths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isPositive => $composableBuilder(
+    column: $table.isPositive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalCostCents => $composableBuilder(
+    column: $table.totalCostCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isVoided => $composableBuilder(
+    column: $table.isVoided,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ServicePointsTableOrderingComposer get servicePointId {
+    final $$ServicePointsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.servicePointId,
+      referencedTable: $db.servicePoints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicePointsTableOrderingComposer(
+            $db: $db,
+            $table: $db.servicePoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductsTableOrderingComposer get productId {
+    final $$ProductsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableOrderingComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PeopleTableOrderingComposer get personId {
+    final $$PeopleTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.personId,
+      referencedTable: $db.people,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PeopleTableOrderingComposer(
+            $db: $db,
+            $table: $db.people,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$WorkSessionsTableOrderingComposer get sessionId {
+    final $$WorkSessionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.workSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkSessionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.workSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MovementsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MovementsTable> {
+  $$MovementsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get zone =>
+      $composableBuilder(column: $table.zone, builder: (column) => column);
+
+  GeneratedColumn<int> get quantityThousandths => $composableBuilder(
+    column: $table.quantityThousandths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isPositive => $composableBuilder(
+    column: $table.isPositive,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get totalCostCents => $composableBuilder(
+    column: $table.totalCostCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<bool> get isVoided =>
+      $composableBuilder(column: $table.isVoided, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ServicePointsTableAnnotationComposer get servicePointId {
+    final $$ServicePointsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.servicePointId,
+      referencedTable: $db.servicePoints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicePointsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.servicePoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductsTableAnnotationComposer get productId {
+    final $$ProductsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PeopleTableAnnotationComposer get personId {
+    final $$PeopleTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.personId,
+      referencedTable: $db.people,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PeopleTableAnnotationComposer(
+            $db: $db,
+            $table: $db.people,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$WorkSessionsTableAnnotationComposer get sessionId {
+    final $$WorkSessionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.workSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkSessionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.workSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MovementsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MovementsTable,
+          MovementData,
+          $$MovementsTableFilterComposer,
+          $$MovementsTableOrderingComposer,
+          $$MovementsTableAnnotationComposer,
+          $$MovementsTableCreateCompanionBuilder,
+          $$MovementsTableUpdateCompanionBuilder,
+          (MovementData, $$MovementsTableReferences),
+          MovementData,
+          PrefetchHooks Function({
+            bool servicePointId,
+            bool productId,
+            bool personId,
+            bool sessionId,
+          })
+        > {
+  $$MovementsTableTableManager(_$AppDatabase db, $MovementsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MovementsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MovementsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MovementsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> servicePointId = const Value.absent(),
+                Value<int> productId = const Value.absent(),
+                Value<int?> personId = const Value.absent(),
+                Value<int?> sessionId = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String> zone = const Value.absent(),
+                Value<int> quantityThousandths = const Value.absent(),
+                Value<bool> isPositive = const Value.absent(),
+                Value<int?> totalCostCents = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<bool> isVoided = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => MovementsCompanion(
+                id: id,
+                servicePointId: servicePointId,
+                productId: productId,
+                personId: personId,
+                sessionId: sessionId,
+                type: type,
+                zone: zone,
+                quantityThousandths: quantityThousandths,
+                isPositive: isPositive,
+                totalCostCents: totalCostCents,
+                note: note,
+                isVoided: isVoided,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int servicePointId,
+                required int productId,
+                Value<int?> personId = const Value.absent(),
+                Value<int?> sessionId = const Value.absent(),
+                required String type,
+                required String zone,
+                required int quantityThousandths,
+                Value<bool> isPositive = const Value.absent(),
+                Value<int?> totalCostCents = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<bool> isVoided = const Value.absent(),
+                required DateTime createdAt,
+              }) => MovementsCompanion.insert(
+                id: id,
+                servicePointId: servicePointId,
+                productId: productId,
+                personId: personId,
+                sessionId: sessionId,
+                type: type,
+                zone: zone,
+                quantityThousandths: quantityThousandths,
+                isPositive: isPositive,
+                totalCostCents: totalCostCents,
+                note: note,
+                isVoided: isVoided,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MovementsTable, MovementData>(table),
+                  $$MovementsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                servicePointId = false,
+                productId = false,
+                personId = false,
+                sessionId = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (servicePointId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.servicePointId,
+                            referencedTable: $$MovementsTableReferences
+                                ._servicePointIdTable(db),
+                            referencedColumn: $$MovementsTableReferences
+                                ._servicePointIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (productId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.productId,
+                            referencedTable: $$MovementsTableReferences
+                                ._productIdTable(db),
+                            referencedColumn: $$MovementsTableReferences
+                                ._productIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (personId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.personId,
+                            referencedTable: $$MovementsTableReferences
+                                ._personIdTable(db),
+                            referencedColumn: $$MovementsTableReferences
+                                ._personIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (sessionId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.sessionId,
+                            referencedTable: $$MovementsTableReferences
+                                ._sessionIdTable(db),
+                            referencedColumn: $$MovementsTableReferences
+                                ._sessionIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$MovementsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MovementsTable,
+      MovementData,
+      $$MovementsTableFilterComposer,
+      $$MovementsTableOrderingComposer,
+      $$MovementsTableAnnotationComposer,
+      $$MovementsTableCreateCompanionBuilder,
+      $$MovementsTableUpdateCompanionBuilder,
+      (MovementData, $$MovementsTableReferences),
+      MovementData,
+      PrefetchHooks Function({
+        bool servicePointId,
+        bool productId,
+        bool personId,
+        bool sessionId,
+      })
+    >;
+typedef $$ReconciliationSnapshotsTableCreateCompanionBuilder =
+    ReconciliationSnapshotsCompanion Function({
+      Value<int> id,
+      required int servicePointId,
+      Value<int?> categoryId,
+      Value<int?> productId,
+      Value<String> countTarget,
+      required String scopeLabel,
+      required String baseUnit,
+      Value<bool> allowDecimals,
+      required int entriesThousandths,
+      required int salesThousandths,
+      required int otherOutThousandths,
+      required int expectedWarehouseThousandths,
+      required int expectedSalesThousandths,
+      required int manualCountThousandths,
+      required int differenceThousandths,
+      Value<String?> note,
+      required DateTime createdAt,
+    });
+typedef $$ReconciliationSnapshotsTableUpdateCompanionBuilder =
+    ReconciliationSnapshotsCompanion Function({
+      Value<int> id,
+      Value<int> servicePointId,
+      Value<int?> categoryId,
+      Value<int?> productId,
+      Value<String> countTarget,
+      Value<String> scopeLabel,
+      Value<String> baseUnit,
+      Value<bool> allowDecimals,
+      Value<int> entriesThousandths,
+      Value<int> salesThousandths,
+      Value<int> otherOutThousandths,
+      Value<int> expectedWarehouseThousandths,
+      Value<int> expectedSalesThousandths,
+      Value<int> manualCountThousandths,
+      Value<int> differenceThousandths,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+    });
+
+final class $$ReconciliationSnapshotsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ReconciliationSnapshotsTable,
+          ReconciliationSnapshotData
+        > {
+  $$ReconciliationSnapshotsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ServicePointsTable _servicePointIdTable(_$AppDatabase db) =>
+      db.servicePoints.createAlias(
+        'reconciliation_snapshots__service_point_id__service_points__id',
+      );
+
+  $$ServicePointsTableProcessedTableManager get servicePointId {
+    final $_column = $_itemColumn<int>('service_point_id')!;
+
+    final manager = $$ServicePointsTableTableManager(
+      $_db,
+      $_db.servicePoints,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_servicePointIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CategoriesTable _categoryIdTable(_$AppDatabase db) => db.categories
+      .createAlias('reconciliation_snapshots__category_id__categories__id');
+
+  $$CategoriesTableProcessedTableManager? get categoryId {
+    final $_column = $_itemColumn<int>('category_id');
+    if ($_column == null) return null;
+    final manager = $$CategoriesTableTableManager(
+      $_db,
+      $_db.categories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ProductsTable _productIdTable(_$AppDatabase db) => db.products
+      .createAlias('reconciliation_snapshots__product_id__products__id');
+
+  $$ProductsTableProcessedTableManager? get productId {
+    final $_column = $_itemColumn<int>('product_id');
+    if ($_column == null) return null;
+    final manager = $$ProductsTableTableManager(
+      $_db,
+      $_db.products,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ReconciliationSnapshotsTableFilterComposer
+    extends Composer<_$AppDatabase, $ReconciliationSnapshotsTable> {
+  $$ReconciliationSnapshotsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get countTarget => $composableBuilder(
+    column: $table.countTarget,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scopeLabel => $composableBuilder(
+    column: $table.scopeLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get baseUnit => $composableBuilder(
+    column: $table.baseUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get allowDecimals => $composableBuilder(
+    column: $table.allowDecimals,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get entriesThousandths => $composableBuilder(
+    column: $table.entriesThousandths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get salesThousandths => $composableBuilder(
+    column: $table.salesThousandths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get otherOutThousandths => $composableBuilder(
+    column: $table.otherOutThousandths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get expectedWarehouseThousandths => $composableBuilder(
+    column: $table.expectedWarehouseThousandths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get expectedSalesThousandths => $composableBuilder(
+    column: $table.expectedSalesThousandths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get manualCountThousandths => $composableBuilder(
+    column: $table.manualCountThousandths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get differenceThousandths => $composableBuilder(
+    column: $table.differenceThousandths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ServicePointsTableFilterComposer get servicePointId {
+    final $$ServicePointsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.servicePointId,
+      referencedTable: $db.servicePoints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicePointsTableFilterComposer(
+            $db: $db,
+            $table: $db.servicePoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CategoriesTableFilterComposer get categoryId {
+    final $$CategoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductsTableFilterComposer get productId {
+    final $$ProductsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableFilterComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReconciliationSnapshotsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ReconciliationSnapshotsTable> {
+  $$ReconciliationSnapshotsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get countTarget => $composableBuilder(
+    column: $table.countTarget,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scopeLabel => $composableBuilder(
+    column: $table.scopeLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get baseUnit => $composableBuilder(
+    column: $table.baseUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get allowDecimals => $composableBuilder(
+    column: $table.allowDecimals,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get entriesThousandths => $composableBuilder(
+    column: $table.entriesThousandths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get salesThousandths => $composableBuilder(
+    column: $table.salesThousandths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get otherOutThousandths => $composableBuilder(
+    column: $table.otherOutThousandths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get expectedWarehouseThousandths => $composableBuilder(
+    column: $table.expectedWarehouseThousandths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get expectedSalesThousandths => $composableBuilder(
+    column: $table.expectedSalesThousandths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get manualCountThousandths => $composableBuilder(
+    column: $table.manualCountThousandths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get differenceThousandths => $composableBuilder(
+    column: $table.differenceThousandths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ServicePointsTableOrderingComposer get servicePointId {
+    final $$ServicePointsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.servicePointId,
+      referencedTable: $db.servicePoints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicePointsTableOrderingComposer(
+            $db: $db,
+            $table: $db.servicePoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CategoriesTableOrderingComposer get categoryId {
+    final $$CategoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductsTableOrderingComposer get productId {
+    final $$ProductsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableOrderingComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReconciliationSnapshotsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ReconciliationSnapshotsTable> {
+  $$ReconciliationSnapshotsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get countTarget => $composableBuilder(
+    column: $table.countTarget,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get scopeLabel => $composableBuilder(
+    column: $table.scopeLabel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get baseUnit =>
+      $composableBuilder(column: $table.baseUnit, builder: (column) => column);
+
+  GeneratedColumn<bool> get allowDecimals => $composableBuilder(
+    column: $table.allowDecimals,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get entriesThousandths => $composableBuilder(
+    column: $table.entriesThousandths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get salesThousandths => $composableBuilder(
+    column: $table.salesThousandths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get otherOutThousandths => $composableBuilder(
+    column: $table.otherOutThousandths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get expectedWarehouseThousandths => $composableBuilder(
+    column: $table.expectedWarehouseThousandths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get expectedSalesThousandths => $composableBuilder(
+    column: $table.expectedSalesThousandths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get manualCountThousandths => $composableBuilder(
+    column: $table.manualCountThousandths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get differenceThousandths => $composableBuilder(
+    column: $table.differenceThousandths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ServicePointsTableAnnotationComposer get servicePointId {
+    final $$ServicePointsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.servicePointId,
+      referencedTable: $db.servicePoints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServicePointsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.servicePoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CategoriesTableAnnotationComposer get categoryId {
+    final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductsTableAnnotationComposer get productId {
+    final $$ProductsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReconciliationSnapshotsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ReconciliationSnapshotsTable,
+          ReconciliationSnapshotData,
+          $$ReconciliationSnapshotsTableFilterComposer,
+          $$ReconciliationSnapshotsTableOrderingComposer,
+          $$ReconciliationSnapshotsTableAnnotationComposer,
+          $$ReconciliationSnapshotsTableCreateCompanionBuilder,
+          $$ReconciliationSnapshotsTableUpdateCompanionBuilder,
+          (
+            ReconciliationSnapshotData,
+            $$ReconciliationSnapshotsTableReferences,
+          ),
+          ReconciliationSnapshotData,
+          PrefetchHooks Function({
+            bool servicePointId,
+            bool categoryId,
+            bool productId,
+          })
+        > {
+  $$ReconciliationSnapshotsTableTableManager(
+    _$AppDatabase db,
+    $ReconciliationSnapshotsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReconciliationSnapshotsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ReconciliationSnapshotsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ReconciliationSnapshotsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> servicePointId = const Value.absent(),
+                Value<int?> categoryId = const Value.absent(),
+                Value<int?> productId = const Value.absent(),
+                Value<String> countTarget = const Value.absent(),
+                Value<String> scopeLabel = const Value.absent(),
+                Value<String> baseUnit = const Value.absent(),
+                Value<bool> allowDecimals = const Value.absent(),
+                Value<int> entriesThousandths = const Value.absent(),
+                Value<int> salesThousandths = const Value.absent(),
+                Value<int> otherOutThousandths = const Value.absent(),
+                Value<int> expectedWarehouseThousandths = const Value.absent(),
+                Value<int> expectedSalesThousandths = const Value.absent(),
+                Value<int> manualCountThousandths = const Value.absent(),
+                Value<int> differenceThousandths = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => ReconciliationSnapshotsCompanion(
+                id: id,
+                servicePointId: servicePointId,
+                categoryId: categoryId,
+                productId: productId,
+                countTarget: countTarget,
+                scopeLabel: scopeLabel,
+                baseUnit: baseUnit,
+                allowDecimals: allowDecimals,
+                entriesThousandths: entriesThousandths,
+                salesThousandths: salesThousandths,
+                otherOutThousandths: otherOutThousandths,
+                expectedWarehouseThousandths: expectedWarehouseThousandths,
+                expectedSalesThousandths: expectedSalesThousandths,
+                manualCountThousandths: manualCountThousandths,
+                differenceThousandths: differenceThousandths,
+                note: note,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int servicePointId,
+                Value<int?> categoryId = const Value.absent(),
+                Value<int?> productId = const Value.absent(),
+                Value<String> countTarget = const Value.absent(),
+                required String scopeLabel,
+                required String baseUnit,
+                Value<bool> allowDecimals = const Value.absent(),
+                required int entriesThousandths,
+                required int salesThousandths,
+                required int otherOutThousandths,
+                required int expectedWarehouseThousandths,
+                required int expectedSalesThousandths,
+                required int manualCountThousandths,
+                required int differenceThousandths,
+                Value<String?> note = const Value.absent(),
+                required DateTime createdAt,
+              }) => ReconciliationSnapshotsCompanion.insert(
+                id: id,
+                servicePointId: servicePointId,
+                categoryId: categoryId,
+                productId: productId,
+                countTarget: countTarget,
+                scopeLabel: scopeLabel,
+                baseUnit: baseUnit,
+                allowDecimals: allowDecimals,
+                entriesThousandths: entriesThousandths,
+                salesThousandths: salesThousandths,
+                otherOutThousandths: otherOutThousandths,
+                expectedWarehouseThousandths: expectedWarehouseThousandths,
+                expectedSalesThousandths: expectedSalesThousandths,
+                manualCountThousandths: manualCountThousandths,
+                differenceThousandths: differenceThousandths,
+                note: note,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $ReconciliationSnapshotsTable,
+                    ReconciliationSnapshotData
+                  >(table),
+                  $$ReconciliationSnapshotsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                servicePointId = false,
+                categoryId = false,
+                productId = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (servicePointId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.servicePointId,
+                            referencedTable:
+                                $$ReconciliationSnapshotsTableReferences
+                                    ._servicePointIdTable(db),
+                            referencedColumn:
+                                $$ReconciliationSnapshotsTableReferences
+                                    ._servicePointIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (categoryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.categoryId,
+                            referencedTable:
+                                $$ReconciliationSnapshotsTableReferences
+                                    ._categoryIdTable(db),
+                            referencedColumn:
+                                $$ReconciliationSnapshotsTableReferences
+                                    ._categoryIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (productId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.productId,
+                            referencedTable:
+                                $$ReconciliationSnapshotsTableReferences
+                                    ._productIdTable(db),
+                            referencedColumn:
+                                $$ReconciliationSnapshotsTableReferences
+                                    ._productIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ReconciliationSnapshotsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ReconciliationSnapshotsTable,
+      ReconciliationSnapshotData,
+      $$ReconciliationSnapshotsTableFilterComposer,
+      $$ReconciliationSnapshotsTableOrderingComposer,
+      $$ReconciliationSnapshotsTableAnnotationComposer,
+      $$ReconciliationSnapshotsTableCreateCompanionBuilder,
+      $$ReconciliationSnapshotsTableUpdateCompanionBuilder,
+      (ReconciliationSnapshotData, $$ReconciliationSnapshotsTableReferences),
+      ReconciliationSnapshotData,
+      PrefetchHooks Function({
+        bool servicePointId,
+        bool categoryId,
+        bool productId,
+      })
+    >;
+
+class $AppDatabaseManager {
+  final _$AppDatabase _db;
+  $AppDatabaseManager(this._db);
+  $$CategoriesTableTableManager get categories =>
+      $$CategoriesTableTableManager(_db, _db.categories);
+  $$ProductsTableTableManager get products =>
+      $$ProductsTableTableManager(_db, _db.products);
+  $$ProductPackagesTableTableManager get productPackages =>
+      $$ProductPackagesTableTableManager(_db, _db.productPackages);
+  $$PeopleTableTableManager get people =>
+      $$PeopleTableTableManager(_db, _db.people);
+  $$ServicePointsTableTableManager get servicePoints =>
+      $$ServicePointsTableTableManager(_db, _db.servicePoints);
+  $$PointStocksTableTableManager get pointStocks =>
+      $$PointStocksTableTableManager(_db, _db.pointStocks);
+  $$WorkSessionsTableTableManager get workSessions =>
+      $$WorkSessionsTableTableManager(_db, _db.workSessions);
+  $$MovementsTableTableManager get movements =>
+      $$MovementsTableTableManager(_db, _db.movements);
+  $$ReconciliationSnapshotsTableTableManager get reconciliationSnapshots =>
+      $$ReconciliationSnapshotsTableTableManager(
+        _db,
+        _db.reconciliationSnapshots,
+      );
+}

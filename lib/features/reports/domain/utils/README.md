@@ -1,0 +1,7 @@
+# features/reports/domain/utils
+
+| Archivo | Qué hace | Dónde/cuándo se utiliza |
+| :--- | :--- | :--- |
+| `report_exporter.dart` | Genera resúmenes para WhatsApp y archivos CSV de Cuadre, Bitácora, Cortes y Consumos. | En `ReportsHeaderActions` y `reconciliation_export_actions.dart`. |
+| `report_pdf_exporter.dart` | Genera PDFs offline de Cuadre, Bitácora y Consumos por personal. | En `reconciliation_export_actions.dart`. |
+| `cuts_pdf_exporter.dart` | Genera PDF offline dedicado de Cortes con tablas separadas por producto y por categoría. | En `reconciliation_export_actions.dart` al exportar desde el segmento `Cortes`. |

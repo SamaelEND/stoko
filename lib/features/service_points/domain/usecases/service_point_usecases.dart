@@ -1,0 +1,150 @@
+import '../../../../core/error/failures.dart';
+import '../../../../core/error/result.dart';
+import '../entities/carry_over_mode.dart';
+import '../entities/service_point.dart';
+import '../entities/service_point_status.dart';
+import '../entities/work_session.dart';
+import '../repositories/service_points_repository.dart';
+
+class GetServicePointsUseCase {
+  const GetServicePointsUseCase(this._repository);
+
+  final ServicePointsRepository _repository;
+
+  Future<Result<List<ServicePoint>>> call({ServicePointStatus? status}) {
+    return _repository.getServicePoints(status: status);
+  }
+}
+
+class GetCarryOverCandidatesUseCase {
+  const GetCarryOverCandidatesUseCase(this._repository);
+
+  final ServicePointsRepository _repository;
+
+  Future<Result<List<CarryOverCandidate>>> call(int originPointId) async {
+    if (originPointId <= 0) {
+      return const FailureResult(
+        ValidationFailure('Selecciona un punto de servicio de origen válido.'),
+      );
+    }
+    return _repository.getCarryOverCandidates(originPointId);
+  }
+}
+
+class CreateServicePointUseCase {
+  const CreateServicePointUseCase(this._repository);
+
+  final ServicePointsRepository _repository;
+
+  Future<Result<ServicePoint>> call(CreateServicePointParams params) async {
+    final trimmedName = params.name.trim();
+    if (trimmedName.isEmpty) {
+      return const FailureResult(
+        ValidationFailure('El nombre del punto de servicio es obligatorio.'),
+      );
+    }
+    if (params.carryOverMode != CarryOverMode.startEmpty &&
+        (params.originPointId == null || params.originPointId! <= 0)) {
+      return const FailureResult(
+        ValidationFailure(
+          'Selecciona el punto de servicio de origen para arrastrar sobrante.',
+        ),
+      );
+    }
+
+    return _repository.createServicePoint(
+      CreateServicePointParams(
+        name: trimmedName,
+        startDate: params.startDate,
+        carryOverMode: params.carryOverMode,
+        originPointId: params.carryOverMode == CarryOverMode.startEmpty
+            ? null
+            : params.originPointId,
+        selectedProductIds: params.carryOverMode == CarryOverMode.startEmpty
+            ? const {}
+            : params.selectedProductIds,
+      ),
+    );
+  }
+}
+
+class CloseServicePointUseCase {
+  const CloseServicePointUseCase(this._repository);
+
+  final ServicePointsRepository _repository;
+
+  Future<Result<ServicePoint>> call(CloseServicePointParams params) async {
+    if (params.id <= 0) {
+      return const FailureResult(
+        ValidationFailure('Punto de servicio inválido.'),
+      );
+    }
+    return _repository.closeServicePoint(params);
+  }
+}
+
+class GetActiveServicePointIdUseCase {
+  const GetActiveServicePointIdUseCase(this._repository);
+
+  final ServicePointsRepository _repository;
+
+  Future<int?> call() => _repository.getActiveServicePointId();
+}
+
+class SetActiveServicePointIdUseCase {
+  const SetActiveServicePointIdUseCase(this._repository);
+
+  final ServicePointsRepository _repository;
+
+  Future<void> call(int? servicePointId) =>
+      _repository.setActiveServicePointId(servicePointId);
+}
+
+class GetWorkSessionsUseCase {
+  const GetWorkSessionsUseCase(this._repository);
+
+  final ServicePointsRepository _repository;
+
+  Future<Result<List<WorkSession>>> call(int servicePointId) {
+    if (servicePointId <= 0) {
+      return Future.value(
+        const FailureResult(
+          ValidationFailure('Selecciona un punto de servicio válido.'),
+        ),
+      );
+    }
+    return _repository.getWorkSessions(servicePointId);
+  }
+}
+
+class OpenWorkSessionUseCase {
+  const OpenWorkSessionUseCase(this._repository);
+
+  final ServicePointsRepository _repository;
+
+  Future<Result<WorkSession>> call(OpenWorkSessionParams params) {
+    if (params.servicePointId <= 0) {
+      return Future.value(
+        const FailureResult(
+          ValidationFailure('Selecciona un punto de servicio válido.'),
+        ),
+      );
+    }
+    return _repository.openWorkSession(params);
+  }
+}
+
+class CloseWorkSessionUseCase {
+  const CloseWorkSessionUseCase(this._repository);
+
+  final ServicePointsRepository _repository;
+
+  Future<Result<WorkSession>> call(CloseWorkSessionParams params) {
+    if (params.sessionId <= 0) {
+      return Future.value(
+        const FailureResult(ValidationFailure('Sesión de trabajo inválida.')),
+      );
+    }
+    return _repository.closeWorkSession(params);
+  }
+}

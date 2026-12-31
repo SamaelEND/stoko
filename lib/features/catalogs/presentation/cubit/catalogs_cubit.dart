@@ -1,0 +1,211 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/error/result.dart';
+import '../../domain/entities/category.dart';
+import '../../domain/entities/person.dart';
+import '../../domain/entities/product.dart';
+import '../../domain/repositories/catalogs_repository.dart';
+import '../../domain/usecases/category_usecases.dart';
+import '../../domain/usecases/person_usecases.dart';
+import '../../domain/usecases/product_usecases.dart';
+import 'catalogs_state.dart';
+
+/// Cubit que coordina los catálogos globales: categorías, productos y personal.
+class CatalogsCubit extends Cubit<CatalogsState> {
+  CatalogsCubit({
+    required this._getCategories,
+    this._getCategoryCodes,
+    required this._createCategory,
+    required this._updateCategory,
+    required this._getProducts,
+    this._getProductSkus,
+    required this._createProduct,
+    required this._updateProduct,
+    required this._getPeople,
+    required this._createPerson,
+    required this._updatePerson,
+  }) : super(const CatalogsState());
+
+  final GetCategoriesUseCase _getCategories;
+  final GetCategoryCodesUseCase? _getCategoryCodes;
+  final CreateCategoryUseCase _createCategory;
+  final UpdateCategoryUseCase _updateCategory;
+  final GetProductsUseCase _getProducts;
+  final GetProductSkusUseCase? _getProductSkus;
+  final CreateProductUseCase _createProduct;
+  final UpdateProductUseCase _updateProduct;
+  final GetPeopleUseCase _getPeople;
+  final CreatePersonUseCase _createPerson;
+  final UpdatePersonUseCase _updatePerson;
+
+  Future<void> loadAll() async {
+    emit(state.copyWith(status: CatalogsStatus.loading, clearError: true));
+    final (categoriesResult, productsResult, peopleResult) = await (
+      _getCategories(),
+      _getProducts(),
+      _getPeople(),
+    ).wait;
+
+    if (categoriesResult case FailureResult(:final failure)) {
+      emit(
+        state.copyWith(
+          status: CatalogsStatus.failure,
+          errorMessage: failure.message,
+        ),
+      );
+      return;
+    }
+    if (productsResult case FailureResult(:final failure)) {
+      emit(
+        state.copyWith(
+          status: CatalogsStatus.failure,
+          errorMessage: failure.message,
+        ),
+      );
+      return;
+    }
+    if (peopleResult case FailureResult(:final failure)) {
+      emit(
+        state.copyWith(
+          status: CatalogsStatus.failure,
+          errorMessage: failure.message,
+        ),
+      );
+      return;
+    }
+
+    emit(
+      state.copyWith(
+        status: CatalogsStatus.loaded,
+        categories: (categoriesResult as Success<List<Category>>).value,
+        products: (productsResult as Success<List<Product>>).value,
+        people: (peopleResult as Success<List<Person>>).value,
+        clearError: true,
+      ),
+    );
+  }
+
+  /// Consulta en BD los códigos actuales de categorías para sugerir el siguiente incremental.
+  Future<List<String>> loadCategoryCodes() async {
+    if (_getCategoryCodes != null) {
+      final result = await _getCategoryCodes();
+      if (result case Success(:final value)) {
+        return value;
+      }
+    }
+    return state.categories.map((c) => c.code).toList(growable: false);
+  }
+
+  /// Consulta en BD los SKUs actuales de productos para sugerir el siguiente incremental.
+  Future<List<String>> loadProductSkus() async {
+    if (_getProductSkus != null) {
+      final result = await _getProductSkus();
+      if (result case Success(:final value)) {
+        return value;
+      }
+    }
+    return state.products.map((p) => p.sku).toList(growable: false);
+  }
+
+  /// Devuelve `null` si se guardó correctamente o el mensaje de error si falló.
+  Future<String?> createCategory(CreateCategoryParams params) {
+    return _submitAndReload(() => _createCategory(params));
+  }
+
+  Future<String?> updateCategory(UpdateCategoryParams params) {
+    return _submitAndReload(() => _updateCategory(params));
+  }
+
+  Future<String?> toggleCategoryActive(Category category) {
+    return updateCategory(
+      UpdateCategoryParams(
+        id: category.id,
+        code: category.code,
+        name: category.name,
+        isActive: !category.isActive,
+      ),
+    );
+  }
+
+  Future<String?> createProduct(CreateProductParams params) {
+    return _submitAndReload(() => _createProduct(params));
+  }
+
+  Future<String?> updateProduct(UpdateProductParams params) {
+    return _submitAndReload(() => _updateProduct(params));
+  }
+
+  Future<String?> toggleProductActive(Product product) {
+    return updateProduct(
+      UpdateProductParams(
+        id: product.id,
+        categoryId: product.categoryId,
+        sku: product.sku,
+        name: product.name,
+        baseUnit: product.baseUnit,
+        allowDecimals: product.allowDecimals,
+        packageName: product.packageName,
+        quantityPerPackage: product.quantityPerPackage,
+        packages: product.effectivePackages,
+        isActive: !product.isActive,
+      ),
+    );
+  }
+
+  Future<String?> createPerson(CreatePersonParams params) {
+    return _submitAndReload(() => _createPerson(params));
+  }
+
+  Future<String?> updatePerson(UpdatePersonParams params) {
+    return _submitAndReload(() => _updatePerson(params));
+  }
+
+  Future<String?> togglePersonActive(Person person) {
+    return updatePerson(
+      UpdatePersonParams(
+        id: person.id,
+        name: person.name,
+        alias: person.alias,
+        isActive: !person.isActive,
+      ),
+    );
+  }
+
+  /// Ejecuta una mutación bloqueando envíos concurrentes y recargando sin perder el listado actual si falla.
+  Future<String?> _submitAndReload<T>(
+    Future<Result<T>> Function() action,
+  ) async {
+    if (state.isSubmitting) return null;
+    emit(state.copyWith(isSubmitting: true, clearError: true));
+
+    final result = await action();
+    switch (result) {
+      case FailureResult(:final failure):
+        emit(state.copyWith(isSubmitting: false));
+        return failure.message;
+      case Success():
+        final (categoriesResult, productsResult, peopleResult) = await (
+          _getCategories(),
+          _getProducts(),
+          _getPeople(),
+        ).wait;
+
+        emit(
+          state.copyWith(
+            status: CatalogsStatus.loaded,
+            isSubmitting: false,
+            categories: categoriesResult is Success<List<Category>>
+                ? categoriesResult.value
+                : state.categories,
+            products: productsResult is Success<List<Product>>
+                ? productsResult.value
+                : state.products,
+            people: peopleResult is Success<List<Person>>
+                ? peopleResult.value
+                : state.people,
+          ),
+        );
+        return null;
+    }
+  }
+}

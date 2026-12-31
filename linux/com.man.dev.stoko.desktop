@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Stoko
+Comment=Control de inventario y ventas por punto de servicio
+Exec=stoko
+Icon=com.man.dev.stoko
+Terminal=false
+Type=Application
+Categories=Office;Finance;
+StartupWMClass=com.man.dev.stoko

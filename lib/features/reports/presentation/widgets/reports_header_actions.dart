@@ -1,0 +1,373 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/presentation/popovers/app_action_popover.dart';
+import '../../../catalogs/domain/entities/category.dart';
+import '../../../service_points/presentation/widgets/work_session_filter_section.dart';
+import '../../domain/entities/reconciliation_snapshot.dart';
+import '../../domain/utils/report_exporter.dart';
+import '../cubit/reports_state.dart';
+import '../views/reports_view.dart';
+import 'cut_hub_tab.dart';
+import 'cuts_export_modal.dart';
+import 'movement_log_export_modal.dart';
+import 'reconciliation_export_actions.dart';
+
+/// Acciones de exportación y menú contextual para la cabecera de [ReportsView].
+abstract final class ReportsHeaderActions {
+  static Map<int, String> _sessionLabelsMap(
+    ReportsState state, {
+    String? timezoneId,
+  }) {
+    return {
+      for (final s in state.workSessions)
+        s.id: formatWorkSessionLabel(s, timezoneId: timezoneId),
+    };
+  }
+
+  static Future<void> _runExport(
+    BuildContext context, {
+    required Future<String?> Function() task,
+    required String errorPrefix,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final msg = await task();
+      if (msg != null && context.mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(msg)));
+      }
+    } catch (error) {
+      if (!context.mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text('$errorPrefix: $error')));
+    }
+  }
+
+  static Future<void> exportCutsCsv(
+    BuildContext context, {
+    required String servicePointName,
+    required List<ReconciliationSnapshot> snapshots,
+  }) async {
+    final scope = await showCutsExportModal(
+      context: context,
+      formatLabel: 'CSV',
+      confirmIcon: Icons.download_rounded,
+      productCutsCount: snapshots.where((s) => s.isProductCut).length,
+      categoryCutsCount: snapshots.where((s) => s.isCategoryCut).length,
+    );
+    if (scope == null || !context.mounted) return;
+    await _runExport(
+      context,
+      task: () => exportSnapshotsCsvFile(
+        servicePointName: servicePointName,
+        snapshots: snapshots,
+        scope: scope,
+      ),
+      errorPrefix: 'No se pudo exportar CSV',
+    );
+  }
+
+  static Future<void> exportCutsPdf(
+    BuildContext context, {
+    required String servicePointName,
+    required List<ReconciliationSnapshot> snapshots,
+  }) async {
+    final scope = await showCutsExportModal(
+      context: context,
+      formatLabel: 'PDF',
+      confirmIcon: Icons.picture_as_pdf_outlined,
+      productCutsCount: snapshots.where((s) => s.isProductCut).length,
+      categoryCutsCount: snapshots.where((s) => s.isCategoryCut).length,
+    );
+    if (scope == null || !context.mounted) return;
+    await _runExport(
+      context,
+      task: () => exportCutsPdfFile(
+        servicePointName: servicePointName,
+        snapshots: snapshots,
+        scope: scope,
+      ),
+      errorPrefix: 'No se pudo exportar PDF',
+    );
+  }
+
+  static Future<void> copyLogSummary(
+    BuildContext context, {
+    required ReportsState reportsState,
+    required List<Category> categories,
+    required String servicePointName,
+    String? timezoneId,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final selected = await showMovementLogExportModal(
+      context: context,
+      title: 'Copiar resumen de bitácora',
+      confirmLabel: 'Copiar resumen',
+      confirmIcon: Icons.copy_rounded,
+      servicePointName: servicePointName,
+      entries: reportsState.movementLog,
+      categories: categories,
+      workSessions: reportsState.workSessions,
+      timezoneId: timezoneId,
+    );
+    if (selected == null || !context.mounted) return;
+    final text = ReportExporter.buildMovementLogWhatsAppSummary(
+      servicePointName: servicePointName,
+      entries: selected,
+      sessionLabelsById: _sessionLabelsMap(
+        reportsState,
+        timezoneId: timezoneId,
+      ),
+    );
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!context.mounted) return;
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Resumen de bitácora copiado.')),
+    );
+  }
+
+  static Future<void> exportLogCsv(
+    BuildContext context, {
+    required ReportsState reportsState,
+    required List<Category> categories,
+    required String servicePointName,
+    String? timezoneId,
+  }) async {
+    final selected = await showMovementLogExportModal(
+      context: context,
+      title: 'Exportar bitácora a CSV',
+      confirmLabel: 'Exportar CSV',
+      confirmIcon: Icons.download_rounded,
+      servicePointName: servicePointName,
+      entries: reportsState.movementLog,
+      categories: categories,
+      workSessions: reportsState.workSessions,
+      timezoneId: timezoneId,
+    );
+    if (selected == null || !context.mounted) return;
+    await _runExport(
+      context,
+      task: () => exportMovementLogCsvFile(
+        servicePointName: servicePointName,
+        entries: selected,
+        sessionLabelsById: _sessionLabelsMap(
+          reportsState,
+          timezoneId: timezoneId,
+        ),
+      ),
+      errorPrefix: 'No se pudo exportar CSV',
+    );
+  }
+
+  static Future<void> exportLogPdf(
+    BuildContext context, {
+    required ReportsState reportsState,
+    required List<Category> categories,
+    required String servicePointName,
+    String? timezoneId,
+  }) async {
+    final selected = await showMovementLogExportModal(
+      context: context,
+      title: 'Exportar bitácora a PDF',
+      confirmLabel: 'Exportar PDF',
+      confirmIcon: Icons.picture_as_pdf_outlined,
+      servicePointName: servicePointName,
+      entries: reportsState.movementLog,
+      categories: categories,
+      workSessions: reportsState.workSessions,
+      timezoneId: timezoneId,
+    );
+    if (selected == null || !context.mounted) return;
+    await _runExport(
+      context,
+      task: () => exportMovementLogPdfFile(
+        servicePointName: servicePointName,
+        entries: selected,
+        sessionLabelsById: _sessionLabelsMap(
+          reportsState,
+          timezoneId: timezoneId,
+        ),
+      ),
+      errorPrefix: 'No se pudo exportar PDF',
+    );
+  }
+
+  static Future<void> exportConsumptionCsv(
+    BuildContext context, {
+    required String servicePointName,
+    required ReportsState reportsState,
+  }) => _runExport(
+    context,
+    task: () => exportPersonConsumptionCsvFile(
+      servicePointName: servicePointName,
+      summaries: reportsState.personConsumption,
+    ),
+    errorPrefix: 'No se pudo exportar CSV',
+  );
+
+  static Future<void> exportConsumptionPdf(
+    BuildContext context, {
+    required String servicePointName,
+    required ReportsState reportsState,
+  }) => _runExport(
+    context,
+    task: () => exportPersonConsumptionPdfFile(
+      servicePointName: servicePointName,
+      summaries: reportsState.personConsumption,
+    ),
+    errorPrefix: 'No se pudo exportar PDF',
+  );
+
+  static Widget? buildOverflowMenu(
+    BuildContext context, {
+    required ReportSection section,
+    required CutSegment cutSegment,
+    required ReportsState reportsState,
+    required List<Category> categories,
+    required String servicePointName,
+    String? timezoneId,
+  }) {
+    if (section == ReportSection.log) {
+      final hasEntries = reportsState.movementLog.isNotEmpty;
+      return _buildPopoverTrigger([
+        AppPopoverAction(
+          icon: Icons.copy_rounded,
+          title: 'Copiar resumen',
+          onTap: hasEntries
+              ? () => copyLogSummary(
+                  context,
+                  reportsState: reportsState,
+                  categories: categories,
+                  servicePointName: servicePointName,
+                  timezoneId: timezoneId,
+                )
+              : null,
+        ),
+        AppPopoverAction(
+          icon: Icons.download_rounded,
+          title: 'Exportar CSV',
+          onTap: hasEntries
+              ? () => exportLogCsv(
+                  context,
+                  reportsState: reportsState,
+                  categories: categories,
+                  servicePointName: servicePointName,
+                  timezoneId: timezoneId,
+                )
+              : null,
+        ),
+        AppPopoverAction(
+          icon: Icons.picture_as_pdf_outlined,
+          title: 'Exportar PDF',
+          onTap: hasEntries
+              ? () => exportLogPdf(
+                  context,
+                  reportsState: reportsState,
+                  categories: categories,
+                  servicePointName: servicePointName,
+                  timezoneId: timezoneId,
+                )
+              : null,
+        ),
+      ]);
+    }
+
+    if (section == ReportSection.consumption) {
+      final hasData = reportsState.personConsumption.isNotEmpty;
+      return _buildPopoverTrigger([
+        AppPopoverAction(
+          icon: Icons.download_rounded,
+          title: 'Exportar CSV',
+          onTap: hasData
+              ? () => exportConsumptionCsv(
+                  context,
+                  servicePointName: servicePointName,
+                  reportsState: reportsState,
+                )
+              : null,
+        ),
+        AppPopoverAction(
+          icon: Icons.picture_as_pdf_outlined,
+          title: 'Exportar PDF',
+          onTap: hasData
+              ? () => exportConsumptionPdf(
+                  context,
+                  servicePointName: servicePointName,
+                  reportsState: reportsState,
+                )
+              : null,
+        ),
+      ]);
+    }
+
+    // En Corte, la exportación de CSV/PDF aplica únicamente en el segmento "Cortes".
+    if (section == ReportSection.reconciliation &&
+        cutSegment == CutSegment.history) {
+      final hasSnapshots = reportsState.snapshots.isNotEmpty;
+      return _buildPopoverTrigger([
+        AppPopoverAction(
+          icon: Icons.download_rounded,
+          title: 'Exportar CSV',
+          onTap: hasSnapshots
+              ? () => exportCutsCsv(
+                  context,
+                  servicePointName: servicePointName,
+                  snapshots: reportsState.snapshots,
+                )
+              : null,
+        ),
+        AppPopoverAction(
+          icon: Icons.picture_as_pdf_outlined,
+          title: 'Exportar PDF',
+          onTap: hasSnapshots
+              ? () => exportCutsPdf(
+                  context,
+                  servicePointName: servicePointName,
+                  snapshots: reportsState.snapshots,
+                )
+              : null,
+        ),
+      ]);
+    }
+
+    return null;
+  }
+
+  static List<Widget> buildDesktopHeaderActions(
+    BuildContext context, {
+    required ReportSection section,
+    required CutSegment cutSegment,
+    required ReportsState reportsState,
+    required List<Category> categories,
+    required String servicePointName,
+    String? timezoneId,
+  }) {
+    final menu = buildOverflowMenu(
+      context,
+      section: section,
+      cutSegment: cutSegment,
+      reportsState: reportsState,
+      categories: categories,
+      servicePointName: servicePointName,
+      timezoneId: timezoneId,
+    );
+    return [?menu];
+  }
+
+  static Widget _buildPopoverTrigger(List<AppPopoverAction> actions) {
+    return AppActionPopover(
+      headerLabel: 'Acciones',
+      actions: actions,
+      triggerBuilder: (context, controller) => IconButton(
+        tooltip: 'Más opciones',
+        icon: const Icon(Icons.more_vert_rounded),
+        onPressed: () {
+          if (controller.isOpen) {
+            controller.close();
+          } else {
+            controller.open();
+          }
+        },
+      ),
+    );
+  }
+}

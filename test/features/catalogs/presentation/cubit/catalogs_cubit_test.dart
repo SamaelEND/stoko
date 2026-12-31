@@ -1,0 +1,153 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:stoko/core/error/failures.dart';
+import 'package:stoko/core/error/result.dart';
+import 'package:stoko/features/catalogs/domain/entities/category.dart';
+import 'package:stoko/features/catalogs/domain/entities/person.dart';
+import 'package:stoko/features/catalogs/domain/entities/product.dart';
+import 'package:stoko/features/catalogs/domain/repositories/catalogs_repository.dart';
+import 'package:stoko/features/catalogs/domain/usecases/category_usecases.dart';
+import 'package:stoko/features/catalogs/domain/usecases/person_usecases.dart';
+import 'package:stoko/features/catalogs/domain/usecases/product_usecases.dart';
+import 'package:stoko/features/catalogs/presentation/cubit/catalogs_cubit.dart';
+import 'package:stoko/features/catalogs/presentation/cubit/catalogs_state.dart';
+
+class _MockCatalogsRepository extends Mock implements CatalogsRepository {}
+
+void main() {
+  late _MockCatalogsRepository repository;
+  late CatalogsCubit cubit;
+
+  const sampleCategory = Category(id: 1, code: 'REF-001', name: 'Refrescos');
+  const sampleProduct = Product(
+    id: 10,
+    categoryId: 1,
+    name: 'Coca-Cola 600ml',
+    baseUnit: 'pza',
+  );
+  const samplePerson = Person(id: 20, name: 'Pedro');
+
+  setUpAll(() {
+    registerFallbackValue(const CreateCategoryParams(name: 'Fallback'));
+    registerFallbackValue(
+      const UpdateCategoryParams(
+        id: 1,
+        code: 'FAL-001',
+        name: 'Fallback',
+        isActive: true,
+      ),
+    );
+    registerFallbackValue(
+      const CreateProductParams(
+        categoryId: 1,
+        name: 'Fallback',
+        baseUnit: 'pza',
+      ),
+    );
+    registerFallbackValue(
+      const UpdateProductParams(
+        id: 1,
+        categoryId: 1,
+        name: 'Fallback',
+        baseUnit: 'pza',
+        allowDecimals: false,
+        isActive: true,
+      ),
+    );
+    registerFallbackValue(const CreatePersonParams(name: 'Fallback'));
+    registerFallbackValue(
+      const UpdatePersonParams(id: 1, name: 'Fallback', isActive: true),
+    );
+  });
+
+  setUp(() {
+    repository = _MockCatalogsRepository();
+    cubit = CatalogsCubit(
+      getCategories: GetCategoriesUseCase(repository),
+      createCategory: CreateCategoryUseCase(repository),
+      updateCategory: UpdateCategoryUseCase(repository),
+      getProducts: GetProductsUseCase(repository),
+      createProduct: CreateProductUseCase(repository),
+      updateProduct: UpdateProductUseCase(repository),
+      getPeople: GetPeopleUseCase(repository),
+      createPerson: CreatePersonUseCase(repository),
+      updatePerson: UpdatePersonUseCase(repository),
+    );
+  });
+
+  tearDown(() async {
+    await cubit.close();
+  });
+
+  blocTest<CatalogsCubit, CatalogsState>(
+    'loadAll emite loading y luego loaded con las 3 colecciones',
+    setUp: () {
+      when(() => repository.getCategories())
+          .thenAnswer((_) async => const Success([sampleCategory]));
+      when(() => repository.getProducts())
+          .thenAnswer((_) async => const Success([sampleProduct]));
+      when(() => repository.getPeople())
+          .thenAnswer((_) async => const Success([samplePerson]));
+    },
+    build: () => cubit,
+    act: (c) => c.loadAll(),
+    expect: () => const [
+      CatalogsState(status: CatalogsStatus.loading),
+      CatalogsState(
+        status: CatalogsStatus.loaded,
+        categories: [sampleCategory],
+        products: [sampleProduct],
+        people: [samplePerson],
+      ),
+    ],
+  );
+
+  blocTest<CatalogsCubit, CatalogsState>(
+    'loadAll emite failure cuando falla la lectura inicial',
+    setUp: () {
+      when(() => repository.getCategories()).thenAnswer(
+        (_) async => const FailureResult(DatabaseFailure('Error SQLite')),
+      );
+      when(() => repository.getProducts())
+          .thenAnswer((_) async => const Success([]));
+      when(() => repository.getPeople())
+          .thenAnswer((_) async => const Success([]));
+    },
+    build: () => cubit,
+    act: (c) => c.loadAll(),
+    expect: () => const [
+      CatalogsState(status: CatalogsStatus.loading),
+      CatalogsState(
+        status: CatalogsStatus.failure,
+        errorMessage: 'Error SQLite',
+      ),
+    ],
+  );
+
+  test(
+    'createCategory retorna error sin perder los datos cargados si falla',
+    () async {
+      when(() => repository.getCategories())
+          .thenAnswer((_) async => const Success([sampleCategory]));
+      when(() => repository.getProducts())
+          .thenAnswer((_) async => const Success([sampleProduct]));
+      when(() => repository.getPeople())
+          .thenAnswer((_) async => const Success([samplePerson]));
+      when(() => repository.createCategory(any())).thenAnswer(
+        (_) async => const FailureResult(
+          ValidationFailure('Ya existe una categoría con ese nombre.'),
+        ),
+      );
+
+      await cubit.loadAll();
+      final error = await cubit.createCategory(
+        const CreateCategoryParams(name: 'Refrescos'),
+      );
+
+      expect(error, 'Ya existe una categoría con ese nombre.');
+      expect(cubit.state.isSubmitting, isFalse);
+      expect(cubit.state.categories, [sampleCategory]);
+    },
+  );
+}
