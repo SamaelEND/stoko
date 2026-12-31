@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stoko/core/database/app_database.dart';
 import 'package:stoko/core/database/daos/catalogs_dao.dart';
 import 'package:stoko/core/error/failures.dart';
@@ -158,6 +159,134 @@ void main() {
         (incompleteResult as FailureResult).failure,
         isA<ValidationFailure>(),
       );
+    },
+  );
+
+  test('en móvil registra el respaldo aunque FilePicker devuelva ruta SAF sin content:// o URI no escribible', () async {
+    await activeDb.catalogsDao.insertCategory(
+      const CreateCategoryDaoParams(code: 'MOV-001', name: 'Móvil'),
+    );
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final preferences = await SharedPreferences.getInstance();
+
+    // Simula Android SAF: android_file_picker devuelve `uri.path` sin esquema `content://`.
+    final mobileRepo = BackupRepositoryImpl(
+      getDatabase: () => activeDb,
+      resolveDatabaseFile: () async => dbFile,
+      onDatabaseReopen: () async {},
+      preferences: preferences,
+      isDesktopPlatform: false,
+      saveBackupFile:
+          ({required dialogTitle, required fileName, required bytes}) async {
+            expect(bytes.length, greaterThan(0));
+            return Uri.parse('/document/primary:Download/$fileName');
+          },
+    );
+
+    final exportResult = await mobileRepo.exportBackup();
+    expect(exportResult, isA<Success<BackupExportResult?>>());
+    final exported = (exportResult as Success<BackupExportResult?>).value;
+    expect(exported, isNotNull);
+    expect(exported!.exportedPath, contains('/document/primary:Download/'));
+
+    final infoResult = await mobileRepo.getBackupInfo();
+    expect(infoResult, isA<Success<BackupInfo>>());
+    expect((infoResult as Success<BackupInfo>).value.lastBackupAt, isNotNull);
+  });
+
+  test(
+    'en móvil cancelar el selector devuelve null sin registrar último respaldo',
+    () async {
+      await activeDb.catalogsDao.insertCategory(
+        const CreateCategoryDaoParams(code: 'CAN-001', name: 'Cancelado'),
+      );
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final preferences = await SharedPreferences.getInstance();
+
+      final mobileRepo = BackupRepositoryImpl(
+        getDatabase: () => activeDb,
+        resolveDatabaseFile: () async => dbFile,
+        onDatabaseReopen: () async {},
+        preferences: preferences,
+        isDesktopPlatform: false,
+        saveBackupFile: ({
+          required dialogTitle,
+          required fileName,
+          required bytes,
+        }) async => null,
+      );
+
+      final exportResult = await mobileRepo.exportBackup();
+      expect(exportResult, isA<Success<BackupExportResult?>>());
+      expect((exportResult as Success<BackupExportResult?>).value, isNull);
+
+      final infoResult = await mobileRepo.getBackupInfo();
+      expect(infoResult, isA<Success<BackupInfo>>());
+      expect((infoResult as Success<BackupInfo>).value.lastBackupAt, isNull);
+    },
+  );
+
+  test(
+    'en móvil registra el respaldo aunque FilePicker devuelva ruta SAF sin content:// o URI no escribible',
+    () async {
+      await activeDb.catalogsDao.insertCategory(
+        const CreateCategoryDaoParams(code: 'MOV-001', name: 'Móvil'),
+      );
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final preferences = await SharedPreferences.getInstance();
+
+      // Simula Android SAF: android_file_picker devuelve `uri.path` sin esquema `content://`.
+      final mobileRepo = BackupRepositoryImpl(
+        getDatabase: () => activeDb,
+        resolveDatabaseFile: () async => dbFile,
+        onDatabaseReopen: () async {},
+        preferences: preferences,
+        isDesktopPlatform: false,
+        saveBackupFile: ({required dialogTitle, required fileName, required bytes}) async {
+          expect(bytes.length, greaterThan(0));
+          return Uri.parse('/document/primary:Download/$fileName');
+        },
+      );
+
+      final exportResult = await mobileRepo.exportBackup();
+      expect(exportResult, isA<Success<BackupExportResult?>>());
+      final exported = (exportResult as Success<BackupExportResult?>).value;
+      expect(exported, isNotNull);
+      expect(exported!.exportedPath, contains('/document/primary:Download/'));
+
+      final infoResult = await mobileRepo.getBackupInfo();
+      expect(infoResult, isA<Success<BackupInfo>>());
+      expect((infoResult as Success<BackupInfo>).value.lastBackupAt, isNotNull);
+    },
+  );
+
+  test(
+    'en móvil cancelar el selector devuelve null sin registrar último respaldo',
+    () async {
+      await activeDb.catalogsDao.insertCategory(
+        const CreateCategoryDaoParams(code: 'CAN-001', name: 'Cancelado'),
+      );
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final preferences = await SharedPreferences.getInstance();
+
+      final mobileRepo = BackupRepositoryImpl(
+        getDatabase: () => activeDb,
+        resolveDatabaseFile: () async => dbFile,
+        onDatabaseReopen: () async {},
+        preferences: preferences,
+        isDesktopPlatform: false,
+        saveBackupFile:
+            ({required dialogTitle, required fileName, required bytes}) async =>
+                null,
+      );
+
+      final exportResult = await mobileRepo.exportBackup();
+      expect(exportResult, isA<Success<BackupExportResult?>>());
+      expect((exportResult as Success<BackupExportResult?>).value, isNull);
+
+      final infoResult = await mobileRepo.getBackupInfo();
+      expect(infoResult, isA<Success<BackupInfo>>());
+      expect((infoResult as Success<BackupInfo>).value.lastBackupAt, isNull);
     },
   );
 }

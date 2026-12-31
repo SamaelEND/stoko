@@ -150,7 +150,7 @@ GoRouter buildAppRouter({
                       BlocProvider<BackupCubit>.value(value: backupCubit)
                     else
                       BlocProvider<BackupCubit>(
-                        create: (_) => getIt<BackupCubit>(),
+                        create: (_) => getIt<BackupCubit>()..loadInfo(),
                       ),
                   ],
                   child: _AppAdaptiveShell(

@@ -1,8 +1,13 @@
+import 'package:drift/native.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:stoko/core/database/app_database.dart';
+import 'package:stoko/core/di/injection.dart';
 import 'package:stoko/core/error/result.dart';
+import 'package:stoko/core/router/app_navigation_routes.dart';
+import 'package:stoko/core/router/app_router.dart';
 import 'package:stoko/core/theme/app_theme.dart';
 import 'package:stoko/features/backup/domain/entities/backup_info.dart';
 import 'package:stoko/features/backup/domain/repositories/backup_repository.dart';
@@ -67,6 +72,49 @@ void main() {
     expect(find.text('Exportar respaldo'), findsOneWidget);
     expect(find.text('Seleccionar archivo .db'), findsOneWidget);
   });
+
+  testWidgets(
+    'tras incrementar databaseEpoch en el router vuelve a cargar BackupView sin quedarse en spinner',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      await getIt.reset(dispose: false);
+      await configureDependencies(database: db);
+      addTearDown(() async {
+        await db.close();
+        await getIt.reset(dispose: false);
+      });
+
+      final router = buildAppRouter(
+        initialLocation: AppNavigationRoutes.backup,
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp.router(
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          routerConfig: router,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Base de datos local'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+
+      // Simula la recreación del shell al completar restoreBackup (databaseEpoch++).
+      databaseEpoch.value++;
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Base de datos local'), findsOneWidget);
+      expect(find.text('Exportar respaldo'), findsOneWidget);
+      expect(find.text('Seleccionar archivo .db'), findsOneWidget);
+    },
+  );
 
   const sizes = [
     Size(360, 640),

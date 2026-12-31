@@ -46,6 +46,13 @@ const Set<String> _requiredStokoTables = {
   'work_shifts',
 };
 
+/// Función delegada para abrir el selector nativo y guardar los bytes del respaldo.
+typedef SaveBackupFileCallback = Future<Uri?> Function({
+  required String dialogTitle,
+  required String fileName,
+  required Uint8List bytes,
+});
+
 /// Implementación local de respaldo y restauración `.db` con WAL checkpoint,
 /// validación de integridad/esquema y reinicio seguro de [AppDatabase].
 final class BackupRepositoryImpl implements BackupRepository {
@@ -54,13 +61,33 @@ final class BackupRepositoryImpl implements BackupRepository {
     required this._onDatabaseReopen,
     Future<File> Function()? resolveDatabaseFile,
     this._preferences,
+    SaveBackupFileCallback? saveBackupFile,
+    bool? isDesktopPlatform,
   }) : _resolveDatabaseFile =
-           resolveDatabaseFile ?? AppDatabase.resolveDatabaseFile;
+           resolveDatabaseFile ?? AppDatabase.resolveDatabaseFile,
+       _saveBackupFile = saveBackupFile ?? _defaultSaveBackupFile,
+       _isDesktopPlatform =
+           isDesktopPlatform ??
+           (Platform.isLinux || Platform.isMacOS || Platform.isWindows);
 
   final AppDatabase Function() _getDatabase;
   final Future<void> Function() _onDatabaseReopen;
   final Future<File> Function() _resolveDatabaseFile;
   final SharedPreferences? _preferences;
+  final SaveBackupFileCallback _saveBackupFile;
+  final bool _isDesktopPlatform;
+
+  static Future<Uri?> _defaultSaveBackupFile({
+    required String dialogTitle,
+    required String fileName,
+    required Uint8List bytes,
+  }) {
+    return FilePicker.saveFile(
+      dialogTitle: dialogTitle,
+      fileName: fileName,
+      bytes: bytes,
+    );
+  }
 
   @override
   Future<Result<BackupInfo>> getBackupInfo() async {
@@ -120,7 +147,7 @@ final class BackupRepositoryImpl implements BackupRepository {
         await target.parent.create(recursive: true);
         await target.writeAsBytes(bytes, flush: true);
       } else {
-        final savedUri = await FilePicker.saveFile(
+        final savedUri = await _saveBackupFile(
           dialogTitle: 'Guardar respaldo de Stoko',
           fileName: suggestedName,
           bytes: Uint8List.fromList(bytes),
@@ -134,8 +161,10 @@ final class BackupRepositoryImpl implements BackupRepository {
         if (targetPath.trim().isEmpty) {
           return const Success(null);
         }
-        // En escritorio, saveFile solo devuelve la ruta elegida; aseguramos la escritura.
-        if (savedUri.scheme == 'file' || !targetPath.startsWith('content://')) {
+        // En escritorio aseguramos la escritura si el picker devolvió file:// sin escribir.
+        // En móvil (Android SAF / iOS DocumentPicker) el plugin ya escribió los bytes
+        // y la ruta devuelta (ej. `/document/primary:...`) no es escribible con dart:io.
+        if (_isDesktopPlatform && savedUri.scheme == 'file') {
           final target = File(targetPath);
           if (!await target.exists() || await target.length() != bytes.length) {
             await target.writeAsBytes(bytes, flush: true);

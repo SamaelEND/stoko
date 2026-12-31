@@ -7,6 +7,7 @@ import 'core/di/injection.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
+import 'core/utils/extensions/notification_utils.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,6 +44,7 @@ class _StokoAppState extends State<StokoApp> {
       valueListenable: appThemeMode,
       builder: (context, themeMode, _) {
         return ToastificationWrapper(
+          config: stokoToastificationConfig,
           child: MaterialApp.router(
             title: 'Stoko',
             debugShowCheckedModeBanner: false,

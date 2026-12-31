@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_tokens.dart';
+import '../../utils/extensions/notification_utils.dart';
 import '../../utils/responsive.dart';
 import 'mobile_shell_drawer.dart';
 import 'service_point_switcher_pill.dart';
 
 /// Cabecera de sección con breadcrumb sutil, título principal,
 /// pastilla verde para cambiar de Punto de Servicio y botones de acción.
-class AppPageHeader extends StatelessWidget {
+class AppPageHeader extends StatefulWidget {
   const AppPageHeader({
     super.key,
     required this.sectionLabel,
@@ -32,6 +33,23 @@ class AppPageHeader extends StatelessWidget {
   final int? selectedServicePointId;
   final ValueChanged<int>? onServicePointSelected;
   final VoidCallback? onManageServicePoints;
+
+  @override
+  State<AppPageHeader> createState() => _AppPageHeaderState();
+}
+
+class _AppPageHeaderState extends State<AppPageHeader> {
+  @override
+  void initState() {
+    super.initState();
+    NotificationHeaderRegistry.register(context);
+  }
+
+  @override
+  void dispose() {
+    NotificationHeaderRegistry.unregister(context);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,13 +91,13 @@ class AppPageHeader extends StatelessWidget {
                         TextSpan(
                           children: [
                             TextSpan(
-                              text: '$sectionLabel › ',
+                              text: '${widget.sectionLabel} › ',
                               style: theme.textTheme.labelMedium?.copyWith(
                                 color: colors.onSurfaceVariant,
                               ),
                             ),
                             TextSpan(
-                              text: title,
+                              text: widget.title,
                               style: theme.textTheme.labelMedium?.copyWith(
                                 color: colors.primary,
                                 fontWeight: FontWeight.w600,
@@ -98,26 +116,27 @@ class AppPageHeader extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          title,
+                          widget.title,
                           style:
                               (compact
                                       ? theme.textTheme.titleLarge
                                       : theme.textTheme.headlineSmall)
                                   ?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                        if (showServicePointPill)
+                        if (widget.showServicePointPill)
                           ServicePointSwitcherPill(
-                            selectedPointId: selectedServicePointId,
-                            onSelected: onServicePointSelected,
-                            onManagePoints: onManageServicePoints,
+                            selectedPointId: widget.selectedServicePointId,
+                            onSelected: widget.onServicePointSelected,
+                            onManagePoints: widget.onManageServicePoints,
                           ),
-                        ...titleBadges,
+                        ...widget.titleBadges,
                       ],
                     ),
-                    if (subtitle != null && subtitle!.isNotEmpty) ...[
+                    if (widget.subtitle != null &&
+                        widget.subtitle!.isNotEmpty) ...[
                       const SizedBox(height: AppInsets.xs),
                       Text(
-                        subtitle!,
+                        widget.subtitle!,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -128,9 +147,9 @@ class AppPageHeader extends StatelessWidget {
                   ],
                 ),
               ),
-              if (trailing != null) ...[
+              if (widget.trailing != null) ...[
                 const SizedBox(width: AppInsets.xs),
-                trailing!,
+                widget.trailing!,
               ],
             ],
           );
@@ -146,12 +165,12 @@ class AppPageHeader extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       titleBlock,
-                      if (actions.isNotEmpty) ...[
+                      if (widget.actions.isNotEmpty) ...[
                         const SizedBox(height: AppInsets.md),
                         Wrap(
                           spacing: AppInsets.sm,
                           runSpacing: AppInsets.sm,
-                          children: actions,
+                          children: widget.actions,
                         ),
                       ],
                     ],
@@ -160,13 +179,13 @@ class AppPageHeader extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(child: titleBlock),
-                      if (actions.isNotEmpty) ...[
+                      if (widget.actions.isNotEmpty) ...[
                         const SizedBox(width: AppInsets.md),
                         Wrap(
                           spacing: AppInsets.sm,
                           runSpacing: AppInsets.sm,
                           crossAxisAlignment: WrapCrossAlignment.center,
-                          children: actions,
+                          children: widget.actions,
                         ),
                       ],
                     ],
