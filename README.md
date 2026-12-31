@@ -70,8 +70,8 @@ $$\text{Inicial} + \text{Compras} \pm \text{Ajustes} - \text{Ventas netas} - \te
 
 ### Configuración y respaldo
 - **Puntos de servicio:** creación con continuidad/arrastre selectivo, **edición de nombre**, selección de zona horaria de México, cambio del punto activo global y cierre de puntos (los puntos cerrados quedan en solo lectura para consulta histórica).
-- **Respaldo y restauración SQLite (`.db`):** exportación ejecutando `PRAGMA wal_checkpoint(TRUNCATE)` y restauración validando cabecera, integridad (`PRAGMA integrity_check`) y esquema de Stoko con rollback seguro ante errores.
-- **Apariencia y experiencia adaptativa:** tema **Claro / Oscuro** (Material 3) con logo adaptable, sidebar colapsable en escritorio/tablet, `Drawer` + `NavigationBar` en móvil, soporte de escalado de texto hasta 200 % e íconos nativos configurados para Android, iOS, Linux, Windows, macOS y Web.
+- **Respaldo y restauración SQLite (`.db`):** exportación ejecutando `PRAGMA wal_checkpoint(TRUNCATE)` y restauración validando cabecera SQLite, integridad (`PRAGMA integrity_check`), `PRAGMA user_version == 1` y las 10 tablas del esquema de Stoko con rollback seguro ante errores.
+- **Apariencia, notificaciones y experiencia adaptativa:** tema **Claro / Oscuro** (Material 3) con logo adaptable, notificaciones adaptativas (`SnackBar` flotante en la parte superior en móvil para no tapar la navegación inferior y toast con `toastification` arriba a la derecha en escritorio/tablet), sidebar colapsable en escritorio/tablet, `Drawer` + `NavigationBar` en móvil, soporte de escalado de texto hasta 200 % e íconos nativos configurados para Android, iOS, Linux, Windows, macOS y Web.
 
 ---
 
@@ -107,7 +107,7 @@ fvm flutter analyze
 fvm flutter test
 ```
 
-> **Identificador de paquete:** `com.man.dev.stoko` · **Suite actual:** 206 pruebas unitarias, de DAOs en memoria, de widgets y de integración.
+> **Identificador de paquete:** `com.man.dev.stoko` · **Suite actual:** 210 pruebas unitarias, de DAOs en memoria, de widgets y de integración.
 
 ---
 
