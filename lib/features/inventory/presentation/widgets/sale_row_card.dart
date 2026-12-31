@@ -11,10 +11,9 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../catalogs/domain/entities/category.dart';
 import '../../../reports/domain/entities/movement_log_entry.dart';
-import '../../../service_points/domain/entities/work_session.dart';
-import '../../../service_points/presentation/widgets/work_session_filter_section.dart';
+import '../../domain/entities/movement_type.dart';
 
-/// Panel de filtros adaptativo para el listado de ventas (estado, sesión y categoría).
+/// Panel de filtros adaptativo para el listado de ventas del turno actual (estado y categoría).
 class SalesFilterAnchor extends StatelessWidget {
   const SalesFilterAnchor({
     super.key,
@@ -23,12 +22,6 @@ class SalesFilterAnchor extends StatelessWidget {
     required this.selectedCategoryIds,
     required this.activeCategories,
     required this.countByCategory,
-    this.workSessions = const [],
-    this.selectedSessionFilter,
-    this.countBySessionId = const {},
-    this.withoutSessionCount = 0,
-    this.timezoneId,
-    this.onSessionFilterChanged,
     required this.filteredCount,
     required this.totalCount,
     required this.onIncludeVoidedChanged,
@@ -41,14 +34,6 @@ class SalesFilterAnchor extends StatelessWidget {
   final Set<int> selectedCategoryIds;
   final List<Category> activeCategories;
   final Map<int, int> countByCategory;
-  final List<WorkSession> workSessions;
-
-  /// `null` indica el comportamiento por defecto (sesión activa actual).
-  final WorkSessionFilter? selectedSessionFilter;
-  final Map<int, int> countBySessionId;
-  final int withoutSessionCount;
-  final String? timezoneId;
-  final ValueChanged<WorkSessionFilter?>? onSessionFilterChanged;
   final int filteredCount;
   final int totalCount;
   final ValueChanged<bool> onIncludeVoidedChanged;
@@ -63,13 +48,11 @@ class SalesFilterAnchor extends StatelessWidget {
       contentBuilder: (filterContext, close) {
         var localIncludeVoided = includeVoided;
         var localCategoryIds = {...selectedCategoryIds};
-        var localSessionFilter = selectedSessionFilter;
         return StatefulBuilder(
           builder: (context, setPanelState) {
             final localActiveCount =
                 (localCategoryIds.isNotEmpty ? 1 : 0) +
-                (localIncludeVoided ? 1 : 0) +
-                (localSessionFilter != null ? 1 : 0);
+                (localIncludeVoided ? 1 : 0);
             return AppFilterPanelFrame(
               title: 'Filtros',
               activeCount: localActiveCount,
@@ -80,7 +63,6 @@ class SalesFilterAnchor extends StatelessWidget {
                 setPanelState(() {
                   localIncludeVoided = false;
                   localCategoryIds = <int>{};
-                  localSessionFilter = null;
                 });
               },
               onClose: close,
@@ -98,31 +80,6 @@ class SalesFilterAnchor extends StatelessWidget {
                     setPanelState(() => localIncludeVoided = value);
                   },
                 ),
-                if (onSessionFilterChanged != null &&
-                    (workSessions.isNotEmpty || withoutSessionCount > 0)) ...[
-                  const SizedBox(height: AppInsets.lg),
-                  WorkSessionFilterSection(
-                    sessions: workSessions,
-                    selected: localSessionFilter,
-                    countBySessionId: countBySessionId,
-                    withoutSessionCount: withoutSessionCount,
-                    allCount: totalCount,
-                    showAllOption: true,
-                    isAllSelected:
-                        localSessionFilter != null &&
-                        !localSessionFilter!.isActive,
-                    resetActionLabel: 'Sesión actual',
-                    onResetToDefault: () {
-                      onSessionFilterChanged!(null);
-                      setPanelState(() => localSessionFilter = null);
-                    },
-                    timezoneId: timezoneId,
-                    onChanged: (filter) {
-                      onSessionFilterChanged!(filter);
-                      setPanelState(() => localSessionFilter = filter);
-                    },
-                  ),
-                ],
                 if (activeCategories.isNotEmpty) ...[
                   const SizedBox(height: AppInsets.lg),
                   AppFilterSectionLabel(
@@ -179,6 +136,10 @@ class SaleRowCard extends StatelessWidget {
     final movement = entry.movement;
     final product = entry.product;
     final isVoided = movement.isVoided;
+    final isReturn = movement.type == MovementType.customerReturn;
+    final accent = isVoided
+        ? colors.error
+        : (isReturn ? custom.feedbackWarning : custom.feedbackSuccess);
     final qtyText =
         '${movement.quantity.format(allowDecimals: product.allowDecimals)} ${product.baseUnit}';
 
@@ -191,14 +152,17 @@ class SaleRowCard extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: (isVoided ? colors.error : custom.feedbackSuccess)
-                  .withValues(alpha: 0.12),
+              color: accent.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(AppRadii.chip),
             ),
             child: Icon(
-              isVoided ? Icons.cancel_outlined : Icons.point_of_sale_rounded,
+              isVoided
+                  ? Icons.cancel_outlined
+                  : (isReturn
+                        ? Icons.assignment_return_outlined
+                        : Icons.point_of_sale_rounded),
               size: 20,
-              color: isVoided ? colors.error : custom.feedbackSuccess,
+              color: accent,
             ),
           ),
           const SizedBox(width: AppInsets.md),
@@ -246,6 +210,14 @@ class SaleRowCard extends StatelessWidget {
                         style: theme.textTheme.bodySmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: custom.feedbackSuccess,
+                        ),
+                      ),
+                    if (isReturn)
+                      Text(
+                        '· Devolución',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: custom.feedbackWarning,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     if (isVoided)
@@ -344,19 +316,34 @@ class SalesListHiddenPlaceholder extends StatelessWidget {
 
 /// Botones de acción de escritorio para la cabecera de Ventas:
 /// - Acción principal visible: `Nueva venta`.
-/// - Menú de tres puntos (`⋮`): `Uso interno`, `Ocultar ventas` y `Cerrar sesión`.
+/// - Menú de tres puntos (`⋮`): `Devolución de cliente`, `Uso interno`,
+///   `Historial de ventas`, `Ocultar ventas` y `Cerrar sesión`.
 List<Widget> buildSalesDesktopHeaderActions({
   required VoidCallback? onNewSale,
+  VoidCallback? onCustomerReturn,
   required VoidCallback? onInternalUse,
+  VoidCallback? onOpenSalesHistory,
   VoidCallback? onHideSales,
   VoidCallback? onCloseSession,
 }) {
   final menuActions = <AppPopoverAction>[
+    if (onCustomerReturn != null)
+      AppPopoverAction(
+        icon: Icons.assignment_return_outlined,
+        title: 'Devolución de cliente',
+        onTap: onCustomerReturn,
+      ),
     AppPopoverAction(
       icon: Icons.person_outline_rounded,
       title: 'Uso interno',
       onTap: onInternalUse,
     ),
+    if (onOpenSalesHistory != null)
+      AppPopoverAction(
+        icon: Icons.history_rounded,
+        title: 'Historial de ventas',
+        onTap: onOpenSalesHistory,
+      ),
     if (onHideSales != null)
       AppPopoverAction(
         icon: Icons.visibility_off_outlined,
@@ -394,7 +381,9 @@ List<Widget> buildSalesDesktopHeaderActions({
 /// Menú móvil de acciones rápidas para la cabecera de Ventas (`⋮`).
 Widget buildSalesMobileOverflowMenu({
   required VoidCallback? onNewSale,
+  VoidCallback? onCustomerReturn,
   required VoidCallback? onInternalUse,
+  VoidCallback? onOpenSalesHistory,
   VoidCallback? onHideSales,
   VoidCallback? onCloseSession,
 }) {
@@ -406,11 +395,23 @@ Widget buildSalesMobileOverflowMenu({
         title: 'Nueva venta',
         onTap: onNewSale,
       ),
+      if (onCustomerReturn != null)
+        AppPopoverAction(
+          icon: Icons.assignment_return_outlined,
+          title: 'Devolución de cliente',
+          onTap: onCustomerReturn,
+        ),
       AppPopoverAction(
         icon: Icons.person_outline_rounded,
         title: 'Uso interno',
         onTap: onInternalUse,
       ),
+      if (onOpenSalesHistory != null)
+        AppPopoverAction(
+          icon: Icons.history_rounded,
+          title: 'Historial de ventas',
+          onTap: onOpenSalesHistory,
+        ),
       if (onHideSales != null)
         AppPopoverAction(
           icon: Icons.visibility_off_outlined,

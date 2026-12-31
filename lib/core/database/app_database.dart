@@ -51,11 +51,16 @@ class AppDatabase extends _$AppDatabase {
   static const String databaseFileName = 'stoko.db';
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) => migrator.createAll(),
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) {
+        await migrator.addColumn(products, products.salePriceCents);
+      }
+    },
     beforeOpen: (details) async {
       // SQLite desactiva las claves foráneas por defecto en cada conexión.
       await customStatement('PRAGMA foreign_keys = ON;');

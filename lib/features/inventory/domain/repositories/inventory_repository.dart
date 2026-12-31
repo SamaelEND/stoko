@@ -21,6 +21,7 @@ final class RecordMovementParams extends Equatable {
     required this.zone,
     required this.quantity,
     this.isPositive = true,
+    this.sendToWaste = false,
     this.totalCost,
     this.note,
     required this.createdAt,
@@ -33,6 +34,7 @@ final class RecordMovementParams extends Equatable {
   final StockZone zone;
   final Quantity quantity;
   final bool isPositive;
+  final bool sendToWaste;
   final Money? totalCost;
   final String? note;
   final DateTime createdAt;
@@ -46,6 +48,7 @@ final class RecordMovementParams extends Equatable {
     zone,
     quantity,
     isPositive,
+    sendToWaste,
     totalCost,
     note,
     createdAt,
@@ -64,6 +67,7 @@ final class RegisterMovementRequest extends Equatable {
     this.usePackage = false,
     this.selectedPackage,
     this.isPositive = true,
+    this.sendToWaste = false,
     this.totalCost,
     this.note,
     required this.createdAt,
@@ -78,6 +82,7 @@ final class RegisterMovementRequest extends Equatable {
   final bool usePackage;
   final ProductPackage? selectedPackage;
   final bool isPositive;
+  final bool sendToWaste;
   final Money? totalCost;
   final String? note;
   final DateTime createdAt;
@@ -93,6 +98,7 @@ final class RegisterMovementRequest extends Equatable {
     usePackage,
     selectedPackage,
     isPositive,
+    sendToWaste,
     totalCost,
     note,
     createdAt,
@@ -151,5 +157,6 @@ abstract interface class InventoryRepository {
     int movementId, {
     String? reason,
     Quantity? quantity,
+    bool sendToWaste = false,
   });
 }

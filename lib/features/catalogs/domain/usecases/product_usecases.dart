@@ -1,5 +1,6 @@
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/result.dart';
+import '../../../../core/value_objects/money.dart';
 import '../../../../core/value_objects/quantity.dart';
 import '../entities/product.dart';
 import '../entities/product_package.dart';
@@ -48,6 +49,7 @@ class CreateProductUseCase {
       allowDecimals: params.allowDecimals,
       packageName: params.packageName,
       quantityPerPackage: params.quantityPerPackage,
+      salePrice: params.salePrice,
       packages: normalizedPackages,
     );
     if (validation != null) {
@@ -69,6 +71,7 @@ class CreateProductUseCase {
         allowDecimals: params.allowDecimals,
         packageName: firstPkg?.name,
         quantityPerPackage: firstPkg?.quantityPerPackage,
+        salePrice: params.salePrice,
         packages: normalizedPackages,
         isActive: params.isActive,
       ),
@@ -94,6 +97,7 @@ class UpdateProductUseCase {
       allowDecimals: params.allowDecimals,
       packageName: params.packageName,
       quantityPerPackage: params.quantityPerPackage,
+      salePrice: params.salePrice,
       packages: normalizedPackages,
     );
     if (validation != null) {
@@ -114,6 +118,7 @@ class UpdateProductUseCase {
         allowDecimals: params.allowDecimals,
         packageName: firstPkg?.name,
         quantityPerPackage: firstPkg?.quantityPerPackage,
+        salePrice: params.salePrice,
         packages: normalizedPackages,
         isActive: params.isActive,
       ),
@@ -162,6 +167,7 @@ ValidationFailure? _validateProduct({
   required bool allowDecimals,
   required String? packageName,
   required Quantity? quantityPerPackage,
+  required Money? salePrice,
   required List<ProductPackage> packages,
 }) {
   if (categoryId <= 0) {
@@ -172,6 +178,9 @@ ValidationFailure? _validateProduct({
   }
   if (baseUnit.trim().isEmpty) {
     return const ValidationFailure('La unidad base es obligatoria.');
+  }
+  if (salePrice != null && salePrice.isNegative) {
+    return const ValidationFailure('El precio de venta no puede ser negativo.');
   }
 
   // Compatibilidad: si no pasó lista `packages`, valida que no venga empaque incompleto.

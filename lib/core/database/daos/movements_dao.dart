@@ -21,6 +21,7 @@ final class RecordMovementDaoParams extends Equatable {
     required this.zone,
     required this.quantityThousandths,
     this.isPositive = true,
+    this.sendToWaste = false,
     this.totalCostCents,
     this.note,
     required this.createdAt,
@@ -33,6 +34,7 @@ final class RecordMovementDaoParams extends Equatable {
   final StockZone zone;
   final int quantityThousandths;
   final bool isPositive;
+  final bool sendToWaste;
   final int? totalCostCents;
   final String? note;
   final DateTime createdAt;
@@ -46,6 +48,7 @@ final class RecordMovementDaoParams extends Equatable {
     zone,
     quantityThousandths,
     isPositive,
+    sendToWaste,
     totalCostCents,
     note,
     createdAt,
@@ -120,25 +123,30 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
         productId: params.productId,
       );
 
-      final deltas = _computeDeltas(
-        type: params.type,
-        zone: params.zone,
-        quantityThousandths: params.quantityThousandths,
-        isPositive: params.isPositive,
-      );
+      final isReturnToWaste =
+          params.type == MovementType.customerReturn && params.sendToWaste;
 
-      await (update(
-        pointStocks,
-      )..where((table) => table.id.equals(stock.id))).write(
-        PointStocksCompanion(
-          warehouseStockThousandths: Value(
-            stock.warehouseStockThousandths + deltas.warehouseDelta,
+      if (!isReturnToWaste) {
+        final deltas = _computeDeltas(
+          type: params.type,
+          zone: params.zone,
+          quantityThousandths: params.quantityThousandths,
+          isPositive: params.isPositive,
+        );
+
+        await (update(
+          pointStocks,
+        )..where((table) => table.id.equals(stock.id))).write(
+          PointStocksCompanion(
+            warehouseStockThousandths: Value(
+              stock.warehouseStockThousandths + deltas.warehouseDelta,
+            ),
+            salesStockThousandths: Value(
+              stock.salesStockThousandths + deltas.salesDelta,
+            ),
           ),
-          salesStockThousandths: Value(
-            stock.salesStockThousandths + deltas.salesDelta,
-          ),
-        ),
-      );
+        );
+      }
 
       // Asocia automáticamente el movimiento a la sesión abierta del punto, si existe.
       final openSession =
@@ -152,7 +160,7 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
                 ..limit(1))
               .getSingleOrNull();
 
-      return into(movements).insertReturning(
+      final created = await into(movements).insertReturning(
         MovementsCompanion.insert(
           servicePointId: params.servicePointId,
           productId: params.productId,
@@ -167,6 +175,31 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
           createdAt: params.createdAt.toUtc(),
         ),
       );
+
+      // Si una devolución de cliente va a merma, registra ambos movimientos en
+      // la misma transacción: trazabilidad completa con impacto neto 0 en stock.
+      if (isReturnToWaste) {
+        final trimmedNote = params.note?.trim();
+        final wasteNote = (trimmedNote != null && trimmedNote.isNotEmpty)
+            ? 'Merma por devolución · $trimmedNote'
+            : 'Merma por devolución';
+        await into(movements).insert(
+          MovementsCompanion.insert(
+            servicePointId: params.servicePointId,
+            productId: params.productId,
+            personId: Value(params.personId),
+            sessionId: Value(openSession?.id),
+            type: MovementType.waste.dbValue,
+            zone: params.zone.dbValue,
+            quantityThousandths: params.quantityThousandths,
+            isPositive: const Value(true),
+            note: Value(wasteNote),
+            createdAt: params.createdAt.toUtc(),
+          ),
+        );
+      }
+
+      return created;
     });
   }
 
@@ -181,6 +214,7 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
     int movementId, {
     String? reason,
     int? quantityThousandths,
+    bool sendToWaste = false,
     DateTime? voidedAt,
   }) {
     if (quantityThousandths != null && quantityThousandths <= 0) {
@@ -220,28 +254,63 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
         productId: movement.productId,
       );
 
+      final movementZone = StockZone.fromDbValue(movement.zone);
       final deltas = _computeDeltas(
         type: MovementType.fromDbValue(movement.type),
-        zone: StockZone.fromDbValue(movement.zone),
+        zone: movementZone,
         quantityThousandths: voidQty,
         isPositive: movement.isPositive,
       );
+      final wasteDeltas = sendToWaste
+          ? _computeDeltas(
+              type: MovementType.waste,
+              zone: movementZone,
+              quantityThousandths: voidQty,
+              isPositive: true,
+            )
+          : (warehouseDelta: 0, salesDelta: 0);
 
       await (update(
         pointStocks,
       )..where((table) => table.id.equals(stock.id))).write(
         PointStocksCompanion(
           warehouseStockThousandths: Value(
-            stock.warehouseStockThousandths - deltas.warehouseDelta,
+            stock.warehouseStockThousandths -
+                deltas.warehouseDelta +
+                wasteDeltas.warehouseDelta,
           ),
           salesStockThousandths: Value(
-            stock.salesStockThousandths - deltas.salesDelta,
+            stock.salesStockThousandths -
+                deltas.salesDelta +
+                wasteDeltas.salesDelta,
           ),
         ),
       );
 
       final trimmedReason = reason?.trim();
+      final effectiveVoidedAt = (voidedAt ?? DateTime.now()).toUtc();
       final isPartial = voidQty < movement.quantityThousandths;
+
+      Future<void> insertWasteIfNeeded() async {
+        if (!sendToWaste) return;
+        final wasteNote = (trimmedReason != null && trimmedReason.isNotEmpty)
+            ? 'Merma por anulación · $trimmedReason'
+            : 'Merma por anulación';
+        await into(movements).insert(
+          MovementsCompanion.insert(
+            servicePointId: movement.servicePointId,
+            productId: movement.productId,
+            personId: Value(movement.personId),
+            sessionId: Value(movement.sessionId),
+            type: MovementType.waste.dbValue,
+            zone: movement.zone,
+            quantityThousandths: voidQty,
+            isPositive: const Value(true),
+            note: Value(wasteNote),
+            createdAt: effectiveVoidedAt,
+          ),
+        );
+      }
 
       if (isPartial) {
         final remainingQty = movement.quantityThousandths - voidQty;
@@ -266,7 +335,7 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
             ? 'Anulación parcial · Motivo anulación: $trimmedReason'
             : 'Anulación parcial';
 
-        return into(movements).insertReturning(
+        final createdVoid = await into(movements).insertReturning(
           MovementsCompanion.insert(
             servicePointId: movement.servicePointId,
             productId: movement.productId,
@@ -279,9 +348,11 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
             totalCostCents: Value(voidedCost),
             note: Value(partialNote),
             isVoided: const Value(true),
-            createdAt: (voidedAt ?? DateTime.now()).toUtc(),
+            createdAt: effectiveVoidedAt,
           ),
         );
+        await insertWasteIfNeeded();
+        return createdVoid;
       }
 
       final updatedNote = (trimmedReason != null && trimmedReason.isNotEmpty)
@@ -298,6 +369,7 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
           note: Value(updatedNote),
         ),
       );
+      await insertWasteIfNeeded();
 
       return (select(
         movements,
@@ -383,7 +455,9 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
         ? quantityThousandths
         : -quantityThousandths;
     return switch (type) {
-      MovementType.initialInventory || MovementType.purchase =>
+      MovementType.initialInventory ||
+      MovementType.purchase ||
+      MovementType.customerReturn =>
         zone == StockZone.warehouse
             ? (warehouseDelta: quantityThousandths, salesDelta: 0)
             : (warehouseDelta: 0, salesDelta: quantityThousandths),

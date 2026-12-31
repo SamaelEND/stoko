@@ -16,14 +16,12 @@ class InventoryProductCard extends StatelessWidget {
     required this.canOperate,
     required this.isBusy,
     required this.onQuickMovement,
-    required this.onPhysicalCount,
   });
 
   final InventoryItem item;
   final bool canOperate;
   final bool isBusy;
   final ValueChanged<MovementType> onQuickMovement;
-  final VoidCallback onPhysicalCount;
 
   @override
   Widget build(BuildContext context) {
@@ -109,11 +107,6 @@ class InventoryProductCard extends StatelessWidget {
                       onTap: isBusy
                           ? null
                           : () => onQuickMovement(MovementType.waste),
-                    ),
-                    AppPopoverAction(
-                      icon: Icons.fact_check_outlined,
-                      title: 'Conteo físico',
-                      onTap: isBusy ? null : onPhysicalCount,
                     ),
                     AppPopoverAction(
                       icon: Icons.tune_rounded,

@@ -224,6 +224,7 @@ abstract final class ReportExporter {
     MovementType.transferToSales => 'Traspaso a Venta',
     MovementType.returnToWarehouse => 'Devolución a Bodega',
     MovementType.sale => 'Venta',
+    MovementType.customerReturn => 'Devolución de cliente',
     MovementType.internalUse => 'Uso interno',
     MovementType.waste => 'Merma',
     MovementType.adjustment => 'Ajuste',

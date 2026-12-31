@@ -2,17 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/presentation/dialogs/app_dialog.dart';
 import '../../../../core/presentation/widgets/smart_dropdown_field.dart';
-import '../../../../core/theme/app_custom_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/value_objects/money.dart';
 import '../../../../core/value_objects/quantity.dart';
 import '../../domain/entities/category.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/entities/product_package.dart';
 import '../../domain/utils/product_sku_generator.dart';
+import 'product_package_draft_card.dart';
 
 const List<String> _commonBaseUnits = ['pza', 'kg', 'lt', 'paq', 'bolsa'];
 
-/// Payload de captura del formulario de producto (incluye múltiples presentaciones/empaques).
+/// Payload de captura del formulario de producto (incluye precio opcional y múltiples presentaciones).
 final class ProductFormPayload {
   const ProductFormPayload({
     required this.categoryId,
@@ -20,6 +21,7 @@ final class ProductFormPayload {
     required this.name,
     required this.baseUnit,
     required this.allowDecimals,
+    this.salePrice,
     this.packages = const [],
     required this.isActive,
   });
@@ -29,6 +31,7 @@ final class ProductFormPayload {
   final String name;
   final String baseUnit;
   final bool allowDecimals;
+  final Money? salePrice;
   final List<ProductPackage> packages;
   final bool isActive;
 }
@@ -53,20 +56,6 @@ Future<bool?> showProductFormDialog({
   );
 }
 
-class _PackageDraft {
-  _PackageDraft({String name = '', String quantity = ''})
-    : nameController = TextEditingController(text: name),
-      qtyController = TextEditingController(text: quantity);
-
-  final TextEditingController nameController;
-  final TextEditingController qtyController;
-
-  void dispose() {
-    nameController.dispose();
-    qtyController.dispose();
-  }
-}
-
 class _ProductFormDialog extends StatefulWidget {
   const _ProductFormDialog({
     required this.categories,
@@ -89,8 +78,9 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
   late final TextEditingController _nameController;
   late final TextEditingController _skuController;
   late final TextEditingController _baseUnitController;
+  late final TextEditingController _salePriceController;
   late final int _sequenceNumber;
-  final List<_PackageDraft> _packageDrafts = [];
+  final List<ProductPackageDraft> _packageDrafts = [];
 
   int? _selectedCategoryId;
   late bool _allowDecimals;
@@ -116,6 +106,9 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
     _baseUnitController = TextEditingController(
       text: initial?.baseUnit ?? 'pza',
     );
+    _salePriceController = TextEditingController(
+      text: initial?.salePrice?.value.toStringAsFixed(2) ?? '',
+    );
     _allowDecimals = initial?.allowDecimals ?? false;
     _isActive = initial?.isActive ?? true;
     _selectedCategoryId =
@@ -125,7 +118,7 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
     _usePackages = initialPackages.isNotEmpty;
     for (final pkg in initialPackages) {
       _packageDrafts.add(
-        _PackageDraft(
+        ProductPackageDraft(
           name: pkg.name,
           quantity: pkg.quantityPerPackage.format(
             allowDecimals: _allowDecimals,
@@ -140,6 +133,7 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
     _nameController.dispose();
     _skuController.dispose();
     _baseUnitController.dispose();
+    _salePriceController.dispose();
     for (final draft in _packageDrafts) {
       draft.dispose();
     }
@@ -160,7 +154,7 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
   }
 
   void _addPackageDraft() =>
-      setState(() => _packageDrafts.add(_PackageDraft()));
+      setState(() => _packageDrafts.add(ProductPackageDraft()));
 
   void _removePackageDraft(int index) {
     setState(() {
@@ -202,6 +196,23 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
       }
     }
 
+    Money? parsedSalePrice;
+    final rawSalePrice = _salePriceController.text.trim();
+    if (rawSalePrice.isNotEmpty) {
+      try {
+        parsedSalePrice = Money.parse(rawSalePrice);
+      } on FormatException catch (error) {
+        setState(() => _errorMessage = error.message);
+        return;
+      }
+      if (parsedSalePrice.isNegative) {
+        setState(
+          () => _errorMessage = 'El precio de venta no puede ser negativo.',
+        );
+        return;
+      }
+    }
+
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
@@ -214,6 +225,7 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
         name: _nameController.text,
         baseUnit: _baseUnitController.text,
         allowDecimals: _allowDecimals,
+        salePrice: parsedSalePrice,
         packages: parsedPackages,
         isActive: _isActive,
       ),
@@ -332,6 +344,24 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
                   .toList(growable: false),
             ),
             const SizedBox(height: AppInsets.md),
+            TextFormField(
+              controller: _salePriceController,
+              enabled: !_isSubmitting,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                labelText: 'Precio de venta (opcional)',
+                hintText: 'Ej. 150.00',
+                prefixText: '\$ ',
+                suffixText: _baseUnitController.text.trim().isNotEmpty
+                    ? '/ ${_baseUnitController.text.trim()}'
+                    : null,
+                helperText: 'Se sugiere automáticamente al registrar ventas o devoluciones.',
+              ),
+            ),
+            const SizedBox(height: AppInsets.md),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Permite decimales'),
@@ -356,14 +386,23 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
                   : (value) => setState(() {
                       _usePackages = value;
                       if (value && _packageDrafts.isEmpty) {
-                        _packageDrafts.add(_PackageDraft());
+                        _packageDrafts.add(ProductPackageDraft());
                       }
                     }),
             ),
             if (_usePackages) ...[
               const SizedBox(height: AppInsets.sm),
               for (var i = 0; i < _packageDrafts.length; i++)
-                _buildPackageDraftCard(context, i),
+                ProductPackageDraftCard(
+                  index: i,
+                  draft: _packageDrafts[i],
+                  baseUnit: _baseUnitController.text,
+                  allowDecimals: _allowDecimals,
+                  usePackages: _usePackages,
+                  isSubmitting: _isSubmitting,
+                  onChanged: () => setState(() {}),
+                  onRemove: () => _removePackageDraft(i),
+                ),
               OutlinedButton.icon(
                 onPressed: _isSubmitting ? null : _addPackageDraft,
                 icon: const Icon(Icons.add_rounded),
@@ -386,111 +425,6 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
                     : (value) => setState(() => _isActive = value),
               ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPackageDraftCard(BuildContext context, int index) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final custom = context.customColors;
-    final draft = _packageDrafts[index];
-    final pkgName = draft.nameController.text.trim();
-    final rawQty = draft.qtyController.text.trim();
-    final unit = _baseUnitController.text.trim();
-    final preview = (pkgName.isNotEmpty && rawQty.isNotEmpty)
-        ? '$pkgName ($rawQty${unit.isNotEmpty ? ' $unit' : ''})'
-        : null;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppInsets.md),
-      child: Container(
-        padding: const EdgeInsets.all(AppInsets.md),
-        decoration: BoxDecoration(
-          color: colors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(AppRadii.card),
-          border: Border.all(color: colors.outlineVariant),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Wrap(
-                    spacing: AppInsets.sm,
-                    runSpacing: AppInsets.xs,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        'Presentación ${index + 1}',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (preview != null)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppInsets.sm,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: custom.feedbackInfoBg,
-                            borderRadius: BorderRadius.circular(AppRadii.chip),
-                          ),
-                          child: Text(
-                            preview,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: custom.feedbackInfo,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Quitar presentación',
-                  onPressed: _isSubmitting
-                      ? null
-                      : () => _removePackageDraft(index),
-                  icon: const Icon(Icons.delete_outline_rounded),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppInsets.xs),
-            TextFormField(
-              controller: draft.nameController,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                labelText: 'Nombre del empaque',
-                hintText: 'Ej. Caja, Reja, Paquete',
-              ),
-              validator: (value) =>
-                  _usePackages && (value == null || value.trim().isEmpty)
-                  ? 'Ingresa el nombre del empaque.'
-                  : null,
-            ),
-            const SizedBox(height: AppInsets.md),
-            TextFormField(
-              controller: draft.qtyController,
-              keyboardType: TextInputType.numberWithOptions(
-                decimal: _allowDecimals,
-              ),
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: 'Cantidad por empaque',
-                hintText: _allowDecimals ? 'Ej. 2.5' : 'Ej. 24',
-                suffixText: unit,
-              ),
-              validator: (value) =>
-                  _usePackages && (value == null || value.trim().isEmpty)
-                  ? 'Ingresa cuántas unidades trae.'
-                  : null,
-            ),
           ],
         ),
       ),

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/value_objects/money.dart';
 import '../../../../core/value_objects/quantity.dart';
 import 'product_package.dart';
 
@@ -14,6 +15,7 @@ final class Product extends Equatable {
     this.allowDecimals = false,
     this.packageName,
     this.quantityPerPackage,
+    this.salePrice,
     this.packages = const [],
     this.isActive = true,
   });
@@ -26,6 +28,7 @@ final class Product extends Equatable {
   final bool allowDecimals;
   final String? packageName;
   final Quantity? quantityPerPackage;
+  final Money? salePrice;
   final List<ProductPackage> packages;
   final bool isActive;
 
@@ -63,6 +66,8 @@ final class Product extends Equatable {
     bool clearPackageName = false,
     Quantity? quantityPerPackage,
     bool clearQuantityPerPackage = false,
+    Money? salePrice,
+    bool clearSalePrice = false,
     List<ProductPackage>? packages,
     bool? isActive,
   }) {
@@ -77,6 +82,7 @@ final class Product extends Equatable {
       quantityPerPackage: clearQuantityPerPackage
           ? null
           : (quantityPerPackage ?? this.quantityPerPackage),
+      salePrice: clearSalePrice ? null : (salePrice ?? this.salePrice),
       packages: packages ?? this.packages,
       isActive: isActive ?? this.isActive,
     );
@@ -92,6 +98,7 @@ final class Product extends Equatable {
     allowDecimals,
     packageName,
     quantityPerPackage,
+    salePrice,
     packages,
     isActive,
   ];

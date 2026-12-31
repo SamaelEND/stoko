@@ -17,14 +17,12 @@ class InventoryStockTable extends StatelessWidget {
     required this.canOperate,
     required this.isBusy,
     required this.onQuickMovement,
-    required this.onPhysicalCount,
   });
 
   final List<InventoryItem> items;
   final bool canOperate;
   final bool isBusy;
   final void Function(InventoryItem item, MovementType type) onQuickMovement;
-  final ValueChanged<InventoryItem> onPhysicalCount;
 
   @override
   Widget build(BuildContext context) {
@@ -202,13 +200,6 @@ class InventoryStockTable extends StatelessWidget {
                                       item,
                                       MovementType.waste,
                                     ),
-                            ),
-                            AppPopoverAction(
-                              icon: Icons.fact_check_outlined,
-                              title: 'Conteo físico',
-                              onTap: isBusy
-                                  ? null
-                                  : () => onPhysicalCount(item),
                             ),
                             AppPopoverAction(
                               icon: Icons.tune_rounded,

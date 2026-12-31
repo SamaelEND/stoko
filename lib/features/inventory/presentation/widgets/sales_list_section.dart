@@ -7,6 +7,7 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../reports/domain/entities/movement_log_entry.dart';
 import '../../../service_points/domain/entities/service_point.dart';
 import '../../domain/entities/inventory_item.dart';
+import '../../domain/entities/movement_type.dart';
 import 'sale_row_card.dart';
 
 /// Vista de respaldo en Ventas cuando aún no existe un punto de servicio activo.
@@ -56,7 +57,6 @@ class SalesListSection extends StatelessWidget {
     required this.scopeSales,
     required this.filtered,
     required this.hasOpenSession,
-    required this.hasManualSessionFilter,
     required this.showSalesList,
     required this.onShowSales,
     required this.onGoToCatalog,
@@ -64,6 +64,7 @@ class SalesListSection extends StatelessWidget {
     required this.onVoidSale,
     this.onOpenSession,
     this.onNewSale,
+    this.onOpenSalesHistory,
   });
 
   final Widget toolbar;
@@ -72,7 +73,6 @@ class SalesListSection extends StatelessWidget {
   final List<MovementLogEntry> scopeSales;
   final List<MovementLogEntry> filtered;
   final bool hasOpenSession;
-  final bool hasManualSessionFilter;
   final bool showSalesList;
   final VoidCallback onShowSales;
   final VoidCallback onGoToCatalog;
@@ -80,6 +80,7 @@ class SalesListSection extends StatelessWidget {
   final ValueChanged<MovementLogEntry> onVoidSale;
   final VoidCallback? onOpenSession;
   final VoidCallback? onNewSale;
+  final VoidCallback? onOpenSalesHistory;
 
   @override
   Widget build(BuildContext context) {
@@ -98,8 +99,8 @@ class SalesListSection extends StatelessWidget {
       );
     }
 
-    // Sin sesión activa y sin filtro manual: no se listan ventas y se ofrece "Iniciar sesión".
-    if (!hasOpenSession && !hasManualSessionFilter) {
+    // Sin sesión activa: ofrece iniciar sesión y acceso rápido al historial en Reportes.
+    if (!hasOpenSession) {
       return ListView(
         children: [
           toolbar,
@@ -107,10 +108,20 @@ class SalesListSection extends StatelessWidget {
           GenericEmptyState(
             icon: Icons.schedule_outlined,
             title: 'Sin sesión activa',
-            subtitle: 'Inicia una sesión de trabajo para ver las ventas del turno actual, o usa Filtros para consultar sesiones anteriores.',
+            subtitle: 'Inicia una sesión de trabajo para operar el turno actual, o consulta fechas y sesiones anteriores en Reportes › Ventas.',
             actionLabel: onOpenSession != null ? 'Iniciar sesión' : null,
             onAction: onOpenSession,
           ),
+          if (onOpenSalesHistory != null) ...[
+            const SizedBox(height: AppInsets.sm),
+            Center(
+              child: OutlinedButton.icon(
+                onPressed: onOpenSalesHistory,
+                icon: const Icon(Icons.history_rounded, size: 18),
+                label: const Text('Ver historial de ventas'),
+              ),
+            ),
+          ],
         ],
       );
     }
@@ -130,9 +141,7 @@ class SalesListSection extends StatelessWidget {
     if (scopeSales.isEmpty) {
       emptyState = GenericEmptyState(
         icon: Icons.point_of_sale_outlined,
-        title: hasOpenSession && !hasManualSessionFilter
-            ? 'Aún no hay ventas en esta sesión'
-            : 'Aún no hay ventas en este punto',
+        title: 'Aún no hay ventas en esta sesión',
         subtitle: 'Presiona "Nueva venta" para buscar un producto y registrar la primera venta.',
         actionLabel: onNewSale != null ? 'Nueva venta' : null,
         onAction: onNewSale,
@@ -170,7 +179,10 @@ class SalesListSection extends StatelessWidget {
         final entry = filtered[index - 1];
         return SaleRowCard(
           entry: entry,
-          canVoid: activePoint.isActive && !entry.movement.isVoided,
+          canVoid:
+              activePoint.isActive &&
+              entry.movement.type == MovementType.sale &&
+              !entry.movement.isVoided,
           onVoid: () => onVoidSale(entry),
         );
       },

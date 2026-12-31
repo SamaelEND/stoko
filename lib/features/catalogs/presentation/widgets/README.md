@@ -6,5 +6,6 @@
 | `products_table.dart` | `ProductsDataTable` sobre `AppDataTableCard` (máx. 2 empaques + `+N`, fila clicable a detalle y acciones rápidas). | En `ProductsView` en escritorio/tablet. |
 | `product_detail_sheet.dart` | `showProductDetailSheet` sobre `showAppDetailSheet` (panel lateral en escritorio, pantalla completa en móvil) con edición y estado. | Desde `ProductsView` al presionar una fila o tarjeta. |
 | `category_form_dialog.dart` | Formulario adaptativo para crear y editar categorías. | Desde `CategoriesView`. |
-| `product_form_dialog.dart` | Formulario adaptativo para crear y editar productos (unidad base, decimales y empaque). | Desde `ProductsView`. |
+| `product_form_dialog.dart` | Formulario adaptativo para crear y editar productos (unidad base, precio de venta opcional, decimales y empaques). | Desde `ProductsView`. |
+| `product_package_draft_card.dart` | Tarjeta de captura de una presentación/empaque (`ProductPackageDraft` + `ProductPackageDraftCard`). | Dentro de `product_form_dialog.dart`. |
 | `person_form_dialog.dart` | Formulario adaptativo para alta rápida y edición de personal. | Desde `PeopleView`. |

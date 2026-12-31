@@ -53,6 +53,7 @@ abstract final class InventoryMappers {
       zone: params.zone,
       quantityThousandths: QuantityMapper.toThousandths(params.quantity),
       isPositive: params.isPositive,
+      sendToWaste: params.sendToWaste,
       totalCostCents: params.totalCost == null
           ? null
           : MoneyMapper.toCents(params.totalCost!),

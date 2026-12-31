@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/presentation/sheets/app_detail_sheet.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/product.dart';
 import 'catalog_cards.dart';
 
@@ -89,6 +90,13 @@ class _ProductDetailContent extends StatelessWidget {
                   _DetailRow(label: 'Categoría', value: categoryName),
                   const Divider(height: AppInsets.lg),
                   _DetailRow(label: 'Unidad base', value: product.baseUnit),
+                  const Divider(height: AppInsets.lg),
+                  _DetailRow(
+                    label: 'Precio de venta',
+                    value: product.salePrice != null
+                        ? '${Formatters.formatMoney(product.salePrice!)} / ${product.baseUnit}'
+                        : 'Sin definir',
+                  ),
                   const Divider(height: AppInsets.lg),
                   _DetailRow(
                     label: 'Permite decimales',

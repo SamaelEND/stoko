@@ -1,4 +1,5 @@
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/converters/money_mapper.dart';
 import '../../../../core/database/converters/quantity_mapper.dart';
 import '../../../../core/database/daos/catalogs_dao.dart';
 import '../../../../core/value_objects/quantity.dart';
@@ -70,6 +71,9 @@ abstract final class CatalogMappers {
       quantityPerPackage: data.quantityPerPackageThousandths == null
           ? null
           : QuantityMapper.fromThousandths(data.quantityPerPackageThousandths!),
+      salePrice: data.salePriceCents == null
+          ? null
+          : MoneyMapper.fromCents(data.salePriceCents!),
       packages: mappedPackages,
       isActive: data.isActive,
     );
@@ -127,6 +131,9 @@ abstract final class CatalogMappers {
       quantityPerPackageThousandths: params.quantityPerPackage == null
           ? null
           : QuantityMapper.toThousandths(params.quantityPerPackage!),
+      salePriceCents: params.salePrice == null
+          ? null
+          : MoneyMapper.toCents(params.salePrice!),
       packages: daoPackages,
       isActive: params.isActive,
     );
@@ -152,6 +159,9 @@ abstract final class CatalogMappers {
       quantityPerPackageThousandths: params.quantityPerPackage == null
           ? null
           : QuantityMapper.toThousandths(params.quantityPerPackage!),
+      salePriceCents: params.salePrice == null
+          ? null
+          : MoneyMapper.toCents(params.salePrice!),
       packages: daoPackages,
       isActive: params.isActive,
     );

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/presentation/widgets/app_data_table_card.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/category.dart';
 import '../../domain/entities/product.dart';
 import 'catalog_cards.dart';
@@ -64,6 +65,7 @@ class ProductsDataTable extends StatelessWidget {
         DataColumn(label: Text('Producto')),
         DataColumn(label: Text('Categoría')),
         DataColumn(label: Text('Unidad')),
+        DataColumn(label: Text('Precio'), numeric: true),
         DataColumn(label: Text('Empaques')),
         DataColumn(label: Text('Estado')),
         DataColumn(label: Text('Acciones')),
@@ -88,6 +90,14 @@ class ProductsDataTable extends StatelessWidget {
                     product.allowDecimals
                         ? '${product.baseUnit} (dec.)'
                         : product.baseUnit,
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    product.salePrice != null
+                        ? Formatters.formatMoney(product.salePrice!)
+                        : '—',
+                    style: product.salePrice != null ? nameStyle : mutedStyle,
                   ),
                 ),
                 DataCell(

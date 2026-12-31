@@ -36,11 +36,13 @@ class InventoryHubView extends StatefulWidget {
     this.initialSection = InventorySection.stock,
     required this.onGoToServicePoints,
     required this.onOpenReportLog,
+    this.onGoToPeople,
   });
 
   final InventorySection initialSection;
   final VoidCallback onGoToServicePoints;
   final VoidCallback onOpenReportLog;
+  final VoidCallback? onGoToPeople;
 
   @override
   State<InventoryHubView> createState() => _InventoryHubViewState();
@@ -91,6 +93,7 @@ class _InventoryHubViewState extends State<InventoryHubView> {
           onGoToServicePoints: widget.onGoToServicePoints,
           onGoToProducts: () => _selectSection(InventorySection.catalog),
           onOpenReportLog: widget.onOpenReportLog,
+          onGoToPeople: widget.onGoToPeople,
         ),
         ProductsView(
           onGoToCategories: () => _selectSection(InventorySection.categories),

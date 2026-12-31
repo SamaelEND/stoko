@@ -15,31 +15,37 @@ import '../../../service_points/presentation/cubit/service_points_state.dart';
 import '../../../service_points/presentation/widgets/work_session_filter_section.dart';
 import '../cubit/reports_cubit.dart';
 import '../cubit/reports_state.dart';
+import '../../domain/utils/sales_history_filter.dart';
 import '../widgets/cut_hub_tab.dart';
 import '../widgets/movement_log_tab.dart';
 import '../widgets/person_consumption_tab.dart';
 import '../widgets/reports_header_actions.dart';
+import '../widgets/sales_history_tab.dart';
 
 /// Sub-secciones del módulo Reportes sincronizadas entre el submenú del sidebar
 /// en escritorio y la barra inferior (`NavigationBar`) en móvil.
 enum ReportSection {
   reconciliation,
+  sales,
   log,
   consumption;
 
   String get route => switch (this) {
     ReportSection.reconciliation => AppNavigationRoutes.reportsReconciliation,
+    ReportSection.sales => AppNavigationRoutes.reportsSales,
     ReportSection.log => AppNavigationRoutes.reportsLog,
     ReportSection.consumption => AppNavigationRoutes.reportsConsumption,
   };
 
   String get title => switch (this) {
     ReportSection.reconciliation => 'Corte',
+    ReportSection.sales => 'Ventas',
     ReportSection.log => 'Bitácora',
     ReportSection.consumption => 'Consumos',
   };
 
   static ReportSection fromQuery(String? value) => switch (value) {
+    'sales' => ReportSection.sales,
     'log' => ReportSection.log,
     'consumption' || 'personal' => ReportSection.consumption,
     _ => ReportSection.reconciliation,
@@ -70,6 +76,11 @@ class _ReportsViewState extends State<ReportsView> {
       icon: Icon(Icons.fact_check_outlined),
       selectedIcon: Icon(Icons.fact_check_rounded),
       label: 'Corte',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.point_of_sale_outlined),
+      selectedIcon: Icon(Icons.point_of_sale_rounded),
+      label: 'Ventas',
     ),
     NavigationDestination(
       icon: Icon(Icons.receipt_long_outlined),
@@ -125,6 +136,14 @@ class _ReportsViewState extends State<ReportsView> {
         CutSegment.history =>
           '${state.snapshots.length} ${state.snapshots.length == 1 ? 'corte' : 'cortes'}',
       },
+      ReportSection.sales => () {
+        final count = state.movementLog
+            .where(
+              (e) => SalesHistoryFilter.isSalesHistoryType(e.movement.type),
+            )
+            .length;
+        return '$count ${count == 1 ? 'registro' : 'registros'}';
+      }(),
       ReportSection.log =>
         '${state.movementLog.length} ${state.movementLog.length == 1 ? 'movimiento' : 'movimientos'}',
       ReportSection.consumption => () {
@@ -211,6 +230,13 @@ class _ReportsViewState extends State<ReportsView> {
           onSegmentChanged: (seg) => setState(() => _cutSegment = seg),
           onSaveSnapshot: context.read<ReportsCubit>().saveSnapshot,
           timezoneId: activePoint.timezone,
+        ),
+        ReportSection.sales => SalesHistoryTab(
+          entries: reportsState.movementLog,
+          categories: catalogsState.categories,
+          workSessions: reportsState.workSessions,
+          timezoneId: activePoint.timezone,
+          servicePointName: activePoint.name,
         ),
         ReportSection.log => MovementLogTab(
           entries: reportsState.movementLog,

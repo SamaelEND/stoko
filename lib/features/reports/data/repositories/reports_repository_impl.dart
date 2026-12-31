@@ -221,6 +221,9 @@ class ReportsRepositoryImpl implements ReportsRepository {
                   : -agg.totalQuantityThousandths;
             case MovementType.sale:
               sales += agg.totalQuantityThousandths;
+            case MovementType.customerReturn:
+              // Las devoluciones de cliente reducen las ventas netas del punto.
+              sales -= agg.totalQuantityThousandths;
             case MovementType.internalUse:
               internalUse += agg.totalQuantityThousandths;
             case MovementType.waste:

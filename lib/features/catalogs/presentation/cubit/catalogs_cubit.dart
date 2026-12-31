@@ -146,6 +146,7 @@ class CatalogsCubit extends Cubit<CatalogsState> {
         allowDecimals: product.allowDecimals,
         packageName: product.packageName,
         quantityPerPackage: product.quantityPerPackage,
+        salePrice: product.salePrice,
         packages: product.effectivePackages,
         isActive: !product.isActive,
       ),

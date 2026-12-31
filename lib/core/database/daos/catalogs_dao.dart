@@ -64,6 +64,7 @@ final class CreateProductDaoParams extends Equatable {
     this.allowDecimals = false,
     this.packageName,
     this.quantityPerPackageThousandths,
+    this.salePriceCents,
     this.packages = const [],
     this.isActive = true,
   });
@@ -75,6 +76,7 @@ final class CreateProductDaoParams extends Equatable {
   final bool allowDecimals;
   final String? packageName;
   final int? quantityPerPackageThousandths;
+  final int? salePriceCents;
   final List<ProductPackageDaoItem> packages;
   final bool isActive;
 
@@ -87,6 +89,7 @@ final class CreateProductDaoParams extends Equatable {
     allowDecimals,
     packageName,
     quantityPerPackageThousandths,
+    salePriceCents,
     packages,
     isActive,
   ];
@@ -102,6 +105,7 @@ final class UpdateProductDaoParams extends Equatable {
     required this.allowDecimals,
     this.packageName,
     this.quantityPerPackageThousandths,
+    this.salePriceCents,
     this.packages = const [],
     required this.isActive,
   });
@@ -114,6 +118,7 @@ final class UpdateProductDaoParams extends Equatable {
   final bool allowDecimals;
   final String? packageName;
   final int? quantityPerPackageThousandths;
+  final int? salePriceCents;
   final List<ProductPackageDaoItem> packages;
   final bool isActive;
 
@@ -127,6 +132,7 @@ final class UpdateProductDaoParams extends Equatable {
     allowDecimals,
     packageName,
     quantityPerPackageThousandths,
+    salePriceCents,
     packages,
     isActive,
   ];
@@ -283,6 +289,7 @@ class CatalogsDao extends DatabaseAccessor<AppDatabase>
             firstPkg?.quantityPerPackageThousandths ??
                 params.quantityPerPackageThousandths,
           ),
+          salePriceCents: Value(params.salePriceCents),
           isActive: Value(params.isActive),
         ),
       );
@@ -311,6 +318,7 @@ class CatalogsDao extends DatabaseAccessor<AppDatabase>
                 firstPkg?.quantityPerPackageThousandths ??
                     params.quantityPerPackageThousandths,
               ),
+              salePriceCents: Value(params.salePriceCents),
               isActive: Value(params.isActive),
             ),
           );

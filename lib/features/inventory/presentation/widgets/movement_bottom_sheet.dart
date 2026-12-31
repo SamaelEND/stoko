@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/presentation/dialogs/app_dialog.dart';
 import '../../../../core/presentation/sheets/app_bottom_sheet.dart';
-import '../../../../core/presentation/widgets/smart_dropdown_field.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/value_objects/money.dart';
 import '../../../../core/value_objects/quantity.dart';
@@ -12,6 +11,7 @@ import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/movement_type.dart';
 import '../../domain/entities/stock_zone.dart';
 import '../../domain/repositories/inventory_repository.dart';
+import 'quick_sale_person_section.dart';
 
 /// Hoja inferior rápida para registrar Compra, Surtir, Devolver, Venta, Uso interno, Merma o Ajuste.
 /// Soporta múltiples presentaciones/empaques con equivalencia visible en unidad base.
@@ -22,6 +22,7 @@ Future<bool?> showMovementBottomSheet({
   required MovementType type,
   required List<Person> people,
   required Future<String?> Function(RegisterMovementRequest request) onSubmit,
+  VoidCallback? onGoToPeople,
 }) {
   return showAppBottomSheet<bool>(
     context: context,
@@ -31,6 +32,7 @@ Future<bool?> showMovementBottomSheet({
       type: type,
       people: people,
       onSubmit: onSubmit,
+      onGoToPeople: onGoToPeople,
     ),
   );
 }
@@ -42,6 +44,7 @@ class _MovementBottomSheet extends StatefulWidget {
     required this.type,
     required this.people,
     required this.onSubmit,
+    this.onGoToPeople,
   });
 
   final int servicePointId;
@@ -49,6 +52,7 @@ class _MovementBottomSheet extends StatefulWidget {
   final MovementType type;
   final List<Person> people;
   final Future<String?> Function(RegisterMovementRequest request) onSubmit;
+  final VoidCallback? onGoToPeople;
 
   @override
   State<_MovementBottomSheet> createState() => _MovementBottomSheetState();
@@ -62,9 +66,12 @@ class _MovementBottomSheetState extends State<_MovementBottomSheet> {
   late StockZone _zone;
   ProductPackage? _selectedPackage;
   bool _isPositiveAdjustment = true;
+  bool _assignInternalUseToPerson = false;
   int? _selectedPersonId;
   bool _isSubmitting = false;
   String? _errorMessage;
+
+  bool get _isInternalUse => widget.type == MovementType.internalUse;
 
   List<ProductPackage> get _packages => widget.item.product.effectivePackages;
 
@@ -109,6 +116,7 @@ class _MovementBottomSheetState extends State<_MovementBottomSheet> {
     MovementType.transferToSales => 'Surtir a Venta',
     MovementType.returnToWarehouse => 'Devolver a Bodega',
     MovementType.sale => 'Venta rápida',
+    MovementType.customerReturn => 'Devolución de cliente',
     MovementType.internalUse => 'Uso interno',
     MovementType.waste => 'Registrar merma',
     MovementType.adjustment => 'Ajuste manual',
@@ -162,16 +170,30 @@ class _MovementBottomSheetState extends State<_MovementBottomSheet> {
       }
     }
 
+    if (_isInternalUse &&
+        _assignInternalUseToPerson &&
+        _selectedPersonId == null) {
+      setState(
+        () => _errorMessage =
+            'Selecciona el personal que tomó el producto para continuar.',
+      );
+      return;
+    }
+
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
     });
 
+    final effectivePersonId = _isInternalUse
+        ? (_assignInternalUseToPerson ? _selectedPersonId : null)
+        : (_showsPerson ? _selectedPersonId : null);
+
     final error = await widget.onSubmit(
       RegisterMovementRequest(
         servicePointId: widget.servicePointId,
         product: widget.item.product,
-        personId: _showsPerson ? _selectedPersonId : null,
+        personId: effectivePersonId,
         type: widget.type,
         zone: _zone,
         inputQuantity: qty,
@@ -324,30 +346,29 @@ class _MovementBottomSheetState extends State<_MovementBottomSheet> {
               ),
             ),
           ],
-          if (_showsPerson && widget.people.isNotEmpty) ...[
+          if (_showsPerson) ...[
             const SizedBox(height: AppInsets.md),
-            SmartDropdownField<int?>(
-              label: widget.type == MovementType.sale
-                  ? 'Persona (opcional · Cliente general)'
-                  : 'Persona (opcional)',
-              initialValue: _selectedPersonId,
-              enabled: !_isSubmitting,
-              entries: [
-                DropdownMenuEntry<int?>(
-                  value: null,
-                  label: widget.type == MovementType.sale
-                      ? 'Cliente general'
-                      : 'Sin especificar',
-                ),
-                for (final person in widget.people)
-                  DropdownMenuEntry<int?>(
-                    value: person.id,
-                    label: person.hasAlias
-                        ? '${person.displayName} (${person.name})'
-                        : person.name,
-                  ),
-              ],
-              onSelected: (value) => setState(() => _selectedPersonId = value),
+            QuickSalePersonSection(
+              isInternalUse: _isInternalUse,
+              assignToPerson: _assignInternalUseToPerson,
+              people: widget.people,
+              selectedPersonId: _selectedPersonId,
+              isSubmitting: _isSubmitting,
+              onAssignToPersonChanged: (assign) => setState(() {
+                _assignInternalUseToPerson = assign;
+                if (!assign) _selectedPersonId = null;
+                _errorMessage = null;
+              }),
+              onPersonSelected: (value) => setState(() {
+                _selectedPersonId = value;
+                _errorMessage = null;
+              }),
+              onGoToPeople: widget.onGoToPeople == null
+                  ? null
+                  : () {
+                      Navigator.of(context).pop(false);
+                      widget.onGoToPeople!();
+                    },
             ),
           ],
           const SizedBox(height: AppInsets.md),

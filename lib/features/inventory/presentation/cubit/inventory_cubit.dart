@@ -82,6 +82,7 @@ class InventoryCubit extends Cubit<InventoryState> {
     int movementId, {
     String? reason,
     Quantity? quantity,
+    bool sendToWaste = false,
   }) async {
     if (state.isSubmitting) return null;
     emit(state.copyWith(isSubmitting: true, clearError: true));
@@ -90,6 +91,7 @@ class InventoryCubit extends Cubit<InventoryState> {
       movementId,
       reason: reason,
       quantity: quantity,
+      sendToWaste: sendToWaste,
     );
     switch (result) {
       case FailureResult(:final failure):

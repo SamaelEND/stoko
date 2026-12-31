@@ -2,14 +2,19 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/presentation/dialogs/app_confirm_dialog.dart';
 import '../../../../core/presentation/dialogs/app_dialog.dart';
 import '../../../../core/presentation/sheets/app_bottom_sheet.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/value_objects/quantity.dart';
 import '../../../reports/domain/entities/movement_log_entry.dart';
 
-/// Resultado del modal de anulación de venta (cantidad parcial o total + motivo).
-typedef VoidSalePayload = ({Quantity quantity, String reason});
+/// Resultado del modal de anulación de venta (cantidad parcial/total, destino y motivo).
+typedef VoidSalePayload = ({
+  Quantity quantity,
+  String reason,
+  bool sendToWaste,
+});
 
 /// Modal adaptativo ([showAppBottomSheet]: BottomSheet en móvil, Dialog en escritorio)
 /// para anular total o parcialmente una venta, eligiendo `1`, `2`, `3`... hasta la cantidad vendida.
@@ -35,6 +40,7 @@ class _VoidSaleSheet extends StatefulWidget {
 class _VoidSaleSheetState extends State<_VoidSaleSheet> {
   late final TextEditingController _quantityController;
   final _reasonController = TextEditingController();
+  bool _sendToWaste = false;
   String? _quantityError;
   String? _reasonError;
 
@@ -77,7 +83,7 @@ class _VoidSaleSheetState extends State<_VoidSaleSheet> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final qty = _parsedQuantity;
     String? qtyError;
     if (qty == null || !qty.isPositive) {
@@ -102,7 +108,22 @@ class _VoidSaleSheetState extends State<_VoidSaleSheet> {
       return;
     }
 
-    Navigator.of(context).pop((quantity: qty!, reason: reason));
+    final qtyText = qty!.format(allowDecimals: _allowDecimals);
+    final destText = _sendToWaste
+        ? 'se registrará como merma (no regresa al stock disponible)'
+        : 'regresará al stock disponible';
+    final confirmed = await showAppConfirmDialog(
+      context: context,
+      title: 'Confirmar anulación',
+      message:
+          '¿Anular $qtyText $_unit de "${widget.entry.product.name}"? El producto $destText.\n\nMotivo: $reason',
+      confirmLabel: 'Confirmar anulación',
+      isDestructive: true,
+    );
+    if (!confirmed || !mounted) return;
+
+    Navigator.of(context)
+        .pop((quantity: qty, reason: reason, sendToWaste: _sendToWaste));
   }
 
   @override
@@ -178,13 +199,40 @@ class _VoidSaleSheetState extends State<_VoidSaleSheet> {
             const SizedBox(height: AppInsets.md),
           ] else ...[
             Text(
-              'Se revertirá el descuento de $soldText $_unit al stock.',
+              _sendToWaste
+                  ? 'Se anulará la venta de $soldText $_unit y se registrará como merma.'
+                  : 'Se revertirá el descuento de $soldText $_unit al stock.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppInsets.md),
           ],
+          Text(
+            'Destino del producto',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppInsets.xs),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment<bool>(
+                value: false,
+                icon: Icon(Icons.inventory_2_outlined, size: 18),
+                label: Text('Regresar a stock'),
+              ),
+              ButtonSegment<bool>(
+                value: true,
+                icon: Icon(Icons.delete_outline_rounded, size: 18),
+                label: Text('Mandar a merma'),
+              ),
+            ],
+            selected: {_sendToWaste},
+            onSelectionChanged: (selection) =>
+                setState(() => _sendToWaste = selection.first),
+          ),
+          const SizedBox(height: AppInsets.md),
           TextField(
             controller: _reasonController,
             autofocus: !showWholeChips && !_allowDecimals,

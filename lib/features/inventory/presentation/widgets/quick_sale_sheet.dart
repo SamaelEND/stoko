@@ -4,6 +4,7 @@ import '../../../../core/presentation/dialogs/app_dialog.dart';
 import '../../../../core/presentation/sheets/app_bottom_sheet.dart';
 import '../../../../core/presentation/widgets/smart_dropdown_field.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/value_objects/money.dart';
 import '../../../../core/value_objects/quantity.dart';
 import '../../../catalogs/domain/entities/person.dart';
@@ -13,9 +14,10 @@ import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/movement_type.dart';
 import '../../domain/entities/stock_zone.dart';
 import '../../domain/repositories/inventory_repository.dart';
+import 'quick_sale_person_section.dart';
 
 /// Modal adaptativo (Dialog en escritorio, BottomSheet en móvil) para registrar
-/// Compra, Surtir a Venta, Venta o Uso interno seleccionando el producto desde un buscador + dropdown.
+/// Compra, Surtir a Venta, Venta, Devolución de cliente o Uso interno.
 Future<bool?> showQuickSaleSheet({
   required BuildContext context,
   required int servicePointId,
@@ -23,6 +25,7 @@ Future<bool?> showQuickSaleSheet({
   required List<Person> people,
   required MovementType type,
   required Future<String?> Function(RegisterMovementRequest request) onSubmit,
+  VoidCallback? onGoToPeople,
 }) {
   return showAppBottomSheet<bool>(
     context: context,
@@ -32,6 +35,7 @@ Future<bool?> showQuickSaleSheet({
       people: people,
       type: type,
       onSubmit: onSubmit,
+      onGoToPeople: onGoToPeople,
     ),
   );
 }
@@ -43,6 +47,7 @@ class _QuickSaleSheet extends StatefulWidget {
     required this.people,
     required this.type,
     required this.onSubmit,
+    this.onGoToPeople,
   });
 
   final int servicePointId;
@@ -50,6 +55,7 @@ class _QuickSaleSheet extends StatefulWidget {
   final List<Person> people;
   final MovementType type;
   final Future<String?> Function(RegisterMovementRequest request) onSubmit;
+  final VoidCallback? onGoToPeople;
 
   @override
   State<_QuickSaleSheet> createState() => _QuickSaleSheetState();
@@ -65,15 +71,39 @@ class _QuickSaleSheetState extends State<_QuickSaleSheet> {
   ProductPackage? _selectedPackage;
   late StockZone _zone;
   int? _selectedPersonId;
+  bool _assignInternalUseToPerson = false;
+  bool _sendToWaste = false;
+  bool _userEditedQuantity = false;
+  bool _userEditedCost = false;
   bool _isSubmitting = false;
   String? _errorMessage;
 
   bool get _isSale => widget.type == MovementType.sale;
+  bool get _isCustomerReturn => widget.type == MovementType.customerReturn;
+  bool get _isInternalUse => widget.type == MovementType.internalUse;
   bool get _isPurchase => widget.type == MovementType.purchase;
   bool get _isTransfer => widget.type == MovementType.transferToSales;
-  bool get _showsCost => _isSale || _isPurchase;
-  bool get _showsPerson => _isSale || widget.type == MovementType.internalUse;
-  bool get _canChooseZone => !_isTransfer;
+  bool get _showsCost => _isSale || _isCustomerReturn || _isPurchase;
+  bool get _usesSalePrice => _isSale || _isCustomerReturn;
+  bool get _showsPerson => _isSale || _isCustomerReturn || _isInternalUse;
+  bool get _canChooseZone => !_isTransfer && !_isCustomerReturn;
+
+  void _syncSuggestedCost() {
+    if (!_usesSalePrice || _userEditedCost) return;
+    final salePrice = _selectedItem?.product.salePrice;
+    if (salePrice == null) return;
+    try {
+      final qty = Quantity.parse(_quantityController.text);
+      if (!qty.isPositive) {
+        _costController.clear();
+        return;
+      }
+      final total = Money(qty.value * salePrice.value);
+      _costController.text = total.value.toStringAsFixed(2);
+    } on FormatException {
+      _costController.clear();
+    }
+  }
 
   @override
   void initState() {
@@ -94,6 +124,7 @@ class _QuickSaleSheetState extends State<_QuickSaleSheet> {
     MovementType.purchase => 'Registrar compra',
     MovementType.transferToSales => 'Surtir a Venta',
     MovementType.sale => 'Nueva venta',
+    MovementType.customerReturn => 'Devolución de cliente',
     MovementType.internalUse => 'Registrar uso interno',
     _ => 'Registrar movimiento',
   };
@@ -105,6 +136,7 @@ class _QuickSaleSheetState extends State<_QuickSaleSheet> {
       'Busca un producto para surtir de Bodega hacia Venta.',
     MovementType.sale =>
       'Busca y elige el producto vendido para descontarlo del inventario.',
+    MovementType.customerReturn => 'Registra un producto devuelto en la sesión actual eligiendo si regresa a stock o va a merma.',
     MovementType.internalUse =>
       'Busca el producto consumido internamente y asigna personal si aplica.',
     _ => 'Selecciona un producto y captura la cantidad.',
@@ -114,6 +146,7 @@ class _QuickSaleSheetState extends State<_QuickSaleSheet> {
     MovementType.purchase => 'Registrar compra',
     MovementType.transferToSales => 'Surtir a Venta',
     MovementType.sale => 'Registrar venta',
+    MovementType.customerReturn => 'Registrar devolución',
     MovementType.internalUse => 'Registrar uso interno',
     _ => 'Guardar movimiento',
   };
@@ -172,21 +205,36 @@ class _QuickSaleSheetState extends State<_QuickSaleSheet> {
       }
     }
 
+    if (_isInternalUse &&
+        _assignInternalUseToPerson &&
+        _selectedPersonId == null) {
+      setState(
+        () => _errorMessage =
+            'Selecciona el personal que tomó el producto para continuar.',
+      );
+      return;
+    }
+
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
     });
 
+    final effectivePersonId = _isInternalUse
+        ? (_assignInternalUseToPerson ? _selectedPersonId : null)
+        : (_showsPerson ? _selectedPersonId : null);
+
     final error = await widget.onSubmit(
       RegisterMovementRequest(
         servicePointId: widget.servicePointId,
         product: item.product,
-        personId: _showsPerson ? _selectedPersonId : null,
+        personId: effectivePersonId,
         type: widget.type,
         zone: _zone,
         inputQuantity: qty,
         usePackage: _selectedPackage != null,
         selectedPackage: _selectedPackage,
+        sendToWaste: _isCustomerReturn ? _sendToWaste : false,
         totalCost: totalCost,
         note: _noteController.text,
         createdAt: DateTime.now(),
@@ -246,6 +294,19 @@ class _QuickSaleSheetState extends State<_QuickSaleSheet> {
               _selectedPackage = (_isPurchase || _isTransfer) && pkgs.isNotEmpty
                   ? pkgs.first
                   : null;
+              // En Nueva venta, prellena cantidad 1 por defecto al elegir producto.
+              if (_isSale &&
+                  item != null &&
+                  (!_userEditedQuantity ||
+                      _quantityController.text.trim().isEmpty)) {
+                _quantityController.text = '1';
+              }
+              _userEditedCost = false;
+              if (item?.product.salePrice == null && _usesSalePrice) {
+                _costController.clear();
+              } else {
+                _syncSuggestedCost();
+              }
               _errorMessage = null;
             }),
             entries: widget.items
@@ -320,6 +381,14 @@ class _QuickSaleSheetState extends State<_QuickSaleSheet> {
               ],
             ),
           ],
+          if (_isCustomerReturn) ...[
+            const SizedBox(height: AppInsets.md),
+            QuickSaleReturnDestinationSection(
+              sendToWaste: _sendToWaste,
+              isSubmitting: _isSubmitting,
+              onChanged: (value) => setState(() => _sendToWaste = value),
+            ),
+          ],
           if (_canChooseZone) ...[
             const SizedBox(height: AppInsets.md),
             SegmentedButton<StockZone>(
@@ -341,6 +410,8 @@ class _QuickSaleSheetState extends State<_QuickSaleSheet> {
             controller: _quantityController,
             enabled: !_isSubmitting,
             onChanged: (_) {
+              _userEditedQuantity = true;
+              _syncSuggestedCost();
               if (_selectedPackage != null) setState(() {});
             },
             keyboardType: TextInputType.numberWithOptions(
@@ -368,38 +439,47 @@ class _QuickSaleSheetState extends State<_QuickSaleSheet> {
             TextField(
               controller: _costController,
               enabled: !_isSubmitting,
+              onChanged: (_) => _userEditedCost = true,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
               decoration: InputDecoration(
                 labelText: _isPurchase
                     ? 'Costo total de compra (opcional)'
-                    : 'Monto total (opcional)',
+                    : (_isCustomerReturn
+                          ? 'Monto devuelto (opcional)'
+                          : 'Monto total (opcional)'),
                 hintText: 'Ej. 120.00',
                 prefixText: '\$ ',
+                helperText: _usesSalePrice && selectedProduct?.salePrice != null
+                    ? 'Precio unitario: ${Formatters.formatMoney(selectedProduct!.salePrice!)} / ${selectedProduct.baseUnit} (editable)'
+                    : null,
               ),
             ),
           ],
-          if (_showsPerson && widget.people.isNotEmpty) ...[
+          if (_showsPerson) ...[
             const SizedBox(height: AppInsets.md),
-            SmartDropdownField<int?>(
-              label: _isSale
-                  ? 'Cliente / Personal (opcional)'
-                  : 'Personal (opcional)',
-              initialValue: _selectedPersonId,
-              enabled: !_isSubmitting,
-              entries: [
-                DropdownMenuEntry<int?>(
-                  value: null,
-                  label: _isSale ? 'Cliente general' : 'Sin asignar',
-                ),
-                for (final person in widget.people)
-                  DropdownMenuEntry<int?>(
-                    value: person.id,
-                    label: person.displayName,
-                  ),
-              ],
-              onSelected: (value) => setState(() => _selectedPersonId = value),
+            QuickSalePersonSection(
+              isInternalUse: _isInternalUse,
+              assignToPerson: _assignInternalUseToPerson,
+              people: widget.people,
+              selectedPersonId: _selectedPersonId,
+              isSubmitting: _isSubmitting,
+              onAssignToPersonChanged: (assign) => setState(() {
+                _assignInternalUseToPerson = assign;
+                if (!assign) _selectedPersonId = null;
+                _errorMessage = null;
+              }),
+              onPersonSelected: (value) => setState(() {
+                _selectedPersonId = value;
+                _errorMessage = null;
+              }),
+              onGoToPeople: widget.onGoToPeople == null
+                  ? null
+                  : () {
+                      Navigator.of(context).pop(false);
+                      widget.onGoToPeople!();
+                    },
             ),
           ],
           const SizedBox(height: AppInsets.md),

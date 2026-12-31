@@ -103,6 +103,7 @@ class RegisterMovementUseCase {
         zone: request.zone,
         quantity: baseQuantity,
         isPositive: request.isPositive,
+        sendToWaste: request.sendToWaste,
         totalCost: request.totalCost,
         note: normalizedNote,
         createdAt: request.createdAt,
@@ -161,6 +162,7 @@ class VoidMovementUseCase {
     int movementId, {
     String? reason,
     Quantity? quantity,
+    bool sendToWaste = false,
   }) async {
     if (movementId <= 0) {
       return const FailureResult(ValidationFailure('Movimiento inválido.'));
@@ -174,6 +176,7 @@ class VoidMovementUseCase {
       movementId,
       reason: reason,
       quantity: quantity,
+      sendToWaste: sendToWaste,
     );
   }
 }

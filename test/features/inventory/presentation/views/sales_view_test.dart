@@ -244,6 +244,13 @@ void main() {
       await tester.tap(find.text('Anular parcial'));
       await tester.pumpAndSettle();
 
+      // Confirma el diálogo obligatorio de seguridad.
+      expect(find.text('Confirmar anulación'), findsWidgets);
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Confirmar anulación'),
+      );
+      await tester.pumpAndSettle();
+
       // La venta vigente queda con 2 pza y en bitácora aparece el registro anulado de 1 pza.
       expect(find.text('2 pza'), findsOneWidget);
       final voidedLog = env.reportsCubit.state.movementLog

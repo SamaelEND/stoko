@@ -19,7 +19,6 @@ import '../../../reports/presentation/cubit/reports_state.dart';
 import '../../../service_points/domain/entities/service_point.dart';
 import '../../../service_points/presentation/cubit/service_points_cubit.dart';
 import '../../../service_points/presentation/cubit/service_points_state.dart';
-import '../../../service_points/presentation/widgets/work_session_filter_section.dart';
 import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/movement_type.dart';
 import '../cubit/inventory_cubit.dart';
@@ -30,17 +29,21 @@ import '../widgets/sales_list_section.dart';
 import '../widgets/void_sale_dialog.dart';
 import '../widgets/work_session_controls.dart';
 
-/// Sección dedicada de Ventas: permite registrar ventas / uso interno mediante
-/// selector buscable de producto y lista debajo todas las ventas registradas.
+/// Sección dedicada de Ventas para el turno actual: registra ventas,
+/// devoluciones de cliente y uso interno, y permite anular ventas de la sesión activa.
 class SalesView extends StatefulWidget {
   const SalesView({
     super.key,
     required this.onGoToServicePoints,
     required this.onGoToCatalog,
+    this.onOpenSalesHistory,
+    this.onGoToPeople,
   });
 
   final VoidCallback onGoToServicePoints;
   final VoidCallback onGoToCatalog;
+  final VoidCallback? onOpenSalesHistory;
+  final VoidCallback? onGoToPeople;
 
   @override
   State<SalesView> createState() => _SalesViewState();
@@ -51,9 +54,6 @@ class _SalesViewState extends State<SalesView> {
   String _searchQuery = '';
   Set<int> _selectedCategoryIds = const {};
   bool _includeVoided = false;
-
-  /// `null` muestra por defecto únicamente las ventas de la sesión actual.
-  WorkSessionFilter? _manualSessionFilter;
   bool _showSalesList = false;
   int? _loadedPointId;
 
@@ -81,14 +81,11 @@ class _SalesViewState extends State<SalesView> {
   }
 
   int get _activeFilterCount =>
-      (_selectedCategoryIds.isNotEmpty ? 1 : 0) +
-      (_includeVoided ? 1 : 0) +
-      (_manualSessionFilter != null ? 1 : 0);
+      (_selectedCategoryIds.isNotEmpty ? 1 : 0) + (_includeVoided ? 1 : 0);
 
   void _syncWithActivePoint(BuildContext context, int? targetId) {
     if (_loadedPointId == targetId) return;
     _loadedPointId = targetId;
-    _manualSessionFilter = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<InventoryCubit>().loadForServicePoint(targetId);
@@ -114,19 +111,17 @@ class _SalesViewState extends State<SalesView> {
       people: people,
       type: type,
       onSubmit: invCubit.registerMovement,
+      onGoToPeople: widget.onGoToPeople,
     );
     if (saved == true && mounted) {
       await reportsCubit.loadForServicePoint(activePoint.id);
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            type == MovementType.sale
-                ? 'Venta registrada correctamente.'
-                : 'Uso interno registrado.',
-          ),
-        ),
-      );
+      final message = switch (type) {
+        MovementType.sale => 'Venta registrada correctamente.',
+        MovementType.customerReturn => 'Devolución de cliente registrada.',
+        _ => 'Uso interno registrado.',
+      };
+      messenger.showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
@@ -145,15 +140,20 @@ class _SalesViewState extends State<SalesView> {
       entry.movement.id,
       reason: payload.reason,
       quantity: payload.quantity,
+      sendToWaste: payload.sendToWaste,
     );
     if (!mounted) return;
     if (error == null) {
       await reportsCubit.loadForServicePoint(activePoint.id);
     }
     if (!mounted) return;
-    final successMsg = isPartial
-        ? 'Anulación parcial aplicada y stock revertido.'
-        : 'Venta anulada y stock revertido.';
+    final successMsg = payload.sendToWaste
+        ? (isPartial
+              ? 'Anulación parcial aplicada y registrada como merma.'
+              : 'Venta anulada y registrada como merma.')
+        : (isPartial
+              ? 'Anulación parcial aplicada y stock revertido.'
+              : 'Venta anulada y stock revertido.');
     messenger.showSnackBar(SnackBar(content: Text(error ?? successMsg)));
   }
 
@@ -195,9 +195,6 @@ class _SalesViewState extends State<SalesView> {
         ? reportsState.movementLog.where((e) {
             if (e.movement.type != MovementType.sale) return false;
             if (!_includeVoided && e.movement.isVoided) return false;
-            if (_manualSessionFilter != null) {
-              return _manualSessionFilter!.matches(e.movement.sessionId);
-            }
             return openSession != null &&
                 e.movement.sessionId == openSession.id;
           }).length
@@ -217,6 +214,15 @@ class _SalesViewState extends State<SalesView> {
             items: invState.items,
             people: activePeople,
             type: MovementType.sale,
+          )
+        : null;
+    final onCustomerReturn = canSell
+        ? () => _openQuickOperation(
+            context,
+            activePoint: activePoint,
+            items: invState.items,
+            people: activePeople,
+            type: MovementType.customerReturn,
           )
         : null;
     final onInternalUse = canSell
@@ -303,7 +309,9 @@ class _SalesViewState extends State<SalesView> {
               trailing: compact
                   ? buildSalesMobileOverflowMenu(
                       onNewSale: onNewSale,
+                      onCustomerReturn: onCustomerReturn,
                       onInternalUse: onInternalUse,
+                      onOpenSalesHistory: widget.onOpenSalesHistory,
                       onHideSales: onHideSales,
                       onCloseSession: onCloseSession,
                     )
@@ -313,7 +321,9 @@ class _SalesViewState extends State<SalesView> {
                   ? const []
                   : buildSalesDesktopHeaderActions(
                       onNewSale: onNewSale,
+                      onCustomerReturn: onCustomerReturn,
                       onInternalUse: onInternalUse,
+                      onOpenSalesHistory: widget.onOpenSalesHistory,
                       onHideSales: onHideSales,
                       onCloseSession: onCloseSession,
                     ),
@@ -344,40 +354,24 @@ class _SalesViewState extends State<SalesView> {
                     );
                   }
 
-                  final allSales = reportsState.movementLog
-                      .where((e) => e.movement.type == MovementType.sale)
-                      .toList(growable: false);
-
-                  // Por defecto, solo se muestran las ventas de la sesión actual.
-                  final scopeSales = allSales
-                      .where((entry) {
-                        if (_manualSessionFilter != null) {
-                          return _manualSessionFilter!.matches(
-                            entry.movement.sessionId,
-                          );
-                        }
-                        return openSession != null &&
-                            entry.movement.sessionId == openSession.id;
-                      })
-                      .toList(growable: false);
+                  // Solo se muestran ventas y devoluciones de la sesión activa actual.
+                  final scopeSales = openSession == null
+                      ? const <MovementLogEntry>[]
+                      : reportsState.movementLog
+                            .where(
+                              (e) =>
+                                  (e.movement.type == MovementType.sale ||
+                                      e.movement.type ==
+                                          MovementType.customerReturn) &&
+                                  e.movement.sessionId == openSession.id,
+                            )
+                            .toList(growable: false);
 
                   final countByCategory = <int, int>{};
                   for (final entry in scopeSales) {
                     if (!_includeVoided && entry.movement.isVoided) continue;
                     countByCategory[entry.product.categoryId] =
                         (countByCategory[entry.product.categoryId] ?? 0) + 1;
-                  }
-
-                  final countBySessionId = <int, int>{};
-                  var withoutSessionCount = 0;
-                  for (final entry in allSales) {
-                    if (!_includeVoided && entry.movement.isVoided) continue;
-                    final sid = entry.movement.sessionId;
-                    if (sid == null) {
-                      withoutSessionCount++;
-                    } else {
-                      countBySessionId[sid] = (countBySessionId[sid] ?? 0) + 1;
-                    }
                   }
 
                   final query = _searchQuery.trim().toLowerCase();
@@ -412,7 +406,11 @@ class _SalesViewState extends State<SalesView> {
                   for (final entry in filtered) {
                     if (!entry.movement.isVoided &&
                         entry.movement.totalCost != null) {
-                      totalMoney = totalMoney + entry.movement.totalCost!;
+                      if (entry.movement.type == MovementType.customerReturn) {
+                        totalMoney = totalMoney - entry.movement.totalCost!;
+                      } else {
+                        totalMoney = totalMoney + entry.movement.totalCost!;
+                      }
                       hasMoney = true;
                     }
                   }
@@ -436,15 +434,8 @@ class _SalesViewState extends State<SalesView> {
                       selectedCategoryIds: _selectedCategoryIds,
                       activeCategories: activeCategories,
                       countByCategory: countByCategory,
-                      workSessions: reportsState.workSessions,
-                      selectedSessionFilter: _manualSessionFilter,
-                      countBySessionId: countBySessionId,
-                      withoutSessionCount: withoutSessionCount,
-                      timezoneId: activePoint.timezone,
-                      onSessionFilterChanged: (filter) =>
-                          setState(() => _manualSessionFilter = filter),
                       filteredCount: filtered.length,
-                      totalCount: allSales.length,
+                      totalCount: scopeSales.length,
                       onIncludeVoidedChanged: (value) =>
                           setState(() => _includeVoided = value),
                       onCategoriesChanged: (ids) =>
@@ -452,7 +443,6 @@ class _SalesViewState extends State<SalesView> {
                       onClearAll: () => setState(() {
                         _selectedCategoryIds = const {};
                         _includeVoided = false;
-                        _manualSessionFilter = null;
                       }),
                     ),
                   );
@@ -465,12 +455,12 @@ class _SalesViewState extends State<SalesView> {
                       scopeSales: scopeSales,
                       filtered: filtered,
                       hasOpenSession: openSession != null,
-                      hasManualSessionFilter: _manualSessionFilter != null,
                       showSalesList: _showSalesList,
                       onShowSales: () => _setShowSalesList(true),
                       onGoToCatalog: widget.onGoToCatalog,
                       onOpenSession: onOpenSession,
                       onNewSale: onNewSale,
+                      onOpenSalesHistory: widget.onOpenSalesHistory,
                       onVoidSale: (entry) =>
                           _voidSale(context, activePoint, entry),
                       onClearFilters: () {
@@ -479,7 +469,6 @@ class _SalesViewState extends State<SalesView> {
                           _searchQuery = '';
                           _selectedCategoryIds = const {};
                           _includeVoided = false;
-                          _manualSessionFilter = null;
                         });
                       },
                     ),

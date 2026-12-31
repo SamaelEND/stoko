@@ -14,5 +14,6 @@ class Products extends Table {
       boolean().withDefault(const Constant(false))();
   TextColumn get packageName => text().nullable()();
   IntColumn get quantityPerPackageThousandths => integer().nullable()();
+  IntColumn get salePriceCents => integer().nullable()();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
 }

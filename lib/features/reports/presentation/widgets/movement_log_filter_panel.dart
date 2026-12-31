@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/presentation/popovers/app_date_filter_section.dart';
 import '../../../../core/presentation/popovers/app_filter_panel_components.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/day_filter.dart';
 import '../../../catalogs/domain/entities/category.dart';
 import '../../../catalogs/domain/entities/person.dart';
 import '../../../inventory/domain/entities/movement_type.dart';
@@ -24,12 +26,14 @@ class MovementLogFilterPanel extends StatefulWidget {
     required this.workSessions,
     required this.timezoneId,
     required this.filteredCount,
+    required this.dayFilter,
     required this.includeVoided,
     required this.selectedTypes,
     required this.selectedCategoryIds,
     required this.selectedPersonIds,
     required this.selectedSessionIds,
     required this.filterWithoutSession,
+    required this.onDayFilterChanged,
     required this.onIncludeVoidedChanged,
     required this.onToggleType,
     required this.onClearTypes,
@@ -50,12 +54,14 @@ class MovementLogFilterPanel extends StatefulWidget {
   final List<WorkSession> workSessions;
   final String? timezoneId;
   final int filteredCount;
+  final DayFilter dayFilter;
   final bool includeVoided;
   final Set<MovementType> selectedTypes;
   final Set<int> selectedCategoryIds;
   final Set<int> selectedPersonIds;
   final Set<int> selectedSessionIds;
   final bool filterWithoutSession;
+  final ValueChanged<DayFilter> onDayFilterChanged;
   final ValueChanged<bool> onIncludeVoidedChanged;
   final ValueChanged<MovementType> onToggleType;
   final VoidCallback onClearTypes;
@@ -74,6 +80,7 @@ class MovementLogFilterPanel extends StatefulWidget {
 }
 
 class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
+  late DayFilter _localDayFilter = widget.dayFilter;
   late bool _localIncludeVoided = widget.includeVoided;
   late Set<MovementType> _localTypes = Set<MovementType>.from(
     widget.selectedTypes,
@@ -89,6 +96,7 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
   @override
   void didUpdateWidget(covariant MovementLogFilterPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _localDayFilter = widget.dayFilter;
     _localIncludeVoided = widget.includeVoided;
     _localTypes = Set<MovementType>.from(widget.selectedTypes);
     _localCategoryIds = Set<int>.from(widget.selectedCategoryIds);
@@ -105,9 +113,32 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final sessionsById = <int, WorkSession>{
+      for (final s in widget.workSessions) s.id: s,
+    };
+    DateTime businessDateFor(MovementLogEntry entry) {
+      final sid = entry.movement.sessionId;
+      if (sid != null) {
+        final session = sessionsById[sid];
+        if (session != null) return session.openedAt;
+      }
+      return entry.movement.createdAt;
+    }
+
+    final dayEntries = _localDayFilter.isActive
+        ? widget.entries
+              .where(
+                (e) => _localDayFilter.matches(
+                  businessDateFor(e),
+                  timezoneId: widget.timezoneId,
+                ),
+              )
+              .toList(growable: false)
+        : widget.entries;
+
     final countBySessionId = <int, int>{};
     var withoutSessionCount = 0;
-    for (final entry in widget.entries) {
+    for (final entry in dayEntries) {
       final sid = entry.movement.sessionId;
       if (sid == null) {
         withoutSessionCount++;
@@ -116,9 +147,23 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
       }
     }
 
+    final visibleSessions = _localDayFilter.isActive
+        ? widget.workSessions
+              .where(
+                (s) =>
+                    _localSessionIds.contains(s.id) ||
+                    _localDayFilter.matches(
+                      s.openedAt,
+                      timezoneId: widget.timezoneId,
+                    ),
+              )
+              .toList(growable: false)
+        : widget.workSessions;
+
     final sessionCount =
         _localSessionIds.length + (_localWithoutSession ? 1 : 0);
     final localActiveCount =
+        (_localDayFilter.isActive ? 1 : 0) +
         _localCategoryIds.length +
         _localPersonIds.length +
         _localTypes.length +
@@ -133,6 +178,7 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
       onClearAll: () {
         widget.onClearAll();
         setState(() {
+          _localDayFilter = const DayFilter.all();
           _localCategoryIds.clear();
           _localPersonIds.clear();
           _localTypes.clear();
@@ -143,6 +189,15 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
       },
       onClose: widget.onClose,
       children: [
+        AppDateFilterSection(
+          selected: _localDayFilter,
+          timezoneId: widget.timezoneId,
+          onChanged: (next) {
+            widget.onDayFilterChanged(next);
+            setState(() => _localDayFilter = next);
+          },
+        ),
+        const SizedBox(height: AppInsets.md),
         const AppFilterSectionLabel(label: 'ANULADOS'),
         const SizedBox(height: AppInsets.sm),
         AppFilterSegmentedBar<bool>(
@@ -153,7 +208,7 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
             setState(() => _localIncludeVoided = value);
           },
         ),
-        if (widget.workSessions.isNotEmpty) ...[
+        if (visibleSessions.isNotEmpty || withoutSessionCount > 0) ...[
           const SizedBox(height: AppInsets.md),
           AppFilterAccordionSection(
             title: 'SESIÓN DE TRABAJO',
@@ -179,7 +234,7 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
                   setState(() => _localWithoutSession = !_localWithoutSession);
                 },
               ),
-              for (final session in widget.workSessions)
+              for (final session in visibleSessions)
                 AppFilterCheckRow(
                   icon: session.isOpen
                       ? Icons.play_circle_outline_rounded

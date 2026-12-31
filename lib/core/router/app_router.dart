@@ -70,6 +70,12 @@ const List<AppNavDestination> _destinations = [
         selectedIcon: Icons.fact_check_rounded,
       ),
       AppNavDestination(
+        label: 'Ventas',
+        route: AppNavigationRoutes.reportsSales,
+        icon: Icons.point_of_sale_outlined,
+        selectedIcon: Icons.point_of_sale_rounded,
+      ),
+      AppNavDestination(
         label: 'Bitácora',
         route: AppNavigationRoutes.reportsLog,
         icon: Icons.receipt_long_outlined,
@@ -164,6 +170,9 @@ GoRouter buildAppRouter({
                   context.go(AppNavigationRoutes.servicePoints),
               onGoToCatalog: () =>
                   context.go(AppNavigationRoutes.inventoryCatalog),
+              onOpenSalesHistory: () =>
+                  context.go(AppNavigationRoutes.reportsSales),
+              onGoToPeople: () => context.go(AppNavigationRoutes.people),
             ),
           ),
           GoRoute(
@@ -176,6 +185,7 @@ GoRouter buildAppRouter({
               onGoToServicePoints: () =>
                   context.go(AppNavigationRoutes.servicePoints),
               onOpenReportLog: () => context.go(AppNavigationRoutes.reportsLog),
+              onGoToPeople: () => context.go(AppNavigationRoutes.people),
             ),
           ),
           GoRoute(

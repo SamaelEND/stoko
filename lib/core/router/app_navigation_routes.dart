@@ -13,6 +13,7 @@ abstract final class AppNavigationRoutes {
   static const String reports = '/reports';
   static const String reportsSectionParam = 'tab';
   static const String reportsReconciliation = '/reports?tab=reconciliation';
+  static const String reportsSales = '/reports?tab=sales';
   static const String reportsLog = '/reports?tab=log';
   static const String reportsConsumption = '/reports?tab=consumption';
 

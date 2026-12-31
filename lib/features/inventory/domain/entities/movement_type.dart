@@ -5,6 +5,7 @@ enum MovementType {
   transferToSales('TRANSFER_TO_SALES'),
   returnToWarehouse('RETURN_TO_WAREHOUSE'),
   sale('SALE'),
+  customerReturn('CUSTOMER_RETURN'),
   internalUse('INTERNAL_USE'),
   waste('WASTE'),
   adjustment('ADJUSTMENT');

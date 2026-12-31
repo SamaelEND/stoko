@@ -132,6 +132,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
     int movementId, {
     String? reason,
     Quantity? quantity,
+    bool sendToWaste = false,
   }) async {
     try {
       final voided = await _movementsDao.voidMovement(
@@ -140,6 +141,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
         quantityThousandths: quantity == null
             ? null
             : QuantityMapper.toThousandths(quantity),
+        sendToWaste: sendToWaste,
       );
       return Success(InventoryMappers.movementFromData(voided));
     } catch (error) {

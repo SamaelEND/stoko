@@ -5,11 +5,11 @@ import 'package:stoko/core/database/daos/catalogs_dao.dart';
 import 'package:stoko/core/database/daos/service_points_dao.dart';
 
 void main() {
-  test('crea el esquema v1 completo con todas las tablas, columnas y foreign keys activas', () async {
+  test('crea el esquema v2 completo con todas las tablas, columnas y foreign keys activas', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 1);
+    expect(db.schemaVersion, 2);
 
     final fkRow = await db.customSelect('PRAGMA foreign_keys;').getSingle();
     expect(fkRow.data.values.first, 1);
@@ -32,6 +32,14 @@ void main() {
         'reconciliation_snapshots',
         'work_sessions',
       }),
+    );
+
+    final productCols = await db
+        .customSelect('PRAGMA table_info(products);')
+        .get();
+    expect(
+      productCols.map((r) => r.read<String>('name')).toSet(),
+      contains('sale_price_cents'),
     );
 
     final movementCols = await db

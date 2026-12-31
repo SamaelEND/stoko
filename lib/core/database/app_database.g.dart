@@ -402,6 +402,17 @@ class $ProductsTable extends Products
         type: DriftSqlType.int,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _salePriceCentsMeta = const VerificationMeta(
+    'salePriceCents',
+  );
+  @override
+  late final GeneratedColumn<int> salePriceCents = GeneratedColumn<int>(
+    'sale_price_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _isActiveMeta = const VerificationMeta(
     'isActive',
   );
@@ -427,6 +438,7 @@ class $ProductsTable extends Products
     allowDecimals,
     packageName,
     quantityPerPackageThousandths,
+    salePriceCents,
     isActive,
   ];
   @override
@@ -503,6 +515,15 @@ class $ProductsTable extends Products
         ),
       );
     }
+    if (data.containsKey('sale_price_cents')) {
+      context.handle(
+        _salePriceCentsMeta,
+        salePriceCents.isAcceptableOrUnknown(
+          data['sale_price_cents']!,
+          _salePriceCentsMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_active')) {
       context.handle(
         _isActiveMeta,
@@ -550,6 +571,10 @@ class $ProductsTable extends Products
         DriftSqlType.int,
         data['${effectivePrefix}quantity_per_package_thousandths'],
       ),
+      salePriceCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sale_price_cents'],
+      ),
       isActive: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_active'],
@@ -572,6 +597,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
   final bool allowDecimals;
   final String? packageName;
   final int? quantityPerPackageThousandths;
+  final int? salePriceCents;
   final bool isActive;
   const ProductData({
     required this.id,
@@ -582,6 +608,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
     required this.allowDecimals,
     this.packageName,
     this.quantityPerPackageThousandths,
+    this.salePriceCents,
     required this.isActive,
   });
   @override
@@ -600,6 +627,9 @@ class ProductData extends DataClass implements Insertable<ProductData> {
       map['quantity_per_package_thousandths'] = Variable<int>(
         quantityPerPackageThousandths,
       );
+    }
+    if (!nullToAbsent || salePriceCents != null) {
+      map['sale_price_cents'] = Variable<int>(salePriceCents);
     }
     map['is_active'] = Variable<bool>(isActive);
     return map;
@@ -620,6 +650,9 @@ class ProductData extends DataClass implements Insertable<ProductData> {
           quantityPerPackageThousandths == null && nullToAbsent
           ? const Value.absent()
           : Value(quantityPerPackageThousandths),
+      salePriceCents: salePriceCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(salePriceCents),
       isActive: Value(isActive),
     );
   }
@@ -640,6 +673,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
       quantityPerPackageThousandths: serializer.fromJson<int?>(
         json['quantityPerPackageThousandths'],
       ),
+      salePriceCents: serializer.fromJson<int?>(json['salePriceCents']),
       isActive: serializer.fromJson<bool>(json['isActive']),
     );
   }
@@ -657,6 +691,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
       'quantityPerPackageThousandths': serializer.toJson<int?>(
         quantityPerPackageThousandths,
       ),
+      'salePriceCents': serializer.toJson<int?>(salePriceCents),
       'isActive': serializer.toJson<bool>(isActive),
     };
   }
@@ -670,6 +705,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
     bool? allowDecimals,
     Value<String?> packageName = const Value.absent(),
     Value<int?> quantityPerPackageThousandths = const Value.absent(),
+    Value<int?> salePriceCents = const Value.absent(),
     bool? isActive,
   }) => ProductData(
     id: id ?? this.id,
@@ -682,6 +718,9 @@ class ProductData extends DataClass implements Insertable<ProductData> {
     quantityPerPackageThousandths: quantityPerPackageThousandths.present
         ? quantityPerPackageThousandths.value
         : this.quantityPerPackageThousandths,
+    salePriceCents: salePriceCents.present
+        ? salePriceCents.value
+        : this.salePriceCents,
     isActive: isActive ?? this.isActive,
   );
   ProductData copyWithCompanion(ProductsCompanion data) {
@@ -702,6 +741,9 @@ class ProductData extends DataClass implements Insertable<ProductData> {
       quantityPerPackageThousandths: data.quantityPerPackageThousandths.present
           ? data.quantityPerPackageThousandths.value
           : this.quantityPerPackageThousandths,
+      salePriceCents: data.salePriceCents.present
+          ? data.salePriceCents.value
+          : this.salePriceCents,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
     );
   }
@@ -719,6 +761,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
           ..write(
             'quantityPerPackageThousandths: $quantityPerPackageThousandths, ',
           )
+          ..write('salePriceCents: $salePriceCents, ')
           ..write('isActive: $isActive')
           ..write(')'))
         .toString();
@@ -734,6 +777,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
     allowDecimals,
     packageName,
     quantityPerPackageThousandths,
+    salePriceCents,
     isActive,
   );
   @override
@@ -749,6 +793,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
           other.packageName == this.packageName &&
           other.quantityPerPackageThousandths ==
               this.quantityPerPackageThousandths &&
+          other.salePriceCents == this.salePriceCents &&
           other.isActive == this.isActive);
 }
 
@@ -761,6 +806,7 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
   final Value<bool> allowDecimals;
   final Value<String?> packageName;
   final Value<int?> quantityPerPackageThousandths;
+  final Value<int?> salePriceCents;
   final Value<bool> isActive;
   const ProductsCompanion({
     this.id = const Value.absent(),
@@ -771,6 +817,7 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
     this.allowDecimals = const Value.absent(),
     this.packageName = const Value.absent(),
     this.quantityPerPackageThousandths = const Value.absent(),
+    this.salePriceCents = const Value.absent(),
     this.isActive = const Value.absent(),
   });
   ProductsCompanion.insert({
@@ -782,6 +829,7 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
     this.allowDecimals = const Value.absent(),
     this.packageName = const Value.absent(),
     this.quantityPerPackageThousandths = const Value.absent(),
+    this.salePriceCents = const Value.absent(),
     this.isActive = const Value.absent(),
   }) : categoryId = Value(categoryId),
        sku = Value(sku),
@@ -796,6 +844,7 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
     Expression<bool>? allowDecimals,
     Expression<String>? packageName,
     Expression<int>? quantityPerPackageThousandths,
+    Expression<int>? salePriceCents,
     Expression<bool>? isActive,
   }) {
     return RawValuesInsertable({
@@ -808,6 +857,7 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
       if (packageName != null) 'package_name': packageName,
       if (quantityPerPackageThousandths != null)
         'quantity_per_package_thousandths': quantityPerPackageThousandths,
+      if (salePriceCents != null) 'sale_price_cents': salePriceCents,
       if (isActive != null) 'is_active': isActive,
     });
   }
@@ -821,6 +871,7 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
     Value<bool>? allowDecimals,
     Value<String?>? packageName,
     Value<int?>? quantityPerPackageThousandths,
+    Value<int?>? salePriceCents,
     Value<bool>? isActive,
   }) {
     return ProductsCompanion(
@@ -833,6 +884,7 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
       packageName: packageName ?? this.packageName,
       quantityPerPackageThousandths:
           quantityPerPackageThousandths ?? this.quantityPerPackageThousandths,
+      salePriceCents: salePriceCents ?? this.salePriceCents,
       isActive: isActive ?? this.isActive,
     );
   }
@@ -866,6 +918,9 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
         quantityPerPackageThousandths.value,
       );
     }
+    if (salePriceCents.present) {
+      map['sale_price_cents'] = Variable<int>(salePriceCents.value);
+    }
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
@@ -885,6 +940,7 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
           ..write(
             'quantityPerPackageThousandths: $quantityPerPackageThousandths, ',
           )
+          ..write('salePriceCents: $salePriceCents, ')
           ..write('isActive: $isActive')
           ..write(')'))
         .toString();
@@ -5011,6 +5067,7 @@ typedef $$ProductsTableCreateCompanionBuilder = ProductsCompanion Function({
   Value<bool> allowDecimals,
   Value<String?> packageName,
   Value<int?> quantityPerPackageThousandths,
+  Value<int?> salePriceCents,
   Value<bool> isActive,
 });
 typedef $$ProductsTableUpdateCompanionBuilder = ProductsCompanion Function({
@@ -5022,6 +5079,7 @@ typedef $$ProductsTableUpdateCompanionBuilder = ProductsCompanion Function({
   Value<bool> allowDecimals,
   Value<String?> packageName,
   Value<int?> quantityPerPackageThousandths,
+  Value<int?> salePriceCents,
   Value<bool> isActive,
 });
 
@@ -5169,6 +5227,11 @@ class $$ProductsTableFilterComposer
 
   ColumnFilters<int> get quantityPerPackageThousandths => $composableBuilder(
     column: $table.quantityPerPackageThousandths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get salePriceCents => $composableBuilder(
+    column: $table.salePriceCents,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5346,6 +5409,11 @@ class $$ProductsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get salePriceCents => $composableBuilder(
+    column: $table.salePriceCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isActive => $composableBuilder(
     column: $table.isActive,
     builder: (column) => ColumnOrderings(column),
@@ -5408,6 +5476,11 @@ class $$ProductsTableAnnotationComposer
 
   GeneratedColumn<int> get quantityPerPackageThousandths => $composableBuilder(
     column: $table.quantityPerPackageThousandths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get salePriceCents => $composableBuilder(
+    column: $table.salePriceCents,
     builder: (column) => column,
   );
 
@@ -5583,6 +5656,7 @@ class $$ProductsTableTableManager
                 Value<String?> packageName = const Value.absent(),
                 Value<int?> quantityPerPackageThousandths =
                     const Value.absent(),
+                Value<int?> salePriceCents = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
               }) => ProductsCompanion(
                 id: id,
@@ -5593,6 +5667,7 @@ class $$ProductsTableTableManager
                 allowDecimals: allowDecimals,
                 packageName: packageName,
                 quantityPerPackageThousandths: quantityPerPackageThousandths,
+                salePriceCents: salePriceCents,
                 isActive: isActive,
               ),
           createCompanionCallback:
@@ -5606,6 +5681,7 @@ class $$ProductsTableTableManager
                 Value<String?> packageName = const Value.absent(),
                 Value<int?> quantityPerPackageThousandths =
                     const Value.absent(),
+                Value<int?> salePriceCents = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
               }) => ProductsCompanion.insert(
                 id: id,
@@ -5616,6 +5692,7 @@ class $$ProductsTableTableManager
                 allowDecimals: allowDecimals,
                 packageName: packageName,
                 quantityPerPackageThousandths: quantityPerPackageThousandths,
+                salePriceCents: salePriceCents,
                 isActive: isActive,
               ),
           withReferenceMapper: (p0) => p0

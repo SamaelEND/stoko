@@ -26,7 +26,6 @@ import '../widgets/inventory_filter_anchor.dart';
 import '../widgets/inventory_product_card.dart';
 import '../widgets/inventory_stock_table.dart';
 import '../widgets/movement_bottom_sheet.dart';
-import '../widgets/physical_count_sheet.dart';
 import '../widgets/quick_sale_sheet.dart';
 
 /// Dashboard operativo del Punto de Servicio activo (Bodega / Venta + hojas rápidas).
@@ -36,11 +35,13 @@ class InventoryDashboardView extends StatefulWidget {
     required this.onGoToServicePoints,
     required this.onGoToProducts,
     required this.onOpenReportLog,
+    this.onGoToPeople,
   });
 
   final VoidCallback onGoToServicePoints;
   final VoidCallback onGoToProducts;
   final VoidCallback onOpenReportLog;
+  final VoidCallback? onGoToPeople;
 
   @override
   State<InventoryDashboardView> createState() => _InventoryDashboardViewState();
@@ -86,6 +87,7 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
       people: activePeople,
       type: type,
       onSubmit: cubit.registerMovement,
+      onGoToPeople: widget.onGoToPeople,
     );
     if (saved == true && mounted) {
       final msg = type == MovementType.purchase
@@ -111,32 +113,12 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
       type: type,
       people: activePeople,
       onSubmit: cubit.registerMovement,
+      onGoToPeople: widget.onGoToPeople,
     );
     if (saved == true && mounted) {
       messenger.showSnackBar(
         const SnackBar(content: Text('Movimiento registrado.')),
       );
-    }
-  }
-
-  Future<void> _openPhysicalCount(
-    BuildContext context,
-    int servicePointId,
-    InventoryItem item,
-  ) async {
-    final cubit = context.read<InventoryCubit>();
-    final messenger = ScaffoldMessenger.of(context);
-    final adjusted = await showPhysicalCountBottomSheet(
-      context: context,
-      servicePointId: servicePointId,
-      item: item,
-      onSubmit: cubit.registerPhysicalCount,
-    );
-    if (adjusted != null && mounted) {
-      final msg = adjusted
-          ? 'Conteo aplicado y stock ajustado.'
-          : 'El conteo cuadra exacto con el sistema.';
-      messenger.showSnackBar(SnackBar(content: Text(msg)));
     }
   }
 
@@ -455,8 +437,6 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
           type: type,
           activePeople: activePeople,
         );
-    void onPhysicalCount(InventoryItem item) =>
-        _openPhysicalCount(context, activePoint.id, item);
 
     if (!context.isCompact) {
       return ListView(
@@ -469,7 +449,6 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
                 canOperate: activePoint.isActive,
                 isBusy: state.isSubmitting,
                 onQuickMovement: onQuickMovement,
-                onPhysicalCount: onPhysicalCount,
               ),
         ],
       );
@@ -482,7 +461,6 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
         canOperate: activePoint.isActive,
         isBusy: state.isSubmitting,
         onQuickMovement: (type) => onQuickMovement(item, type),
-        onPhysicalCount: () => onPhysicalCount(item),
       );
     }
 

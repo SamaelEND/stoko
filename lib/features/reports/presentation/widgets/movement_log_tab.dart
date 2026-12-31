@@ -6,7 +6,9 @@ import '../../../../core/presentation/widgets/app_data_table_card.dart';
 import '../../../../core/presentation/widgets/app_list_toolbar.dart';
 import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/presentation/widgets/smart_search_bar.dart';
+import '../../../../core/theme/app_custom_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/day_filter.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../catalogs/domain/entities/category.dart';
@@ -47,6 +49,7 @@ class MovementLogTab extends StatefulWidget {
 class _MovementLogTabState extends State<MovementLogTab> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
+  DayFilter _dayFilter = const DayFilter.all();
   final Set<int> _selectedCategoryIds = {};
   final Set<int> _selectedPersonIds = {};
   final Set<MovementType> _selectedTypes = {};
@@ -61,6 +64,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
   }
 
   int get _activeFilterCount =>
+      (_dayFilter.isActive ? 1 : 0) +
       _selectedCategoryIds.length +
       _selectedPersonIds.length +
       _selectedTypes.length +
@@ -80,8 +84,27 @@ class _MovementLogTabState extends State<MovementLogTab> {
     final colors = theme.colorScheme;
     final query = _searchQuery.trim().toLowerCase();
 
+    final sessionsById = <int, WorkSession>{
+      for (final s in widget.workSessions) s.id: s,
+    };
+
+    DateTime businessDateFor(MovementLogEntry entry) {
+      final sid = entry.movement.sessionId;
+      if (sid != null) {
+        final session = sessionsById[sid];
+        if (session != null) return session.openedAt;
+      }
+      return entry.movement.createdAt;
+    }
+
     final filtered = widget.entries
         .where((entry) {
+          if (!_dayFilter.matches(
+            businessDateFor(entry),
+            timezoneId: widget.timezoneId,
+          )) {
+            return false;
+          }
           if (!_includeVoided && entry.movement.isVoided) return false;
           if (_selectedCategoryIds.isNotEmpty &&
               !_selectedCategoryIds.contains(entry.product.categoryId)) {
@@ -154,6 +177,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
                       _searchController.clear();
                       setState(() {
                         _searchQuery = '';
+                        _dayFilter = const DayFilter.all();
                         _selectedCategoryIds.clear();
                         _selectedPersonIds.clear();
                         _selectedTypes.clear();
@@ -170,7 +194,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
             ]
           else
             AppDataTableCard(
-              columnSpacing: AppInsets.xl,
+              columnSpacing: AppInsets.lg,
               columns: const [
                 DataColumn(label: Text('Fecha')),
                 DataColumn(label: Text('Tipo')),
@@ -178,7 +202,9 @@ class _MovementLogTabState extends State<MovementLogTab> {
                 DataColumn(label: Text('Zona')),
                 DataColumn(label: Text('Cantidad'), numeric: true),
                 DataColumn(label: Text('Personal')),
-                DataColumn(label: Text('Costo / Nota')),
+                DataColumn(label: Text('Monto / Costo'), numeric: true),
+                DataColumn(label: Text('Estado')),
+                DataColumn(label: Text('Nota')),
               ],
               rows: filtered
                   .map((entry) {
@@ -189,11 +215,13 @@ class _MovementLogTabState extends State<MovementLogTab> {
                     final zone = m.zone == StockZone.warehouse
                         ? 'Bodega'
                         : 'Venta';
-                    final details = <String>[
-                      if (m.totalCost != null) m.totalCost!.format(),
-                      if (m.note != null && m.note!.isNotEmpty) m.note!,
-                      if (m.isVoided) 'Anulado',
-                    ];
+                    final costText = m.totalCost == null
+                        ? '—'
+                        : m.totalCost!.format();
+                    final noteText =
+                        (m.note != null && m.note!.trim().isNotEmpty)
+                        ? m.note!.trim()
+                        : '—';
                     final strikeStyle = m.isVoided
                         ? const TextStyle(
                             decoration: TextDecoration.lineThrough,
@@ -257,7 +285,44 @@ class _MovementLogTabState extends State<MovementLogTab> {
                         ),
                         DataCell(Text(entry.person?.displayName ?? '—')),
                         DataCell(
-                          Text(details.isEmpty ? '—' : details.join(' · ')),
+                          Text(
+                            costText,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: m.totalCost != null
+                                  ? FontWeight.w600
+                                  : null,
+                              color: m.totalCost == null
+                                  ? colors.onSurfaceVariant
+                                  : null,
+                              decoration: m.isVoided
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            m.isVoided ? 'Anulado' : 'Activo',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: m.isVoided
+                                  ? colors.error
+                                  : context.customColors.feedbackSuccess,
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 220),
+                            child: Text(
+                              noteText,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     );
@@ -370,12 +435,14 @@ class _MovementLogTabState extends State<MovementLogTab> {
       workSessions: widget.workSessions,
       timezoneId: widget.timezoneId,
       filteredCount: filteredCount,
+      dayFilter: _dayFilter,
       includeVoided: _includeVoided,
       selectedTypes: _selectedTypes,
       selectedCategoryIds: _selectedCategoryIds,
       selectedPersonIds: _selectedPersonIds,
       selectedSessionIds: _selectedSessionIds,
       filterWithoutSession: _filterWithoutSession,
+      onDayFilterChanged: (next) => setState(() => _dayFilter = next),
       onIncludeVoidedChanged: (v) => setState(() => _includeVoided = v),
       onToggleType: (type) => setState(() {
         if (!_selectedTypes.remove(type)) _selectedTypes.add(type);
@@ -399,6 +466,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
         _filterWithoutSession = false;
       }),
       onClearAll: () => setState(() {
+        _dayFilter = const DayFilter.all();
         _selectedCategoryIds.clear();
         _selectedPersonIds.clear();
         _selectedTypes.clear();
