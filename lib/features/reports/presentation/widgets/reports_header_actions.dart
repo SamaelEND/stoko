@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/presentation/popovers/app_action_popover.dart';
+import '../../../../core/utils/extensions/notification_utils.dart';
 import '../../../catalogs/domain/entities/category.dart';
 import '../../../service_points/presentation/widgets/work_session_filter_section.dart';
 import '../../domain/entities/reconciliation_snapshot.dart';
@@ -30,15 +31,14 @@ abstract final class ReportsHeaderActions {
     required Future<String?> Function() task,
     required String errorPrefix,
   }) async {
-    final messenger = ScaffoldMessenger.of(context);
     try {
       final msg = await task();
       if (msg != null && context.mounted) {
-        messenger.showSnackBar(SnackBar(content: Text(msg)));
+        context.showNotificationSuccess(message: msg);
       }
     } catch (error) {
       if (!context.mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('$errorPrefix: $error')));
+      context.showNotificationError(message: '$errorPrefix: $error');
     }
   }
 

@@ -31,6 +31,7 @@ void main() {
         'movements',
         'reconciliation_snapshots',
         'work_sessions',
+        'work_shifts',
       }),
     );
 
@@ -45,7 +46,9 @@ void main() {
         'idx_movements_point_session',
         'idx_movements_point_product',
         'idx_movements_point_person',
+        'idx_movements_session_shift',
         'idx_work_sessions_point_closed',
+        'idx_work_shifts_session_closed',
         'idx_reconciliation_snapshots_point_created',
       }),
     );
@@ -63,7 +66,7 @@ void main() {
         .get();
     expect(
       movementCols.map((r) => r.read<String>('name')).toSet(),
-      contains('session_id'),
+      containsAll({'session_id', 'shift_id'}),
     );
 
     final snapshotCols = await db
@@ -94,6 +97,7 @@ void main() {
     final person = await db.catalogsDao.insertPerson(
       const CreatePersonDaoParams(name: 'Pedro', alias: 'Pepe'),
     );
+    expect(person.canAttend, isTrue);
     final point = await db.servicePointsDao.insertServicePoint(
       CreateServicePointDaoParams(
         name: 'Feria',

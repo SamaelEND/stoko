@@ -127,15 +127,17 @@ final class CreatePersonParams extends Equatable {
   const CreatePersonParams({
     required this.name,
     this.alias,
+    this.canAttend = true,
     this.isActive = true,
   });
 
   final String name;
   final String? alias;
+  final bool canAttend;
   final bool isActive;
 
   @override
-  List<Object?> get props => [name, alias, isActive];
+  List<Object?> get props => [name, alias, canAttend, isActive];
 }
 
 final class UpdatePersonParams extends Equatable {
@@ -143,16 +145,18 @@ final class UpdatePersonParams extends Equatable {
     required this.id,
     required this.name,
     this.alias,
+    this.canAttend = true,
     required this.isActive,
   });
 
   final int id;
   final String name;
   final String? alias;
+  final bool canAttend;
   final bool isActive;
 
   @override
-  List<Object?> get props => [id, name, alias, isActive];
+  List<Object?> get props => [id, name, alias, canAttend, isActive];
 }
 
 /// Contrato de repositorio puro del dominio para categorías, productos y personal.

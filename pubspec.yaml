@@ -50,6 +50,7 @@ dependencies:
   intl: ^0.20.3
   pdf: ^3.14.0
   timezone: ^0.11.2
+  toastification: ^3.2.2
 
 dev_dependencies:
   flutter_test:

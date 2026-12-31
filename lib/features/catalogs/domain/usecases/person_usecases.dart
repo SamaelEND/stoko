@@ -31,6 +31,7 @@ class CreatePersonUseCase {
       CreatePersonParams(
         name: normalizedName,
         alias: normalizedAlias,
+        canAttend: params.canAttend,
         isActive: params.isActive,
       ),
     );
@@ -55,6 +56,7 @@ class UpdatePersonUseCase {
         id: params.id,
         name: normalizedName,
         alias: normalizedAlias,
+        canAttend: params.canAttend,
         isActive: params.isActive,
       ),
     );

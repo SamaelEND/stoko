@@ -8,6 +8,7 @@ import '../../../catalogs/domain/entities/category.dart';
 import '../../../catalogs/domain/entities/person.dart';
 import '../../../inventory/domain/entities/movement_type.dart';
 import '../../../service_points/domain/entities/work_session.dart';
+import '../../../service_points/domain/entities/work_shift.dart';
 import '../../../service_points/presentation/widgets/work_session_filter_section.dart';
 import '../../domain/entities/movement_log_entry.dart';
 import '../../domain/utils/report_exporter.dart';
@@ -24,6 +25,7 @@ class MovementLogFilterPanel extends StatefulWidget {
     required this.categories,
     required this.people,
     required this.workSessions,
+    this.workShifts = const [],
     required this.timezoneId,
     required this.filteredCount,
     required this.dayFilter,
@@ -31,6 +33,7 @@ class MovementLogFilterPanel extends StatefulWidget {
     required this.selectedCategoryIds,
     required this.selectedPersonIds,
     required this.selectedSessionIds,
+    this.selectedShiftIds = const {},
     required this.filterWithoutSession,
     required this.onDayFilterChanged,
     required this.onToggleType,
@@ -40,6 +43,7 @@ class MovementLogFilterPanel extends StatefulWidget {
     required this.onTogglePerson,
     required this.onClearPeople,
     required this.onToggleSession,
+    this.onToggleShift,
     required this.onToggleWithoutSession,
     required this.onClearSessions,
     required this.onClearAll,
@@ -50,6 +54,7 @@ class MovementLogFilterPanel extends StatefulWidget {
   final List<Category> categories;
   final List<Person> people;
   final List<WorkSession> workSessions;
+  final List<WorkShift> workShifts;
   final String? timezoneId;
   final int filteredCount;
   final DayFilter dayFilter;
@@ -57,6 +62,7 @@ class MovementLogFilterPanel extends StatefulWidget {
   final Set<int> selectedCategoryIds;
   final Set<int> selectedPersonIds;
   final Set<int> selectedSessionIds;
+  final Set<int> selectedShiftIds;
   final bool filterWithoutSession;
   final ValueChanged<DayFilter> onDayFilterChanged;
   final ValueChanged<MovementType> onToggleType;
@@ -66,6 +72,7 @@ class MovementLogFilterPanel extends StatefulWidget {
   final ValueChanged<int> onTogglePerson;
   final VoidCallback onClearPeople;
   final ValueChanged<int> onToggleSession;
+  final void Function(int shiftId, int sessionId)? onToggleShift;
   final VoidCallback onToggleWithoutSession;
   final VoidCallback onClearSessions;
   final VoidCallback onClearAll;
@@ -83,6 +90,7 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
   late Set<int> _localCategoryIds = Set<int>.from(widget.selectedCategoryIds);
   late Set<int> _localPersonIds = Set<int>.from(widget.selectedPersonIds);
   late Set<int> _localSessionIds = Set<int>.from(widget.selectedSessionIds);
+  late Set<int> _localShiftIds = Set<int>.from(widget.selectedShiftIds);
   late bool _localWithoutSession = widget.filterWithoutSession;
 
   // Ningún acordeón inicia abierto; solo el usuario controla apertura/cierre.
@@ -96,6 +104,7 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
     _localCategoryIds = Set<int>.from(widget.selectedCategoryIds);
     _localPersonIds = Set<int>.from(widget.selectedPersonIds);
     _localSessionIds = Set<int>.from(widget.selectedSessionIds);
+    _localShiftIds = Set<int>.from(widget.selectedShiftIds);
     _localWithoutSession = widget.filterWithoutSession;
   }
 
@@ -131,6 +140,7 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
         : widget.entries;
 
     final countBySessionId = <int, int>{};
+    final countByShiftId = <int, int>{};
     var withoutSessionCount = 0;
     for (final entry in dayEntries) {
       final sid = entry.movement.sessionId;
@@ -139,7 +149,15 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
       } else {
         countBySessionId[sid] = (countBySessionId[sid] ?? 0) + 1;
       }
+      final shid = entry.movement.shiftId;
+      if (shid != null) {
+        countByShiftId[shid] = (countByShiftId[shid] ?? 0) + 1;
+      }
     }
+
+    final personNamesById = <int, String>{
+      for (final p in widget.people) p.id: p.displayName,
+    };
 
     final visibleSessions = _localDayFilter.isActive
         ? widget.workSessions
@@ -155,7 +173,9 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
         : widget.workSessions;
 
     final sessionCount =
-        _localSessionIds.length + (_localWithoutSession ? 1 : 0);
+        _localSessionIds.length +
+        _localShiftIds.length +
+        (_localWithoutSession ? 1 : 0);
     final localActiveCount =
         (_localDayFilter.isActive ? 1 : 0) +
         _localCategoryIds.length +
@@ -176,6 +196,7 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
           _localPersonIds.clear();
           _localTypes.clear();
           _localSessionIds.clear();
+          _localShiftIds.clear();
           _localWithoutSession = false;
         });
       },
@@ -200,6 +221,7 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
               widget.onClearSessions();
               setState(() {
                 _localSessionIds.clear();
+                _localShiftIds.clear();
                 _localWithoutSession = false;
               });
             },
@@ -215,26 +237,38 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
                   setState(() => _localWithoutSession = !_localWithoutSession);
                 },
               ),
-              for (final session in visibleSessions)
-                AppFilterCheckRow(
-                  icon: session.isOpen
-                      ? Icons.play_circle_outline_rounded
-                      : Icons.history_toggle_off_rounded,
-                  label: formatWorkSessionLabel(
-                    session,
-                    timezoneId: widget.timezoneId,
-                  ),
-                  count: countBySessionId[session.id] ?? 0,
-                  checked: _localSessionIds.contains(session.id),
-                  onTap: () {
-                    widget.onToggleSession(session.id);
-                    setState(() {
-                      if (!_localSessionIds.remove(session.id)) {
-                        _localSessionIds.add(session.id);
-                      }
-                    });
-                  },
-                ),
+              ...buildSessionAndShiftFilterRows(
+                sessions: visibleSessions,
+                shifts: widget.workShifts,
+                selectedSessionIds: _localSessionIds,
+                selectedShiftIds: _localShiftIds,
+                countBySessionId: countBySessionId,
+                countByShiftId: countByShiftId,
+                personNamesById: personNamesById,
+                timezoneId: widget.timezoneId,
+                onToggleSession: (sessionId) {
+                  widget.onToggleSession(sessionId);
+                  setState(() {
+                    if (!_localSessionIds.remove(sessionId)) {
+                      _localSessionIds.add(sessionId);
+                    } else {
+                      final shiftIds = widget.workShifts
+                          .where((s) => s.sessionId == sessionId)
+                          .map((s) => s.id);
+                      _localShiftIds.removeAll(shiftIds);
+                    }
+                  });
+                },
+                onToggleShift: (shiftId, sessionId) {
+                  widget.onToggleShift?.call(shiftId, sessionId);
+                  setState(() {
+                    _localSessionIds.add(sessionId);
+                    if (!_localShiftIds.remove(shiftId)) {
+                      _localShiftIds.add(shiftId);
+                    }
+                  });
+                },
+              ),
             ],
           ),
         ],

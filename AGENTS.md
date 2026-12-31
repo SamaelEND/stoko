@@ -37,7 +37,7 @@ Consulta [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) como fuente de verdad ante
 ## 3. Precisión, Datos y Base de Datos (SQLite / Drift)
 
 1. **Prohibido usar `double` para stock o dinero:**
-   - En `domain/` y `presentation/`: Value Objects inmutables sobre `Decimal` — cantidades con escala 3 y montos con escala 2.
+   - En `domain/` y `presentation/`: Value Objects inmutables sobre `Decimal` — cantidades con escala 3 y montos con escala 2 (`Money.parse` interpreta comas como separador de miles y punto como decimal, admitiendo hasta 4 decimales de entrada redondeados a escala 2).
    - En SQLite / Drift: `IntColumn` en milésimas ($\times 1000$) para cantidades y en centavos ($\times 100$) para costos y precios de venta.
 2. **Trazabilidad inmutable y transacciones atómicas:**
    - Nunca editar el stock de un punto directamente sin registrar el movimiento correspondiente.
@@ -48,10 +48,11 @@ Consulta [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) como fuente de verdad ante
    - Toda fecha visible en UI, filtros, reportes, CSV y PDF usa `Formatters.formatDate` (`dd/mmm/yyyy`, ej. `30/dic/2026`) y `Formatters.formatDateTime` (`30/dic/2026 19:46`) con la zona horaria del punto.
    - Los formatos numéricos se reservan exclusivamente para SQLite y sellos de nombres de archivo (`Formatters.formatFileTimestamp`, `yyyyMMdd_HHmm`).
    - **Fecha operativa por sesión:** al filtrar por día (`DayFilter`) en `Historial de ventas` o `Bitácora`, todo movimiento ligado a una sesión usa `session.openedAt` (en la zona horaria del punto) para que jornadas que cruzan medianoche se agrupen en el día de apertura; sin sesión, usa `createdAt`.
+   - **Sesiones de trabajo y turnos (`work_sessions` → `work_shifts`):** una sesión representa la jornada completa y puede contener múltiples turnos/relevos (`work_shifts`). Al iniciar sesión o cambiar de turno es obligatorio elegir a una persona activa con `canAttend == true` (default `true` al crear personal; si no existe ninguna, guiar a Personal). `work_shifts.personId` identifica **quién atiende el turno** y **no afecta** a `movements.personId`, que permanece independiente para el cliente en ventas (por defecto **Cliente general**) o para uso interno. En filtros de Reportes, al seleccionar una sesión se despliegan debajo sus turnos para filtrar la jornada completa o turnos específicos.
    - **Normalización Title Case:** al guardar Categorías, Productos/empaques, Personal/alias y Puntos de servicio, normalizar nombres con `TextNormalizer.toTitleCase` en el `UseCase`.
 5. **Respaldo y restauración segura (`.db`):**
    - Antes de exportar el archivo `.db`, ejecutar `await customStatement('PRAGMA wal_checkpoint(TRUNCATE);');`.
-   - Al restaurar, validar integridad y esquema de Stoko antes de reemplazar la base activa y reiniciar `AppDatabase`.
+   - Al restaurar, validar cabecera SQLite, `PRAGMA integrity_check`, `PRAGMA user_version == 1` y las 10 tablas del esquema de Stoko antes de reemplazar la base activa y reiniciar `AppDatabase`.
 
 ---
 

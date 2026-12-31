@@ -277,6 +277,7 @@ List<Widget> buildSalesDesktopHeaderActions({
   required VoidCallback? onInternalUse,
   VoidCallback? onOpenSalesHistory,
   VoidCallback? onHideSales,
+  VoidCallback? onSwitchShift,
   VoidCallback? onCloseSession,
 }) {
   final menuActions = <AppPopoverAction>[
@@ -302,6 +303,12 @@ List<Widget> buildSalesDesktopHeaderActions({
         icon: Icons.visibility_off_outlined,
         title: 'Ocultar ventas',
         onTap: onHideSales,
+      ),
+    if (onSwitchShift != null)
+      AppPopoverAction(
+        icon: Icons.swap_horiz_rounded,
+        title: 'Cambiar turno',
+        onTap: onSwitchShift,
       ),
     if (onCloseSession != null)
       AppPopoverAction(
@@ -338,6 +345,7 @@ Widget buildSalesMobileOverflowMenu({
   required VoidCallback? onInternalUse,
   VoidCallback? onOpenSalesHistory,
   VoidCallback? onHideSales,
+  VoidCallback? onSwitchShift,
   VoidCallback? onCloseSession,
 }) {
   return AppActionPopover(
@@ -370,6 +378,12 @@ Widget buildSalesMobileOverflowMenu({
           icon: Icons.visibility_off_outlined,
           title: 'Ocultar ventas',
           onTap: onHideSales,
+        ),
+      if (onSwitchShift != null)
+        AppPopoverAction(
+          icon: Icons.swap_horiz_rounded,
+          title: 'Cambiar turno',
+          onTap: onSwitchShift,
         ),
       if (onCloseSession != null)
         AppPopoverAction(

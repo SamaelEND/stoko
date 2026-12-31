@@ -157,6 +157,7 @@ lib/
 * `id`: `IntColumn` (PK, autoincrement)
 * `name`: `TextColumn` (unique, normalizado en Title Case)
 * `alias`: `TextColumn` (nullable, opcional, normalizado en Title Case)
+* `canAttend`: `BoolColumn` (default `true`; habilita a la persona para iniciar y relevar turnos sin afectar el cliente de ventas)
 * `isActive`: `BoolColumn` (default `true`)
 
 ### `service_points` (`@DataClassName('ServicePointData')`)
@@ -173,9 +174,18 @@ lib/
 
 * `id`: `IntColumn` (PK, autoincrement)
 * `servicePointId`: `IntColumn` (FK $\rightarrow$ `service_points.id`, `ON DELETE CASCADE`)
-* `description`: `TextColumn` (nullable, descripción opcional del turno)
+* `description`: `TextColumn` (nullable, descripción opcional de la jornada)
 * `openedAt`: `DateTimeColumn` (define la fecha operativa de todos los movimientos de la sesión)
 * `closedAt`: `DateTimeColumn` (nullable; `null` indica sesión abierta)
+
+### `work_shifts` (`@DataClassName('WorkShiftData')`)
+
+* `id`: `IntColumn` (PK, autoincrement)
+* `sessionId`: `IntColumn` (FK $\rightarrow$ `work_sessions.id`, `ON DELETE CASCADE`)
+* `personId`: `IntColumn` (nullable, FK $\rightarrow$ `people.id`, `ON DELETE SET NULL`; responsable que atiende el turno)
+* `label`: `TextColumn` (nullable, etiqueta opcional ej. `'Mañana'`, `'Tarde'`)
+* `openedAt`: `DateTimeColumn`
+* `closedAt`: `DateTimeColumn` (nullable; `null` indica turno activo)
 
 ### `point_stocks` (`@DataClassName('PointStockData')`)
 
@@ -193,6 +203,7 @@ lib/
 * `productId`: `IntColumn` (FK $\rightarrow$ `products.id`)
 * `personId`: `IntColumn` (nullable, FK $\rightarrow$ `people.id`)
 * `sessionId`: `IntColumn` (nullable, FK $\rightarrow$ `work_sessions.id`, `ON DELETE SET NULL`)
+* `shiftId`: `IntColumn` (nullable, FK $\rightarrow$ `work_shifts.id`, `ON DELETE SET NULL`)
 * `type`: `TextColumn` (`INITIAL_INVENTORY`, `PURCHASE`, `TRANSFER_TO_SALES`, `RETURN_TO_WAREHOUSE`, `SALE`, `CUSTOMER_RETURN`, `INTERNAL_USE`, `WASTE`, `ADJUSTMENT`)
 * `zone`: `TextColumn` (`'WAREHOUSE'` | `'SALES'`)
 * `quantityThousandths`: `IntColumn` (siempre positivo)
@@ -240,6 +251,7 @@ lib/
 | `pdf` | Generación 100% offline de reportes PDF agrupados por sesión (Historial de ventas y Bitácora), Cortes y Consumos. |
 | `intl` | Formateo de fechas, horas y moneda local. |
 | `timezone` | Conversión 100% offline de fechas UTC a zonas horarias IANA de México por punto de servicio. |
+| `toastification` | Notificaciones toast adaptativas en escritorio/tablet (complementando `SnackBar` superior en móvil). |
 
 ### Dependencias de Desarrollo (`dev_dependencies`)
 

@@ -13,6 +13,7 @@ final class Movement extends Equatable {
     required this.productId,
     this.personId,
     this.sessionId,
+    this.shiftId,
     required this.type,
     required this.zone,
     required this.quantity,
@@ -27,6 +28,7 @@ final class Movement extends Equatable {
   final int productId;
   final int? personId;
   final int? sessionId;
+  final int? shiftId;
   final MovementType type;
   final StockZone zone;
   final Quantity quantity;
@@ -45,6 +47,8 @@ final class Movement extends Equatable {
     bool clearPersonId = false,
     int? sessionId,
     bool clearSessionId = false,
+    int? shiftId,
+    bool clearShiftId = false,
     MovementType? type,
     StockZone? zone,
     Quantity? quantity,
@@ -61,6 +65,7 @@ final class Movement extends Equatable {
       productId: productId ?? this.productId,
       personId: clearPersonId ? null : (personId ?? this.personId),
       sessionId: clearSessionId ? null : (sessionId ?? this.sessionId),
+      shiftId: clearShiftId ? null : (shiftId ?? this.shiftId),
       type: type ?? this.type,
       zone: zone ?? this.zone,
       quantity: quantity ?? this.quantity,
@@ -78,6 +83,7 @@ final class Movement extends Equatable {
     productId,
     personId,
     sessionId,
+    shiftId,
     type,
     zone,
     quantity,

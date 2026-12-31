@@ -13,6 +13,7 @@ import '../../../../core/presentation/widgets/content_bounds.dart';
 import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/presentation/widgets/smart_search_bar.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/extensions/notification_utils.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../domain/entities/person.dart';
 import '../../domain/repositories/catalogs_repository.dart';
@@ -46,14 +47,18 @@ class _PeopleViewState extends State<PeopleView> {
 
   Future<void> _openForm(BuildContext context, {Person? person}) async {
     final cubit = context.read<CatalogsCubit>();
-    final messenger = ScaffoldMessenger.of(context);
     final saved = await showPersonFormDialog(
       context: context,
       initialPerson: person,
-      onSave: (name, alias, isActive) {
+      onSave: (name, alias, canAttend, isActive) {
         if (person == null) {
           return cubit.createPerson(
-            CreatePersonParams(name: name, alias: alias, isActive: isActive),
+            CreatePersonParams(
+              name: name,
+              alias: alias,
+              canAttend: canAttend,
+              isActive: isActive,
+            ),
           );
         }
         return cubit.updatePerson(
@@ -61,18 +66,15 @@ class _PeopleViewState extends State<PeopleView> {
             id: person.id,
             name: name,
             alias: alias,
+            canAttend: canAttend,
             isActive: isActive,
           ),
         );
       },
     );
-    if (saved == true && mounted) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            person == null ? 'Persona agregada.' : 'Persona actualizada.',
-          ),
-        ),
+    if (saved == true && context.mounted) {
+      context.showNotificationSuccess(
+        message: person == null ? 'Persona agregada.' : 'Persona actualizada.',
       );
     }
   }
@@ -90,19 +92,17 @@ class _PeopleViewState extends State<PeopleView> {
     );
     if (!confirmed || !context.mounted) return;
 
-    final messenger = ScaffoldMessenger.of(context);
     final error = await context.read<CatalogsCubit>().togglePersonActive(
       person,
     );
-    if (!mounted) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          error ??
-              (willDeactivate ? 'Persona desactivada.' : 'Persona activa.'),
-        ),
-      ),
-    );
+    if (!context.mounted) return;
+    if (error != null) {
+      context.showNotificationError(message: error);
+    } else {
+      context.showNotificationSuccess(
+        message: willDeactivate ? 'Persona desactivada.' : 'Persona activa.',
+      );
+    }
   }
 
   @override

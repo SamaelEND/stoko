@@ -12,6 +12,7 @@ import '../../../../core/utils/responsive.dart';
 import '../../../catalogs/domain/entities/person.dart';
 import '../../../catalogs/domain/utils/product_sku_generator.dart';
 import '../../../service_points/domain/entities/work_session.dart';
+import '../../../service_points/domain/entities/work_shift.dart';
 import '../../../service_points/presentation/widgets/work_session_filter_section.dart';
 import '../../domain/entities/person_consumption_summary.dart';
 
@@ -20,14 +21,18 @@ class PersonConsumptionTab extends StatefulWidget {
   const PersonConsumptionTab({
     super.key,
     required this.summaries,
+    this.people = const [],
     this.workSessions = const [],
+    this.workShifts = const [],
     this.selectedSessionFilter = const WorkSessionFilter.all(),
     this.onSessionFilterChanged,
     this.timezoneId,
   });
 
   final List<PersonConsumptionSummary> summaries;
+  final List<Person> people;
   final List<WorkSession> workSessions;
+  final List<WorkShift> workShifts;
   final WorkSessionFilter selectedSessionFilter;
   final ValueChanged<WorkSessionFilter>? onSessionFilterChanged;
   final String? timezoneId;
@@ -105,6 +110,11 @@ class _PersonConsumptionTabState extends State<PersonConsumptionTab> {
                               children: [
                                 WorkSessionFilterSection(
                                   sessions: widget.workSessions,
+                                  shifts: widget.workShifts,
+                                  personNamesById: {
+                                    for (final p in widget.people)
+                                      p.id: p.displayName,
+                                  },
                                   selected: localFilter,
                                   timezoneId: widget.timezoneId,
                                   onChanged: (next) {

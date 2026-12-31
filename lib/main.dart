@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:toastification/toastification.dart';
 
 import 'core/di/injection.dart';
 import 'core/router/app_router.dart';
@@ -41,16 +42,18 @@ class _StokoAppState extends State<StokoApp> {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: appThemeMode,
       builder: (context, themeMode, _) {
-        return MaterialApp.router(
-          title: 'Stoko',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
-          themeMode: themeMode,
-          routerConfig: _router,
-          builder: (context, child) => MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 2.0,
-            child: child ?? const SizedBox.shrink(),
+        return ToastificationWrapper(
+          child: MaterialApp.router(
+            title: 'Stoko',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: themeMode,
+            routerConfig: _router,
+            builder: (context, child) => MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 2.0,
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         );
       },

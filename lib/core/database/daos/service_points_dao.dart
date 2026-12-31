@@ -9,6 +9,7 @@ import '../tables/movements_table.dart';
 import '../tables/point_stocks_table.dart';
 import '../tables/service_points_table.dart';
 import '../tables/work_sessions_table.dart';
+import '../tables/work_shifts_table.dart';
 
 part 'service_points_dao.g.dart';
 
@@ -112,7 +113,9 @@ final class CloseServicePointDaoParams extends Equatable {
 }
 
 /// DAO para gestión de puntos de servicio, saldos y continuidad atómica.
-@DriftAccessor(tables: [ServicePoints, PointStocks, Movements, WorkSessions])
+@DriftAccessor(
+  tables: [ServicePoints, PointStocks, Movements, WorkSessions, WorkShifts],
+)
 class ServicePointsDao extends DatabaseAccessor<AppDatabase>
     with _$ServicePointsDaoMixin {
   ServicePointsDao(super.db);
@@ -247,13 +250,24 @@ class ServicePointsDao extends DatabaseAccessor<AppDatabase>
             ),
           );
       if (updatedRows > 0) {
-        // Cierra automáticamente cualquier sesión abierta del punto al cerrarlo.
-        await (update(workSessions)..where(
-              (table) =>
-                  table.servicePointId.equals(params.id) &
-                  table.closedAt.isNull(),
-            ))
-            .write(WorkSessionsCompanion(closedAt: Value(endUtc)));
+        // Cierra automáticamente cualquier sesión y turno abierto del punto al cerrarlo.
+        final openSessions =
+            await (select(workSessions)..where(
+                  (table) =>
+                      table.servicePointId.equals(params.id) &
+                      table.closedAt.isNull(),
+                ))
+                .get();
+        if (openSessions.isNotEmpty) {
+          final openIds = openSessions.map((s) => s.id).toList(growable: false);
+          await (update(workShifts)..where(
+                (table) =>
+                    table.sessionId.isIn(openIds) & table.closedAt.isNull(),
+              ))
+              .write(WorkShiftsCompanion(closedAt: Value(endUtc)));
+          await (update(workSessions)..where((table) => table.id.isIn(openIds)))
+              .write(WorkSessionsCompanion(closedAt: Value(endUtc)));
+        }
       }
       return updatedRows > 0;
     });

@@ -2,9 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stoko/core/presentation/widgets/app_page_header.dart';
 import 'package:stoko/core/theme/app_theme.dart';
+import 'package:stoko/features/catalogs/domain/entities/person.dart';
 import 'package:stoko/features/inventory/presentation/widgets/sale_row_card.dart';
 import 'package:stoko/features/inventory/presentation/widgets/work_session_controls.dart';
 import 'package:stoko/features/service_points/domain/entities/work_session.dart';
+import 'package:stoko/features/service_points/domain/entities/work_shift.dart';
 
 void main() {
   testWidgets(
@@ -15,6 +17,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       String? submittedDescription;
+      int? submittedOperatorId;
       DateTime? submittedOpenedAt;
 
       await tester.pumpWidget(
@@ -27,11 +30,18 @@ void main() {
                   onPressed: () => showOpenWorkSessionModal(
                     context: context,
                     servicePointName: 'Sucursal Centro',
-                    onSubmit: ({description, required openedAt}) async {
-                      submittedDescription = description;
-                      submittedOpenedAt = openedAt;
-                      return null;
-                    },
+                    people: const [Person(id: 7, name: 'Ana', canAttend: true)],
+                    onSubmit:
+                        ({
+                          description,
+                          operatorPersonId,
+                          required openedAt,
+                        }) async {
+                          submittedDescription = description;
+                          submittedOperatorId = operatorPersonId;
+                          submittedOpenedAt = openedAt;
+                          return null;
+                        },
                   ),
                   child: const Text('Iniciar sesión'),
                 ),
@@ -48,7 +58,10 @@ void main() {
       expect(find.text('Hora de inicio'), findsOneWidget);
       expect(find.byType(BottomSheet), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField), 'Turno noche');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Descripción de la jornada (opcional)'),
+        'Turno noche',
+      );
       await tester.tap(
         find.descendant(
           of: find.byType(BottomSheet),
@@ -58,9 +71,143 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(submittedDescription, 'Turno noche');
+      expect(submittedOperatorId, 7);
       expect(submittedOpenedAt, isNotNull);
     },
   );
+
+  testWidgets(
+    'sin personal habilitado guía hacia Personal y bloquea iniciar sesión',
+    (tester) async {
+      var wentToPeople = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Center(
+                child: FilledButton(
+                  onPressed: () => showOpenWorkSessionModal(
+                    context: context,
+                    servicePointName: 'Sucursal Centro',
+                    people: const [],
+                    onGoToPeople: () => wentToPeople = true,
+                    onSubmit: ({
+                      description,
+                      operatorPersonId,
+                      required openedAt,
+                    }) async => null,
+                  ),
+                  child: const Text('Iniciar sesión'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Iniciar sesión'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Aún no hay personal habilitado para atender turnos.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Ir a Personal'));
+      await tester.pumpAndSettle();
+      expect(wentToPeople, isTrue);
+    },
+  );
+
+  test('formatActiveSessionHeaderText reemplaza turno y responsable al cambiar de turno', () {
+    final session = WorkSession(
+      id: 1,
+      servicePointId: 1,
+      description: 'Turno mañana',
+      openedAt: DateTime.utc(2026, 12, 30, 14),
+    );
+    final morningShift = WorkShift(
+      id: 1,
+      sessionId: 1,
+      personId: 1,
+      label: 'Turno mañana',
+      openedAt: DateTime.utc(2026, 12, 30, 14),
+    );
+    final afternoonShift = WorkShift(
+      id: 2,
+      sessionId: 1,
+      personId: 2,
+      label: 'Turno tarde',
+      openedAt: DateTime.utc(2026, 12, 30, 20),
+    );
+
+    final morningHeader = formatActiveSessionHeaderText(
+      session,
+      activeShift: morningShift,
+      activeOperatorName: 'Manolo',
+      isFirstShift: true,
+      timezoneId: 'America/Merida',
+    );
+    expect(morningHeader, contains('Turno mañana'));
+    expect(morningHeader, contains('Manolo'));
+
+    final afternoonHeader = formatActiveSessionHeaderText(
+      session,
+      activeShift: afternoonShift,
+      activeOperatorName: 'Melchor',
+      isFirstShift: false,
+      timezoneId: 'America/Merida',
+    );
+    expect(afternoonHeader, contains('Turno tarde'));
+    expect(afternoonHeader, contains('Melchor'));
+    expect(afternoonHeader, isNot(contains('Turno mañana')));
+    expect(afternoonHeader, isNot(contains('Manolo')));
+  });
+
+  test('formatActiveSessionHeaderText reemplaza turno y responsable al cambiar de turno', () {
+    final session = WorkSession(
+      id: 1,
+      servicePointId: 1,
+      description: 'Turno mañana',
+      openedAt: DateTime.utc(2026, 12, 30, 14),
+    );
+    final morningShift = WorkShift(
+      id: 1,
+      sessionId: 1,
+      personId: 1,
+      label: 'Turno mañana',
+      openedAt: DateTime.utc(2026, 12, 30, 14),
+    );
+    final afternoonShift = WorkShift(
+      id: 2,
+      sessionId: 1,
+      personId: 2,
+      label: 'Turno tarde',
+      openedAt: DateTime.utc(2026, 12, 30, 20),
+    );
+
+    final morningHeader = formatActiveSessionHeaderText(
+      session,
+      activeShift: morningShift,
+      activeOperatorName: 'Manolo',
+      isFirstShift: true,
+      timezoneId: 'America/Merida',
+    );
+    expect(morningHeader, contains('Turno mañana'));
+    expect(morningHeader, contains('Manolo'));
+
+    final afternoonHeader = formatActiveSessionHeaderText(
+      session,
+      activeShift: afternoonShift,
+      activeOperatorName: 'Melchor',
+      isFirstShift: false,
+      timezoneId: 'America/Merida',
+    );
+    expect(afternoonHeader, contains('Turno tarde'));
+    expect(afternoonHeader, contains('Melchor'));
+    expect(afternoonHeader, isNot(contains('Turno mañana')));
+    expect(afternoonHeader, isNot(contains('Manolo')));
+  });
 
   testWidgets(
     'en escritorio abre Dialog modal y agrupa acciones secundarias en tres puntitos',
@@ -102,8 +249,11 @@ void main() {
                     onPressed: () => showOpenWorkSessionModal(
                       context: context,
                       servicePointName: 'Sucursal Centro',
-                      onSubmit: ({description, required openedAt}) async =>
-                          null,
+                      onSubmit: ({
+                        description,
+                        operatorPersonId,
+                        required openedAt,
+                      }) async => null,
                     ),
                     child: const Text('Iniciar sesión'),
                   ),

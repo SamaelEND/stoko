@@ -99,6 +99,7 @@ class ReportsRepositoryImpl implements ReportsRepository {
     int? personId,
     int? sessionId,
     Set<int>? sessionIds,
+    Set<int>? shiftIds,
     bool onlyWithoutSession = false,
   }) async {
     try {
@@ -108,6 +109,7 @@ class ReportsRepositoryImpl implements ReportsRepository {
           personId: personId,
           sessionId: sessionId,
           sessionIds: sessionIds,
+          shiftIds: shiftIds,
           onlyWithoutSession: onlyWithoutSession,
         ),
         _catalogsDao.getProducts(),

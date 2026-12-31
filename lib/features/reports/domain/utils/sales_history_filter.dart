@@ -5,6 +5,7 @@ import '../../../../core/value_objects/money.dart';
 import '../../../catalogs/domain/utils/product_sku_generator.dart';
 import '../../../inventory/domain/entities/movement_type.dart';
 import '../../../service_points/domain/entities/work_session.dart';
+import '../../../service_points/domain/entities/work_shift.dart';
 import '../entities/movement_log_entry.dart';
 
 /// Criterios inmutables para filtrar el historial de ventas y devoluciones.
@@ -12,6 +13,7 @@ final class SalesHistoryFilterCriteria extends Equatable {
   const SalesHistoryFilterCriteria({
     this.dayFilter = const DayFilter.all(),
     this.selectedSessionIds = const {},
+    this.selectedShiftIds = const {},
     this.filterWithoutSession = false,
     this.selectedCategoryIds = const {},
     this.searchQuery = '',
@@ -19,29 +21,45 @@ final class SalesHistoryFilterCriteria extends Equatable {
 
   final DayFilter dayFilter;
   final Set<int> selectedSessionIds;
+  final Set<int> selectedShiftIds;
   final bool filterWithoutSession;
   final Set<int> selectedCategoryIds;
   final String searchQuery;
 
   bool get hasSessionSelection =>
-      selectedSessionIds.isNotEmpty || filterWithoutSession;
+      selectedSessionIds.isNotEmpty ||
+      selectedShiftIds.isNotEmpty ||
+      filterWithoutSession;
 
   int get activeFilterCount =>
       (dayFilter.isActive ? 1 : 0) +
       selectedSessionIds.length +
+      selectedShiftIds.length +
       (filterWithoutSession ? 1 : 0) +
       selectedCategoryIds.length;
 
-  bool matchesSession(int? sessionId) {
+  bool matchesSession(
+    int? sessionId, {
+    int? shiftId,
+    Map<int, int> shiftSessionById = const {},
+  }) {
     if (!hasSessionSelection) return true;
     if (sessionId == null) return filterWithoutSession;
-    return selectedSessionIds.contains(sessionId);
+    final hasShiftForSession = selectedShiftIds.any(
+      (id) => shiftSessionById[id] == sessionId,
+    );
+    if (!selectedSessionIds.contains(sessionId) && !hasShiftForSession) {
+      return false;
+    }
+    if (!hasShiftForSession) return true;
+    return shiftId != null && selectedShiftIds.contains(shiftId);
   }
 
   @override
   List<Object?> get props => [
     dayFilter,
     selectedSessionIds,
+    selectedShiftIds,
     filterWithoutSession,
     selectedCategoryIds,
     searchQuery,
@@ -55,6 +73,7 @@ final class SalesHistoryResult {
     required this.filteredEntries,
     required this.visibleSessions,
     required this.countBySessionId,
+    this.countByShiftId = const {},
     required this.withoutSessionCount,
     required this.countByCategory,
     required this.activeSalesCount,
@@ -67,6 +86,7 @@ final class SalesHistoryResult {
   final List<MovementLogEntry> filteredEntries;
   final List<WorkSession> visibleSessions;
   final Map<int, int> countBySessionId;
+  final Map<int, int> countByShiftId;
   final int withoutSessionCount;
   final Map<int, int> countByCategory;
   final int activeSalesCount;
@@ -83,6 +103,7 @@ abstract final class SalesHistoryFilter {
   static SalesHistoryResult evaluate({
     required List<MovementLogEntry> allEntries,
     required List<WorkSession> workSessions,
+    List<WorkShift> workShifts = const [],
     required SalesHistoryFilterCriteria criteria,
     String? timezoneId,
     DateTime? now,
@@ -93,6 +114,9 @@ abstract final class SalesHistoryFilter {
 
     final sessionsById = <int, WorkSession>{
       for (final s in workSessions) s.id: s,
+    };
+    final shiftSessionById = <int, int>{
+      for (final sh in workShifts) sh.id: sh.sessionId,
     };
 
     // Fecha operativa: si el movimiento pertenece a una sesión, usa `openedAt`
@@ -118,6 +142,7 @@ abstract final class SalesHistoryFilter {
         .toList(growable: false);
 
     final countBySessionId = <int, int>{};
+    final countByShiftId = <int, int>{};
     var withoutSessionCount = 0;
     for (final entry in dayEntries) {
       final sid = entry.movement.sessionId;
@@ -125,6 +150,10 @@ abstract final class SalesHistoryFilter {
         withoutSessionCount++;
       } else {
         countBySessionId[sid] = (countBySessionId[sid] ?? 0) + 1;
+      }
+      final shid = entry.movement.shiftId;
+      if (shid != null) {
+        countByShiftId[shid] = (countByShiftId[shid] ?? 0) + 1;
       }
     }
 
@@ -146,7 +175,13 @@ abstract final class SalesHistoryFilter {
 
     final countByCategory = <int, int>{};
     for (final entry in dayEntries) {
-      if (!criteria.matchesSession(entry.movement.sessionId)) continue;
+      if (!criteria.matchesSession(
+        entry.movement.sessionId,
+        shiftId: entry.movement.shiftId,
+        shiftSessionById: shiftSessionById,
+      )) {
+        continue;
+      }
       countByCategory[entry.product.categoryId] =
           (countByCategory[entry.product.categoryId] ?? 0) + 1;
     }
@@ -154,7 +189,11 @@ abstract final class SalesHistoryFilter {
     final query = criteria.searchQuery.trim().toLowerCase();
     final filtered = dayEntries
         .where((entry) {
-          if (!criteria.matchesSession(entry.movement.sessionId)) {
+          if (!criteria.matchesSession(
+            entry.movement.sessionId,
+            shiftId: entry.movement.shiftId,
+            shiftSessionById: shiftSessionById,
+          )) {
             return false;
           }
           if (criteria.selectedCategoryIds.isNotEmpty &&
@@ -202,6 +241,7 @@ abstract final class SalesHistoryFilter {
       filteredEntries: filtered,
       visibleSessions: visibleSessions,
       countBySessionId: countBySessionId,
+      countByShiftId: countByShiftId,
       withoutSessionCount: withoutSessionCount,
       countByCategory: countByCategory,
       activeSalesCount: activeSalesCount,

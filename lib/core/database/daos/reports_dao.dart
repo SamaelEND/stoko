@@ -206,6 +206,7 @@ class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
     int? personId,
     int? sessionId,
     Set<int>? sessionIds,
+    Set<int>? shiftIds,
     bool onlyWithoutSession = false,
   }) async {
     final whereClauses = <String>[
@@ -223,28 +224,33 @@ class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
       variables.add(Variable.withInt(personId));
     }
     final effectiveSessionIds = <int>{...?sessionIds, ?sessionId};
-    if (onlyWithoutSession && effectiveSessionIds.isNotEmpty) {
+    final effectiveShiftIds = <int>{...?shiftIds};
+    final scopeClauses = <String>[];
+    if (onlyWithoutSession) {
+      scopeClauses.add('m.session_id IS NULL');
+    }
+    if (effectiveSessionIds.isNotEmpty) {
       final placeholders = List.filled(
         effectiveSessionIds.length,
         '?',
       ).join(', ');
-      whereClauses.add(
-        '(m.session_id IS NULL OR m.session_id IN ($placeholders))',
-      );
+      scopeClauses.add('m.session_id IN ($placeholders)');
       for (final id in effectiveSessionIds) {
         variables.add(Variable.withInt(id));
       }
-    } else if (onlyWithoutSession) {
-      whereClauses.add('m.session_id IS NULL');
-    } else if (effectiveSessionIds.isNotEmpty) {
+    }
+    if (effectiveShiftIds.isNotEmpty) {
       final placeholders = List.filled(
-        effectiveSessionIds.length,
+        effectiveShiftIds.length,
         '?',
       ).join(', ');
-      whereClauses.add('m.session_id IN ($placeholders)');
-      for (final id in effectiveSessionIds) {
+      scopeClauses.add('m.shift_id IN ($placeholders)');
+      for (final id in effectiveShiftIds) {
         variables.add(Variable.withInt(id));
       }
+    }
+    if (scopeClauses.isNotEmpty) {
+      whereClauses.add('(${scopeClauses.join(' OR ')})');
     }
 
     final sql =

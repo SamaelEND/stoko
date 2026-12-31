@@ -8,6 +8,7 @@ import '../../../../core/presentation/widgets/app_list_toolbar.dart';
 import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/presentation/widgets/smart_search_bar.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/extensions/notification_utils.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../catalogs/domain/entities/category.dart';
@@ -76,7 +77,6 @@ class _CutHubTabState extends State<CutHubTab> {
   }
 
   Future<void> _openProductCut(ReconciliationRow row) async {
-    final messenger = ScaffoldMessenger.of(context);
     final saved = await showProductCutModal(
       context: context,
       servicePointId: widget.report.servicePointId,
@@ -84,9 +84,7 @@ class _CutHubTabState extends State<CutHubTab> {
       onSave: widget.onSaveSnapshot,
     );
     if (saved == true && mounted) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Corte por producto guardado.')),
-      );
+      context.showNotificationSuccess(message: 'Corte por producto guardado.');
     }
   }
 
@@ -94,7 +92,6 @@ class _CutHubTabState extends State<CutHubTab> {
     Category category,
     List<ReconciliationRow> rows,
   ) async {
-    final messenger = ScaffoldMessenger.of(context);
     final saved = await showCategoryCutModal(
       context: context,
       servicePointId: widget.report.servicePointId,
@@ -103,9 +100,7 @@ class _CutHubTabState extends State<CutHubTab> {
       onSave: widget.onSaveSnapshot,
     );
     if (saved == true && mounted) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Corte por categoría guardado.')),
-      );
+      context.showNotificationSuccess(message: 'Corte por categoría guardado.');
     }
   }
 

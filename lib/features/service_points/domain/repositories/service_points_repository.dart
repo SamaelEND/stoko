@@ -5,6 +5,7 @@ import '../entities/carry_over_mode.dart';
 import '../entities/service_point.dart';
 import '../entities/service_point_status.dart';
 import '../entities/work_session.dart';
+import '../entities/work_shift.dart';
 
 final class CreateServicePointParams extends Equatable {
   const CreateServicePointParams({
@@ -58,15 +59,42 @@ final class OpenWorkSessionParams extends Equatable {
   const OpenWorkSessionParams({
     required this.servicePointId,
     this.description,
+    this.operatorPersonId,
+    this.shiftLabel,
     required this.openedAt,
   });
 
   final int servicePointId;
   final String? description;
+  final int? operatorPersonId;
+  final String? shiftLabel;
   final DateTime openedAt;
 
   @override
-  List<Object?> get props => [servicePointId, description, openedAt];
+  List<Object?> get props => [
+    servicePointId,
+    description,
+    operatorPersonId,
+    shiftLabel,
+    openedAt,
+  ];
+}
+
+final class SwitchWorkShiftParams extends Equatable {
+  const SwitchWorkShiftParams({
+    required this.sessionId,
+    this.personId,
+    this.label,
+    required this.switchedAt,
+  });
+
+  final int sessionId;
+  final int? personId;
+  final String? label;
+  final DateTime switchedAt;
+
+  @override
+  List<Object?> get props => [sessionId, personId, label, switchedAt];
 }
 
 final class CloseWorkSessionParams extends Equatable {
@@ -110,7 +138,11 @@ abstract interface class ServicePointsRepository {
 
   Future<Result<List<WorkSession>>> getWorkSessions(int servicePointId);
 
+  Future<Result<List<WorkShift>>> getWorkShifts(int servicePointId);
+
   Future<Result<WorkSession>> openWorkSession(OpenWorkSessionParams params);
+
+  Future<Result<WorkShift>> switchWorkShift(SwitchWorkShiftParams params);
 
   Future<Result<WorkSession>> closeWorkSession(CloseWorkSessionParams params);
 }

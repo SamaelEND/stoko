@@ -9,7 +9,12 @@ import '../../domain/entities/person.dart';
 Future<bool?> showPersonFormDialog({
   required BuildContext context,
   Person? initialPerson,
-  required Future<String?> Function(String name, String? alias, bool isActive)
+  required Future<String?> Function(
+    String name,
+    String? alias,
+    bool canAttend,
+    bool isActive,
+  )
   onSave,
 }) {
   return showAppBottomSheet<bool>(
@@ -23,7 +28,12 @@ class _PersonFormDialog extends StatefulWidget {
   const _PersonFormDialog({this.initialPerson, required this.onSave});
 
   final Person? initialPerson;
-  final Future<String?> Function(String name, String? alias, bool isActive)
+  final Future<String?> Function(
+    String name,
+    String? alias,
+    bool canAttend,
+    bool isActive,
+  )
   onSave;
 
   @override
@@ -34,6 +44,7 @@ class _PersonFormDialogState extends State<_PersonFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _aliasController;
+  late bool _canAttend;
   late bool _isActive;
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -49,6 +60,7 @@ class _PersonFormDialogState extends State<_PersonFormDialog> {
     _aliasController = TextEditingController(
       text: widget.initialPerson?.alias ?? '',
     );
+    _canAttend = widget.initialPerson?.canAttend ?? true;
     _isActive = widget.initialPerson?.isActive ?? true;
   }
 
@@ -68,6 +80,7 @@ class _PersonFormDialogState extends State<_PersonFormDialog> {
     final error = await widget.onSave(
       _nameController.text,
       _aliasController.text,
+      _canAttend,
       _isActive,
     );
     if (!mounted) return;
@@ -122,6 +135,18 @@ class _PersonFormDialogState extends State<_PersonFormDialog> {
                 helperText:
                     'Opcional para identificar rápido en ventas o consumos.',
               ),
+            ),
+            const SizedBox(height: AppInsets.md),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Atiende turnos'),
+              subtitle: const Text(
+                'Disponible para iniciar y relevar turnos (no afecta a quién se le vende; por defecto es Cliente general).',
+              ),
+              value: _canAttend,
+              onChanged: _isSubmitting
+                  ? null
+                  : (value) => setState(() => _canAttend = value),
             ),
             if (_isEditing) ...[
               const SizedBox(height: AppInsets.lg),

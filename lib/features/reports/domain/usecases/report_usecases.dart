@@ -33,6 +33,7 @@ class GetConsumptionByPersonUseCase {
     int? personId,
     int? sessionId,
     Set<int>? sessionIds,
+    Set<int>? shiftIds,
     bool onlyWithoutSession = false,
   }) {
     if (servicePointId <= 0) {
@@ -47,6 +48,7 @@ class GetConsumptionByPersonUseCase {
       personId: personId,
       sessionId: sessionId,
       sessionIds: sessionIds,
+      shiftIds: shiftIds,
       onlyWithoutSession: onlyWithoutSession,
     );
   }

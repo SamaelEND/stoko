@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../service_points/domain/entities/work_session.dart';
+import '../../../service_points/domain/entities/work_shift.dart';
 import '../../domain/entities/movement_log_entry.dart';
 import '../../domain/entities/person_consumption_summary.dart';
 import '../../domain/entities/reconciliation_row.dart';
@@ -17,6 +18,7 @@ final class ReportsState extends Equatable {
     this.personConsumption = const [],
     this.snapshots = const [],
     this.workSessions = const [],
+    this.workShifts = const [],
     this.errorMessage,
   });
 
@@ -27,6 +29,7 @@ final class ReportsState extends Equatable {
   final List<PersonConsumptionSummary> personConsumption;
   final List<ReconciliationSnapshot> snapshots;
   final List<WorkSession> workSessions;
+  final List<WorkShift> workShifts;
   final String? errorMessage;
 
   WorkSession? get openWorkSession {
@@ -34,6 +37,21 @@ final class ReportsState extends Equatable {
       if (session.isOpen) return session;
     }
     return null;
+  }
+
+  WorkShift? get openWorkShift {
+    final openSession = openWorkSession;
+    if (openSession == null) return null;
+    for (final shift in workShifts) {
+      if (shift.sessionId == openSession.id && shift.isOpen) return shift;
+    }
+    return null;
+  }
+
+  bool get isFirstShiftInOpenSession {
+    final openSession = openWorkSession;
+    if (openSession == null) return true;
+    return workShifts.where((s) => s.sessionId == openSession.id).length <= 1;
   }
 
   ReportsState copyWith({
@@ -45,6 +63,7 @@ final class ReportsState extends Equatable {
     List<PersonConsumptionSummary>? personConsumption,
     List<ReconciliationSnapshot>? snapshots,
     List<WorkSession>? workSessions,
+    List<WorkShift>? workShifts,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -58,6 +77,7 @@ final class ReportsState extends Equatable {
       personConsumption: personConsumption ?? this.personConsumption,
       snapshots: snapshots ?? this.snapshots,
       workSessions: workSessions ?? this.workSessions,
+      workShifts: workShifts ?? this.workShifts,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -71,6 +91,7 @@ final class ReportsState extends Equatable {
     personConsumption,
     snapshots,
     workSessions,
+    workShifts,
     errorMessage,
   ];
 }

@@ -3,37 +3,67 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/presentation/dialogs/app_confirm_dialog.dart';
 import '../../../../core/presentation/dialogs/app_dialog.dart';
 import '../../../../core/presentation/sheets/app_bottom_sheet.dart';
+import '../../../../core/presentation/widgets/smart_dropdown_field.dart';
 import '../../../../core/theme/app_custom_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/extensions/notification_utils.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../catalogs/domain/entities/person.dart';
 import '../../../service_points/domain/entities/work_session.dart';
+import '../../../service_points/domain/entities/work_shift.dart';
 
-/// Formatea un texto compacto para indicar la sesión activa en el encabezado.
+/// Formatea un texto compacto para indicar la sesión y el turno/responsable
+/// activos en el encabezado (móvil y escritorio).
 String formatActiveSessionHeaderText(
   WorkSession session, {
+  WorkShift? activeShift,
+  String? activeOperatorName,
+  bool isFirstShift = true,
   String? timezoneId,
 }) {
+  final effectiveTime = activeShift?.openedAt ?? session.openedAt;
   final startText = Formatters.formatDateTime(
-    session.openedAt,
+    effectiveTime,
     timezoneId: timezoneId,
   );
-  final desc = session.description?.trim();
-  if (desc != null && desc.isNotEmpty) {
-    return '$desc · $startText';
-  }
-  return 'Sesión activa · $startText';
+  final shiftLabel = activeShift?.label?.trim();
+  final sessionDesc = session.description?.trim();
+  final operatorName = activeOperatorName?.trim();
+
+  // Si el turno activo tiene etiqueta propia, reemplaza la descripción inicial.
+  // Si es un relevo sin etiqueta, evita arrastrar la descripción del turno previo.
+  final title = (shiftLabel != null && shiftLabel.isNotEmpty)
+      ? shiftLabel
+      : (isFirstShift && sessionDesc != null && sessionDesc.isNotEmpty)
+      ? sessionDesc
+      : null;
+
+  final parts = <String>[
+    ?title,
+    if (operatorName != null && operatorName.isNotEmpty) operatorName,
+    if (title == null && (operatorName == null || operatorName.isEmpty))
+      'Sesión activa',
+    startText,
+  ];
+  return parts.join(' · ');
 }
 
 /// Chip compacto de solo lectura que muestra en el `AppPageHeader` que hay una
-/// sesión de trabajo activa junto con su fecha y hora de inicio.
+/// sesión de trabajo activa junto con su turno y responsable actuales.
 class WorkSessionStatusChip extends StatelessWidget {
   const WorkSessionStatusChip({
     super.key,
     required this.session,
+    this.activeShift,
+    this.activeOperatorName,
+    this.isFirstShift = true,
     this.timezoneId,
   });
 
   final WorkSession session;
+  final WorkShift? activeShift;
+  final String? activeOperatorName;
+  final bool isFirstShift;
   final String? timezoneId;
 
   @override
@@ -42,6 +72,9 @@ class WorkSessionStatusChip extends StatelessWidget {
     final accent = context.customColors.feedbackSuccess;
     final label = formatActiveSessionHeaderText(
       session,
+      activeShift: activeShift,
+      activeOperatorName: activeOperatorName,
+      isFirstShift: isFirstShift,
       timezoneId: timezoneId,
     );
 
@@ -53,7 +86,7 @@ class WorkSessionStatusChip extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 280),
+        constraints: const BoxConstraints(maxWidth: 340),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppInsets.sm + 2,
@@ -88,9 +121,12 @@ class WorkSessionStatusChip extends StatelessWidget {
 Future<bool?> showOpenWorkSessionModal({
   required BuildContext context,
   required String servicePointName,
+  List<Person> people = const [],
+  VoidCallback? onGoToPeople,
   String? timezoneId,
   required Future<String?> Function({
     String? description,
+    int? operatorPersonId,
     required DateTime openedAt,
   })
   onSubmit,
@@ -100,6 +136,8 @@ Future<bool?> showOpenWorkSessionModal({
     context: context,
     builder: (modalContext) => _OpenWorkSessionModal(
       servicePointName: servicePointName,
+      people: people,
+      onGoToPeople: onGoToPeople,
       timezoneId: timezoneId,
       openedAt: openedAt,
       onSubmit: onSubmit,
@@ -135,35 +173,36 @@ Future<bool> showCloseWorkSessionConfirmDialog({
 Future<void> runOpenWorkSessionFlow({
   required BuildContext context,
   required String servicePointName,
+  List<Person> people = const [],
+  VoidCallback? onGoToPeople,
   String? timezoneId,
   required Future<String?> Function({
     String? description,
+    int? operatorPersonId,
     required DateTime openedAt,
   })
   onSubmit,
 }) async {
-  final messenger = ScaffoldMessenger.of(context);
   final opened = await showOpenWorkSessionModal(
     context: context,
     servicePointName: servicePointName,
+    people: people,
+    onGoToPeople: onGoToPeople,
     timezoneId: timezoneId,
     onSubmit: onSubmit,
   );
   if (opened == true && context.mounted) {
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Sesión de trabajo iniciada.')),
-    );
+    context.showNotificationSuccess(message: 'Sesión de trabajo iniciada.');
   }
 }
 
-/// Ejecuta el flujo completo de cierre de sesión (confirmación + feedback en SnackBar).
+/// Ejecuta el flujo completo de cierre de sesión (confirmación + feedback).
 Future<void> runCloseWorkSessionFlow({
   required BuildContext context,
   required WorkSession session,
   String? timezoneId,
   required Future<String?> Function() onConfirmClose,
 }) async {
-  final messenger = ScaffoldMessenger.of(context);
   final confirmed = await showCloseWorkSessionConfirmDialog(
     context: context,
     session: session,
@@ -171,26 +210,32 @@ Future<void> runCloseWorkSessionFlow({
   );
   if (!confirmed || !context.mounted) return;
   final error = await onConfirmClose();
-  if (context.mounted) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(error ?? 'Sesión de trabajo cerrada.')),
-    );
+  if (!context.mounted) return;
+  if (error != null) {
+    context.showNotificationError(message: error);
+  } else {
+    context.showNotificationSuccess(message: 'Sesión de trabajo cerrada.');
   }
 }
 
 class _OpenWorkSessionModal extends StatefulWidget {
   const _OpenWorkSessionModal({
     required this.servicePointName,
+    required this.people,
+    this.onGoToPeople,
     this.timezoneId,
     required this.openedAt,
     required this.onSubmit,
   });
 
   final String servicePointName;
+  final List<Person> people;
+  final VoidCallback? onGoToPeople;
   final String? timezoneId;
   final DateTime openedAt;
   final Future<String?> Function({
     String? description,
+    int? operatorPersonId,
     required DateTime openedAt,
   })
   onSubmit;
@@ -201,6 +246,9 @@ class _OpenWorkSessionModal extends StatefulWidget {
 
 class _OpenWorkSessionModalState extends State<_OpenWorkSessionModal> {
   final _descriptionController = TextEditingController();
+  late int? _operatorPersonId = widget.people.length == 1
+      ? widget.people.first.id
+      : null;
   bool _isSubmitting = false;
   String? _errorMessage;
 
@@ -212,12 +260,26 @@ class _OpenWorkSessionModalState extends State<_OpenWorkSessionModal> {
 
   Future<void> _submit() async {
     if (_isSubmitting) return;
+    if (widget.people.isEmpty) {
+      setState(
+        () => _errorMessage =
+            'Registra al menos una persona habilitada para atender turnos.',
+      );
+      return;
+    }
+    if (_operatorPersonId == null) {
+      setState(
+        () => _errorMessage = 'Selecciona quién atiende el primer turno.',
+      );
+      return;
+    }
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
     });
     final error = await widget.onSubmit(
       description: _descriptionController.text.trim(),
+      operatorPersonId: _operatorPersonId,
       openedAt: widget.openedAt,
     );
     if (!mounted) return;
@@ -250,7 +312,7 @@ class _OpenWorkSessionModalState extends State<_OpenWorkSessionModal> {
       confirmText: 'Iniciar sesión',
       confirmIcon: Icons.play_arrow_rounded,
       isSubmitting: _isSubmitting,
-      onConfirm: _submit,
+      onConfirm: widget.people.isEmpty ? null : _submit,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -280,17 +342,73 @@ class _OpenWorkSessionModalState extends State<_OpenWorkSessionModal> {
             ),
           ),
           const SizedBox(height: AppInsets.lg),
-          TextField(
-            controller: _descriptionController,
-            textCapitalization: TextCapitalization.sentences,
-            textInputAction: TextInputAction.done,
-            maxLength: 80,
-            onSubmitted: (_) => _submit(),
-            decoration: const InputDecoration(
-              labelText: 'Descripción (opcional)',
-              hintText: 'Ej. Turno tarde, Turno noche...',
+          if (widget.people.isEmpty) ...[
+            Container(
+              padding: const EdgeInsets.all(AppInsets.md),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(AppRadii.field),
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Aún no hay personal habilitado para atender turnos.',
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: AppInsets.xs),
+                  Text(
+                    'Crea al menos una persona con «Atiende turnos» activo antes de iniciar sesión.',
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                  if (widget.onGoToPeople != null) ...[
+                    const SizedBox(height: AppInsets.md),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).pop(false);
+                        widget.onGoToPeople!();
+                      },
+                      icon: const Icon(Icons.person_add_alt_1_outlined),
+                      label: const Text('Ir a Personal'),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
+          ] else ...[
+            SmartDropdownField<int?>(
+              label: '¿Quién atiende este turno?',
+              hintText: 'Selecciona una persona',
+              initialValue: _operatorPersonId,
+              enabled: !_isSubmitting,
+              entries: [
+                for (final person in widget.people)
+                  DropdownMenuEntry<int?>(
+                    value: person.id,
+                    label: person.displayName,
+                  ),
+              ],
+              onSelected: (value) => setState(() {
+                _operatorPersonId = value;
+                _errorMessage = null;
+              }),
+            ),
+            const SizedBox(height: AppInsets.md),
+            TextField(
+              controller: _descriptionController,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
+              maxLength: 80,
+              onSubmitted: (_) => _submit(),
+              decoration: const InputDecoration(
+                labelText: 'Descripción de la jornada (opcional)',
+                hintText: 'Ej. Jornada sábado, Evento centro...',
+              ),
+            ),
+          ],
         ],
       ),
     );

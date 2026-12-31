@@ -172,6 +172,7 @@ abstract final class CatalogMappers {
       id: data.id,
       name: data.name,
       alias: data.alias,
+      canAttend: data.canAttend,
       isActive: data.isActive,
     );
   }
@@ -182,6 +183,7 @@ abstract final class CatalogMappers {
     return CreatePersonDaoParams(
       name: params.name,
       alias: params.alias,
+      canAttend: params.canAttend,
       isActive: params.isActive,
     );
   }
@@ -193,6 +195,7 @@ abstract final class CatalogMappers {
       id: params.id,
       name: params.name,
       alias: params.alias,
+      canAttend: params.canAttend,
       isActive: params.isActive,
     );
   }

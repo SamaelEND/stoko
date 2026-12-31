@@ -11,6 +11,7 @@ import '../../domain/entities/carry_over_mode.dart';
 import '../../domain/entities/service_point.dart';
 import '../../domain/entities/service_point_status.dart';
 import '../../domain/entities/work_session.dart';
+import '../../domain/entities/work_shift.dart';
 import '../../domain/repositories/service_points_repository.dart';
 import '../models/service_point_mappers.dart';
 
@@ -225,6 +226,20 @@ class ServicePointsRepositoryImpl implements ServicePointsRepository {
   }
 
   @override
+  Future<Result<List<WorkShift>>> getWorkShifts(int servicePointId) async {
+    final dao = _workSessionsDao;
+    if (dao == null) return const Success(<WorkShift>[]);
+    try {
+      final rows = await dao.getWorkShiftsByServicePoint(servicePointId);
+      return Success(
+        rows.map(ServicePointMappers.workShiftFromData).toList(growable: false),
+      );
+    } catch (error) {
+      return FailureResult(_mapError(error));
+    }
+  }
+
+  @override
   Future<Result<WorkSession>> openWorkSession(
     OpenWorkSessionParams params,
   ) async {
@@ -239,10 +254,37 @@ class ServicePointsRepositoryImpl implements ServicePointsRepository {
         OpenWorkSessionDaoParams(
           servicePointId: params.servicePointId,
           description: params.description,
+          operatorPersonId: params.operatorPersonId,
+          shiftLabel: params.shiftLabel,
           openedAt: params.openedAt,
         ),
       );
       return Success(ServicePointMappers.workSessionFromData(created));
+    } catch (error) {
+      return FailureResult(_mapError(error));
+    }
+  }
+
+  @override
+  Future<Result<WorkShift>> switchWorkShift(
+    SwitchWorkShiftParams params,
+  ) async {
+    final dao = _workSessionsDao;
+    if (dao == null) {
+      return const FailureResult(
+        UnexpectedFailure('El módulo de turnos no está configurado.'),
+      );
+    }
+    try {
+      final created = await dao.switchWorkShift(
+        SwitchWorkShiftDaoParams(
+          sessionId: params.sessionId,
+          personId: params.personId,
+          label: params.label,
+          switchedAt: params.switchedAt,
+        ),
+      );
+      return Success(ServicePointMappers.workShiftFromData(created));
     } catch (error) {
       return FailureResult(_mapError(error));
     }

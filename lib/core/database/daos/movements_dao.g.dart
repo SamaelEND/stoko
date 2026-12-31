@@ -9,6 +9,7 @@ mixin _$MovementsDaoMixin on DatabaseAccessor<AppDatabase> {
   $ProductsTable get products => attachedDatabase.products;
   $PeopleTable get people => attachedDatabase.people;
   $WorkSessionsTable get workSessions => attachedDatabase.workSessions;
+  $WorkShiftsTable get workShifts => attachedDatabase.workShifts;
   $MovementsTable get movements => attachedDatabase.movements;
   $PointStocksTable get pointStocks => attachedDatabase.pointStocks;
   MovementsDaoManager get managers => MovementsDaoManager(this);
@@ -27,6 +28,8 @@ class MovementsDaoManager {
       $$PeopleTableTableManager(_db.attachedDatabase, _db.people);
   $$WorkSessionsTableTableManager get workSessions =>
       $$WorkSessionsTableTableManager(_db.attachedDatabase, _db.workSessions);
+  $$WorkShiftsTableTableManager get workShifts =>
+      $$WorkShiftsTableTableManager(_db.attachedDatabase, _db.workShifts);
   $$MovementsTableTableManager get movements =>
       $$MovementsTableTableManager(_db.attachedDatabase, _db.movements);
   $$PointStocksTableTableManager get pointStocks =>

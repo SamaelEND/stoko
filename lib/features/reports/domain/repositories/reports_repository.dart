@@ -55,6 +55,7 @@ abstract interface class ReportsRepository {
     int? personId,
     int? sessionId,
     Set<int>? sessionIds,
+    Set<int>? shiftIds,
     bool onlyWithoutSession = false,
   });
 

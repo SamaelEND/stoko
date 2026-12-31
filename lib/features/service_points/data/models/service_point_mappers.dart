@@ -6,6 +6,7 @@ import '../../domain/entities/carry_over_mode.dart';
 import '../../domain/entities/service_point.dart';
 import '../../domain/entities/service_point_status.dart';
 import '../../domain/entities/work_session.dart';
+import '../../domain/entities/work_shift.dart';
 
 /// Mappers puros y cálculo exacto en milésimas de las 3 modalidades de continuidad.
 abstract final class ServicePointMappers {
@@ -26,6 +27,17 @@ abstract final class ServicePointMappers {
       id: data.id,
       servicePointId: data.servicePointId,
       description: data.description,
+      openedAt: data.openedAt,
+      closedAt: data.closedAt,
+    );
+  }
+
+  static WorkShift workShiftFromData(WorkShiftData data) {
+    return WorkShift(
+      id: data.id,
+      sessionId: data.sessionId,
+      personId: data.personId,
+      label: data.label,
       openedAt: data.openedAt,
       closedAt: data.closedAt,
     );

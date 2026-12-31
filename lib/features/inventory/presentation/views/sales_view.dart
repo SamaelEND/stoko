@@ -7,6 +7,7 @@ import '../../../../core/presentation/widgets/app_speed_dial_fab.dart';
 import '../../../../core/presentation/widgets/content_bounds.dart';
 import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/presentation/widgets/smart_search_bar.dart';
+import '../../../../core/utils/extensions/notification_utils.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/value_objects/money.dart';
@@ -27,6 +28,7 @@ import '../widgets/quick_sale_sheet.dart';
 import '../widgets/sale_row_card.dart';
 import '../widgets/sales_list_section.dart';
 import '../widgets/work_session_controls.dart';
+import '../widgets/work_shift_modal.dart';
 
 /// Sección dedicada de Ventas para el turno actual: registra ventas,
 /// devoluciones de cliente y uso interno, y permite anular ventas de la sesión activa.
@@ -98,7 +100,6 @@ class _SalesViewState extends State<SalesView> {
     required MovementType type,
   }) async {
     final invCubit = context.read<InventoryCubit>();
-    final messenger = ScaffoldMessenger.of(context);
 
     final saved = await showQuickSaleSheet(
       context: context,
@@ -110,13 +111,13 @@ class _SalesViewState extends State<SalesView> {
       onGoToPeople: widget.onGoToPeople,
     );
     // El BlocListener<InventoryCubit> ya recarga ReportsCubit al actualizarse el inventario.
-    if (saved == true && mounted) {
+    if (saved == true && context.mounted) {
       final message = switch (type) {
         MovementType.sale => 'Venta registrada correctamente.',
         MovementType.customerReturn => 'Devolución de cliente registrada.',
         _ => 'Uso interno registrado.',
       };
-      messenger.showSnackBar(SnackBar(content: Text(message)));
+      context.showNotificationSuccess(message: message);
     }
   }
 
@@ -143,6 +144,9 @@ class _SalesViewState extends State<SalesView> {
     final activePeople = catalogsState.people
         .where((p) => p.isActive)
         .toList(growable: false);
+    final attendingPeople = activePeople
+        .where((p) => p.canAttend)
+        .toList(growable: false);
     final activeCategories = catalogsState.activeCategories;
     final canSell =
         activePoint.isActive &&
@@ -154,20 +158,24 @@ class _SalesViewState extends State<SalesView> {
     final reportsState = context.watch<ReportsCubit>().state;
     final hasSyncedReports = reportsState.servicePointId == activePoint.id;
     final openSession = hasSyncedReports ? reportsState.openWorkSession : null;
-    final mobileSalesCount = hasSyncedReports
-        ? reportsState.movementLog.where((e) {
-            if (e.movement.type != MovementType.sale) return false;
-            return openSession != null &&
-                e.movement.sessionId == openSession.id;
-          }).length
-        : 0;
-    final mobileCountLabel = mobileSalesCount == 1 ? 'venta' : 'ventas';
+    final openShift = hasSyncedReports ? reportsState.openWorkShift : null;
+    final isFirstShift =
+        !hasSyncedReports || reportsState.isFirstShiftInOpenSession;
+    final activeOperatorName = openShift?.personId == null
+        ? null
+        : catalogsState.people
+              .where((p) => p.id == openShift!.personId)
+              .firstOrNull
+              ?.displayName;
     final mobileSubtitle = openSession != null
         ? formatActiveSessionHeaderText(
             openSession,
+            activeShift: openShift,
+            activeOperatorName: activeOperatorName,
+            isFirstShift: isFirstShift,
             timezoneId: activePoint.timezone,
           )
-        : '$mobileSalesCount $mobileCountLabel';
+        : '0 ventas';
 
     final onNewSale = canSell
         ? () => _openQuickOperation(
@@ -209,12 +217,36 @@ class _SalesViewState extends State<SalesView> {
         ? () => runOpenWorkSessionFlow(
             context: context,
             servicePointName: activePoint.name,
+            people: attendingPeople,
+            onGoToPeople: widget.onGoToPeople,
             timezoneId: activePoint.timezone,
-            onSubmit: ({description, required openedAt}) =>
+            onSubmit: ({description, operatorPersonId, required openedAt}) =>
                 context.read<ReportsCubit>().openWorkSession(
                   servicePointId: activePoint.id,
                   description: description,
+                  operatorPersonId: operatorPersonId,
+                  shiftLabel: description,
                   openedAt: openedAt,
+                ),
+          )
+        : null;
+
+    final onSwitchShift = activePoint.isActive && openSession != null
+        ? () => runSwitchWorkShiftFlow(
+            context: context,
+            servicePointName: activePoint.name,
+            people: attendingPeople,
+            onGoToPeople: widget.onGoToPeople,
+            currentShift: openShift,
+            currentOperatorName: activeOperatorName,
+            timezoneId: activePoint.timezone,
+            onSubmit: ({personId, label, required switchedAt}) =>
+                context.read<ReportsCubit>().switchWorkShift(
+                  servicePointId: activePoint.id,
+                  sessionId: openSession.id,
+                  personId: personId,
+                  label: label,
+                  switchedAt: switchedAt,
                 ),
           )
         : null;
@@ -269,6 +301,9 @@ class _SalesViewState extends State<SalesView> {
                 if (!compact && openSession != null)
                   WorkSessionStatusChip(
                     session: openSession,
+                    activeShift: openShift,
+                    activeOperatorName: activeOperatorName,
+                    isFirstShift: isFirstShift,
                     timezoneId: activePoint.timezone,
                   ),
               ],
@@ -280,6 +315,7 @@ class _SalesViewState extends State<SalesView> {
                       onInternalUse: onInternalUse,
                       onOpenSalesHistory: widget.onOpenSalesHistory,
                       onHideSales: onHideSales,
+                      onSwitchShift: onSwitchShift,
                       onCloseSession: onCloseSession,
                     )
                   : null,
@@ -292,6 +328,7 @@ class _SalesViewState extends State<SalesView> {
                       onInternalUse: onInternalUse,
                       onOpenSalesHistory: widget.onOpenSalesHistory,
                       onHideSales: onHideSales,
+                      onSwitchShift: onSwitchShift,
                       onCloseSession: onCloseSession,
                     ),
             ),

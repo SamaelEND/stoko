@@ -12,6 +12,7 @@ import '../../../../core/presentation/widgets/content_bounds.dart';
 import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/presentation/widgets/smart_search_bar.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/extensions/notification_utils.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../domain/entities/category.dart';
 import '../../domain/entities/product.dart';
@@ -60,7 +61,6 @@ class _ProductsViewState extends State<ProductsView> {
     Product? product,
   }) async {
     final cubit = context.read<CatalogsCubit>();
-    final messenger = ScaffoldMessenger.of(context);
     final existingSkus = product == null
         ? await cubit.loadProductSkus()
         : const <String>[];
@@ -100,13 +100,9 @@ class _ProductsViewState extends State<ProductsView> {
         );
       },
     );
-    if (saved == true && mounted) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            product == null ? 'Producto creado.' : 'Producto actualizado.',
-          ),
-        ),
+    if (saved == true && context.mounted) {
+      context.showNotificationSuccess(
+        message: product == null ? 'Producto creado.' : 'Producto actualizado.',
       );
     }
   }
@@ -124,15 +120,17 @@ class _ProductsViewState extends State<ProductsView> {
     );
     if (!confirmed || !context.mounted) return;
 
-    final messenger = ScaffoldMessenger.of(context);
     final error = await context.read<CatalogsCubit>().toggleProductActive(
       product,
     );
-    if (!mounted) return;
-    final msg =
-        error ??
-        (willDeactivate ? 'Producto desactivado.' : 'Producto activo.');
-    messenger.showSnackBar(SnackBar(content: Text(msg)));
+    if (!context.mounted) return;
+    if (error != null) {
+      context.showNotificationError(message: error);
+    } else {
+      context.showNotificationSuccess(
+        message: willDeactivate ? 'Producto desactivado.' : 'Producto activo.',
+      );
+    }
   }
 
   void _openDetail(

@@ -12,6 +12,7 @@ import '../../../../core/presentation/widgets/content_bounds.dart';
 import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/presentation/widgets/smart_search_bar.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/extensions/notification_utils.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../domain/entities/service_point.dart';
 import '../cubit/service_points_cubit.dart';
@@ -50,16 +51,15 @@ class _ServicePointsViewState extends State<ServicePointsView> {
     List<ServicePoint> existingPoints,
   ) async {
     final cubit = context.read<ServicePointsCubit>();
-    final messenger = ScaffoldMessenger.of(context);
     final created = await showCreateServicePointDialog(
       context: context,
       existingPoints: existingPoints,
       onLoadCandidates: cubit.loadCarryOverCandidates,
       onSave: cubit.createServicePoint,
     );
-    if (created == true && mounted) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Punto de servicio creado y activado.')),
+    if (created == true && context.mounted) {
+      context.showNotificationSuccess(
+        message: 'Punto de servicio creado y activado.',
       );
     }
   }
@@ -69,17 +69,14 @@ class _ServicePointsViewState extends State<ServicePointsView> {
     ServicePoint point,
   ) async {
     final cubit = context.read<ServicePointsCubit>();
-    final messenger = ScaffoldMessenger.of(context);
     final saved = await showRenameServicePointDialog(
       context: context,
       servicePoint: point,
       onSave: (newName) =>
           cubit.renameServicePoint(servicePointId: point.id, name: newName),
     );
-    if (saved == true && mounted) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Nombre del punto actualizado.')),
-      );
+    if (saved == true && context.mounted) {
+      context.showNotificationSuccess(message: 'Nombre del punto actualizado.');
     }
   }
 
@@ -91,19 +88,20 @@ class _ServicePointsViewState extends State<ServicePointsView> {
       context: context,
       title: 'Cerrar punto de servicio',
       message:
-          'Al cerrar "${point.name}" ya no podrás registrar ni anular movimientos en este punto, pero podrás consultar su historial y arrastrar su sobrante.',
+          'Al cerrar "${point.name}" ya no podrás registrar movimientos en este punto, pero podrás consultar su historial y arrastrar su sobrante.',
       confirmLabel: 'Cerrar punto',
       isDestructive: true,
     );
     if (!confirmed || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
     final error = await context.read<ServicePointsCubit>().closeServicePoint(
       point.id,
     );
-    if (!mounted) return;
-    messenger.showSnackBar(
-      SnackBar(content: Text(error ?? 'Punto de servicio cerrado.')),
-    );
+    if (!context.mounted) return;
+    if (error != null) {
+      context.showNotificationError(message: error);
+    } else {
+      context.showNotificationSuccess(message: 'Punto de servicio cerrado.');
+    }
   }
 
   @override

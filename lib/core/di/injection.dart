@@ -226,9 +226,19 @@ Future<void> configureDependencies({
       () => GetWorkSessionsUseCase(getIt<ServicePointsRepository>()),
     );
   }
+  if (!getIt.isRegistered<GetWorkShiftsUseCase>()) {
+    getIt.registerLazySingleton<GetWorkShiftsUseCase>(
+      () => GetWorkShiftsUseCase(getIt<ServicePointsRepository>()),
+    );
+  }
   if (!getIt.isRegistered<OpenWorkSessionUseCase>()) {
     getIt.registerLazySingleton<OpenWorkSessionUseCase>(
       () => OpenWorkSessionUseCase(getIt<ServicePointsRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<SwitchWorkShiftUseCase>()) {
+    getIt.registerLazySingleton<SwitchWorkShiftUseCase>(
+      () => SwitchWorkShiftUseCase(getIt<ServicePointsRepository>()),
     );
   }
   if (!getIt.isRegistered<CloseWorkSessionUseCase>()) {
@@ -336,7 +346,9 @@ Future<void> configureDependencies({
         getReconciliationSnapshots: getIt<GetReconciliationSnapshotsUseCase>(),
         saveReconciliationSnapshot: getIt<SaveReconciliationSnapshotUseCase>(),
         getWorkSessions: getIt<GetWorkSessionsUseCase>(),
+        getWorkShifts: getIt<GetWorkShiftsUseCase>(),
         openWorkSession: getIt<OpenWorkSessionUseCase>(),
+        switchWorkShift: getIt<SwitchWorkShiftUseCase>(),
         closeWorkSession: getIt<CloseWorkSessionUseCase>(),
       ),
     );

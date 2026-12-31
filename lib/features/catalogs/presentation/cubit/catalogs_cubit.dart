@@ -168,6 +168,7 @@ class CatalogsCubit extends Cubit<CatalogsState> {
         id: person.id,
         name: person.name,
         alias: person.alias,
+        canAttend: person.canAttend,
         isActive: !person.isActive,
       ),
     );

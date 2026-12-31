@@ -19,6 +19,7 @@ import 'tables/products_table.dart';
 import 'tables/reconciliation_snapshots_table.dart';
 import 'tables/service_points_table.dart';
 import 'tables/work_sessions_table.dart';
+import 'tables/work_shifts_table.dart';
 
 part 'app_database.g.dart';
 
@@ -34,6 +35,7 @@ part 'app_database.g.dart';
     Movements,
     ReconciliationSnapshots,
     WorkSessions,
+    WorkShifts,
   ],
   daos: [
     CatalogsDao,

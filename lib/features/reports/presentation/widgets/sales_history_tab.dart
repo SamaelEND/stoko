@@ -12,8 +12,10 @@ import '../../../../core/utils/day_filter.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../catalogs/domain/entities/category.dart';
+import '../../../catalogs/domain/entities/person.dart';
 import '../../../inventory/domain/entities/movement_type.dart';
 import '../../../service_points/domain/entities/work_session.dart';
+import '../../../service_points/domain/entities/work_shift.dart';
 import '../../../service_points/presentation/widgets/work_session_filter_section.dart';
 import '../../domain/entities/movement_log_entry.dart';
 import '../../domain/utils/report_exporter.dart';
@@ -28,14 +30,18 @@ class SalesHistoryTab extends StatefulWidget {
     super.key,
     required this.entries,
     required this.categories,
+    this.people = const [],
     this.workSessions = const [],
+    this.workShifts = const [],
     this.timezoneId,
     required this.servicePointName,
   });
 
   final List<MovementLogEntry> entries;
   final List<Category> categories;
+  final List<Person> people;
   final List<WorkSession> workSessions;
+  final List<WorkShift> workShifts;
   final String? timezoneId;
   final String servicePointName;
 
@@ -48,6 +54,7 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
   String _searchQuery = '';
   DayFilter _dayFilter = const DayFilter.all();
   final Set<int> _selectedSessionIds = {};
+  final Set<int> _selectedShiftIds = {};
   bool _filterWithoutSession = false;
   final Set<int> _selectedCategoryIds = {};
 
@@ -63,19 +70,42 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
       _searchQuery = '';
       _dayFilter = const DayFilter.all();
       _selectedSessionIds.clear();
+      _selectedShiftIds.clear();
       _filterWithoutSession = false;
       _selectedCategoryIds.clear();
     });
   }
 
-  String _sessionLabelFor(int? sessionId) {
+  Map<int, String> get _personNamesById => {
+    for (final p in widget.people) p.id: p.displayName,
+  };
+
+  String _sessionLabelFor(int? sessionId, {int? shiftId}) {
     if (sessionId == null) return 'Sin sesión';
+    String base = 'Sesión #$sessionId';
     for (final session in widget.workSessions) {
       if (session.id == sessionId) {
-        return formatWorkSessionLabel(session, timezoneId: widget.timezoneId);
+        base = formatWorkSessionLabel(session, timezoneId: widget.timezoneId);
+        break;
       }
     }
-    return 'Sesión #$sessionId';
+    if (shiftId != null) {
+      final sessionShifts = widget.workShifts
+          .where((s) => s.sessionId == sessionId)
+          .toList(growable: false);
+      final idx = sessionShifts.indexWhere((s) => s.id == shiftId);
+      if (idx != -1) {
+        final shift = sessionShifts[idx];
+        final personName = shift.personId == null
+            ? null
+            : _personNamesById[shift.personId!];
+        final tag = personName ?? shift.label?.trim();
+        if (tag != null && tag.isNotEmpty) {
+          return '$base · $tag';
+        }
+      }
+    }
+    return base;
   }
 
   String _buildToolbarSubtitle(SalesHistoryResult result) {
@@ -100,6 +130,7 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
     final criteria = SalesHistoryFilterCriteria(
       dayFilter: _dayFilter,
       selectedSessionIds: _selectedSessionIds,
+      selectedShiftIds: _selectedShiftIds,
       filterWithoutSession: _filterWithoutSession,
       selectedCategoryIds: _selectedCategoryIds,
       searchQuery: _searchQuery,
@@ -107,6 +138,7 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
     final result = SalesHistoryFilter.evaluate(
       allEntries: widget.entries,
       workSessions: widget.workSessions,
+      workShifts: widget.workShifts,
       criteria: criteria,
       timezoneId: widget.timezoneId,
     );
@@ -134,9 +166,13 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
                 return SalesHistoryFilterPanel(
                   dayFilter: _dayFilter,
                   visibleSessions: result.visibleSessions,
+                  workShifts: widget.workShifts,
+                  personNamesById: _personNamesById,
                   selectedSessionIds: _selectedSessionIds,
+                  selectedShiftIds: _selectedShiftIds,
                   filterWithoutSession: _filterWithoutSession,
                   countBySessionId: result.countBySessionId,
+                  countByShiftId: result.countByShiftId,
                   withoutSessionCount: result.withoutSessionCount,
                   categories: widget.categories,
                   selectedCategoryIds: _selectedCategoryIds,
@@ -149,6 +185,17 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
                   onToggleSession: (id) => setState(() {
                     if (!_selectedSessionIds.remove(id)) {
                       _selectedSessionIds.add(id);
+                    } else {
+                      final shiftIds = widget.workShifts
+                          .where((s) => s.sessionId == id)
+                          .map((s) => s.id);
+                      _selectedShiftIds.removeAll(shiftIds);
+                    }
+                  }),
+                  onToggleShift: (shiftId, sessionId) => setState(() {
+                    _selectedSessionIds.add(sessionId);
+                    if (!_selectedShiftIds.remove(shiftId)) {
+                      _selectedShiftIds.add(shiftId);
                     }
                   }),
                   onToggleWithoutSession: () => setState(
@@ -156,6 +203,7 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
                   ),
                   onClearSessions: () => setState(() {
                     _selectedSessionIds.clear();
+                    _selectedShiftIds.clear();
                     _filterWithoutSession = false;
                   }),
                   onToggleCategory: (id) => setState(() {
@@ -296,7 +344,7 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
                 DataCell(Text(entry.person?.displayName ?? 'Cliente general')),
                 DataCell(
                   Text(
-                    _sessionLabelFor(m.sessionId),
+                    _sessionLabelFor(m.sessionId, shiftId: m.shiftId),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
@@ -366,7 +414,7 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
           ),
           ReportDetailEntry(
             label: 'Sesión',
-            value: _sessionLabelFor(m.sessionId),
+            value: _sessionLabelFor(m.sessionId, shiftId: m.shiftId),
           ),
           if (m.totalCost != null)
             ReportDetailEntry(

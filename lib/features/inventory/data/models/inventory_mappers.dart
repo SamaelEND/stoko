@@ -29,6 +29,7 @@ abstract final class InventoryMappers {
       productId: data.productId,
       personId: data.personId,
       sessionId: data.sessionId,
+      shiftId: data.shiftId,
       type: MovementType.fromDbValue(data.type),
       zone: StockZone.fromDbValue(data.zone),
       quantity: QuantityMapper.fromThousandths(data.quantityThousandths),

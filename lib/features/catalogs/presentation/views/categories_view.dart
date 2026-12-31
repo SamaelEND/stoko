@@ -13,6 +13,7 @@ import '../../../../core/presentation/widgets/content_bounds.dart';
 import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/presentation/widgets/smart_search_bar.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/extensions/notification_utils.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../domain/entities/category.dart';
 import '../../domain/repositories/catalogs_repository.dart';
@@ -46,7 +47,6 @@ class _CategoriesViewState extends State<CategoriesView> {
 
   Future<void> _openForm(BuildContext context, {Category? category}) async {
     final cubit = context.read<CatalogsCubit>();
-    final messenger = ScaffoldMessenger.of(context);
     final existingCodes = category == null
         ? await cubit.loadCategoryCodes()
         : const <String>[];
@@ -71,13 +71,11 @@ class _CategoriesViewState extends State<CategoriesView> {
         );
       },
     );
-    if (saved == true && mounted) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            category == null ? 'Categoría creada.' : 'Categoría actualizada.',
-          ),
-        ),
+    if (saved == true && context.mounted) {
+      context.showNotificationSuccess(
+        message: category == null
+            ? 'Categoría creada.'
+            : 'Categoría actualizada.',
       );
     }
   }
@@ -95,19 +93,19 @@ class _CategoriesViewState extends State<CategoriesView> {
     );
     if (!confirmed || !context.mounted) return;
 
-    final messenger = ScaffoldMessenger.of(context);
     final error = await context.read<CatalogsCubit>().toggleCategoryActive(
       category,
     );
-    if (!mounted) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          error ??
-              (willDeactivate ? 'Categoría desactivada.' : 'Categoría activa.'),
-        ),
-      ),
-    );
+    if (!context.mounted) return;
+    if (error != null) {
+      context.showNotificationError(message: error);
+    } else {
+      context.showNotificationSuccess(
+        message: willDeactivate
+            ? 'Categoría desactivada.'
+            : 'Categoría activa.',
+      );
+    }
   }
 
   @override

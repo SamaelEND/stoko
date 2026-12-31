@@ -10,6 +10,7 @@ mixin _$ServicePointsDaoMixin on DatabaseAccessor<AppDatabase> {
   $PointStocksTable get pointStocks => attachedDatabase.pointStocks;
   $PeopleTable get people => attachedDatabase.people;
   $WorkSessionsTable get workSessions => attachedDatabase.workSessions;
+  $WorkShiftsTable get workShifts => attachedDatabase.workShifts;
   $MovementsTable get movements => attachedDatabase.movements;
   ServicePointsDaoManager get managers => ServicePointsDaoManager(this);
 }
@@ -29,6 +30,8 @@ class ServicePointsDaoManager {
       $$PeopleTableTableManager(_db.attachedDatabase, _db.people);
   $$WorkSessionsTableTableManager get workSessions =>
       $$WorkSessionsTableTableManager(_db.attachedDatabase, _db.workSessions);
+  $$WorkShiftsTableTableManager get workShifts =>
+      $$WorkShiftsTableTableManager(_db.attachedDatabase, _db.workShifts);
   $$MovementsTableTableManager get movements =>
       $$MovementsTableTableManager(_db.attachedDatabase, _db.movements);
 }

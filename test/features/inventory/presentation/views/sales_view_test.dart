@@ -93,6 +93,7 @@ _seedEnv() async {
   );
 
   await catCubit.createCategory(const CreateCategoryParams(name: 'Refrescos'));
+  await catCubit.createPerson(const CreatePersonParams(name: 'Ana'));
   await catCubit.createProduct(
     CreateProductParams(
       categoryId: catCubit.state.categories.first.id,

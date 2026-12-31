@@ -6,6 +6,7 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/day_filter.dart';
 import '../../../catalogs/domain/entities/category.dart';
 import '../../../service_points/domain/entities/work_session.dart';
+import '../../../service_points/domain/entities/work_shift.dart';
 import '../../../service_points/presentation/widgets/work_session_filter_section.dart';
 
 enum _SalesHistoryAccordion { sessions, categories }
@@ -17,9 +18,13 @@ class SalesHistoryFilterPanel extends StatefulWidget {
     super.key,
     required this.dayFilter,
     required this.visibleSessions,
+    this.workShifts = const [],
+    this.personNamesById = const {},
     required this.selectedSessionIds,
+    this.selectedShiftIds = const {},
     required this.filterWithoutSession,
     required this.countBySessionId,
+    this.countByShiftId = const {},
     required this.withoutSessionCount,
     required this.categories,
     required this.selectedCategoryIds,
@@ -29,6 +34,7 @@ class SalesHistoryFilterPanel extends StatefulWidget {
     this.timezoneId,
     required this.onDayFilterChanged,
     required this.onToggleSession,
+    this.onToggleShift,
     required this.onToggleWithoutSession,
     required this.onClearSessions,
     required this.onToggleCategory,
@@ -39,9 +45,13 @@ class SalesHistoryFilterPanel extends StatefulWidget {
 
   final DayFilter dayFilter;
   final List<WorkSession> visibleSessions;
+  final List<WorkShift> workShifts;
+  final Map<int, String> personNamesById;
   final Set<int> selectedSessionIds;
+  final Set<int> selectedShiftIds;
   final bool filterWithoutSession;
   final Map<int, int> countBySessionId;
+  final Map<int, int> countByShiftId;
   final int withoutSessionCount;
   final List<Category> categories;
   final Set<int> selectedCategoryIds;
@@ -51,6 +61,7 @@ class SalesHistoryFilterPanel extends StatefulWidget {
   final String? timezoneId;
   final ValueChanged<DayFilter> onDayFilterChanged;
   final ValueChanged<int> onToggleSession;
+  final void Function(int shiftId, int sessionId)? onToggleShift;
   final VoidCallback onToggleWithoutSession;
   final VoidCallback onClearSessions;
   final ValueChanged<int> onToggleCategory;
@@ -66,6 +77,7 @@ class SalesHistoryFilterPanel extends StatefulWidget {
 class _SalesHistoryFilterPanelState extends State<SalesHistoryFilterPanel> {
   late DayFilter _localDayFilter = widget.dayFilter;
   late Set<int> _localSessionIds = Set<int>.from(widget.selectedSessionIds);
+  late Set<int> _localShiftIds = Set<int>.from(widget.selectedShiftIds);
   late bool _localWithoutSession = widget.filterWithoutSession;
   late Set<int> _localCategoryIds = Set<int>.from(widget.selectedCategoryIds);
   _SalesHistoryAccordion? _expanded;
@@ -75,6 +87,7 @@ class _SalesHistoryFilterPanelState extends State<SalesHistoryFilterPanel> {
     super.didUpdateWidget(oldWidget);
     _localDayFilter = widget.dayFilter;
     _localSessionIds = Set<int>.from(widget.selectedSessionIds);
+    _localShiftIds = Set<int>.from(widget.selectedShiftIds);
     _localWithoutSession = widget.filterWithoutSession;
     _localCategoryIds = Set<int>.from(widget.selectedCategoryIds);
   }
@@ -88,7 +101,9 @@ class _SalesHistoryFilterPanelState extends State<SalesHistoryFilterPanel> {
   @override
   Widget build(BuildContext context) {
     final sessionCount =
-        _localSessionIds.length + (_localWithoutSession ? 1 : 0);
+        _localSessionIds.length +
+        _localShiftIds.length +
+        (_localWithoutSession ? 1 : 0);
     final localActiveCount =
         (_localDayFilter.isActive ? 1 : 0) +
         sessionCount +
@@ -106,6 +121,7 @@ class _SalesHistoryFilterPanelState extends State<SalesHistoryFilterPanel> {
         setState(() {
           _localDayFilter = const DayFilter.all();
           _localSessionIds.clear();
+          _localShiftIds.clear();
           _localWithoutSession = false;
           _localCategoryIds.clear();
         });
@@ -131,6 +147,7 @@ class _SalesHistoryFilterPanelState extends State<SalesHistoryFilterPanel> {
               widget.onClearSessions();
               setState(() {
                 _localSessionIds.clear();
+                _localShiftIds.clear();
                 _localWithoutSession = false;
               });
             },
@@ -149,26 +166,38 @@ class _SalesHistoryFilterPanelState extends State<SalesHistoryFilterPanel> {
                     );
                   },
                 ),
-              for (final session in widget.visibleSessions)
-                AppFilterCheckRow(
-                  icon: session.isOpen
-                      ? Icons.play_circle_outline_rounded
-                      : Icons.history_toggle_off_rounded,
-                  label: formatWorkSessionLabel(
-                    session,
-                    timezoneId: widget.timezoneId,
-                  ),
-                  count: widget.countBySessionId[session.id] ?? 0,
-                  checked: _localSessionIds.contains(session.id),
-                  onTap: () {
-                    widget.onToggleSession(session.id);
-                    setState(() {
-                      if (!_localSessionIds.remove(session.id)) {
-                        _localSessionIds.add(session.id);
-                      }
-                    });
-                  },
-                ),
+              ...buildSessionAndShiftFilterRows(
+                sessions: widget.visibleSessions,
+                shifts: widget.workShifts,
+                selectedSessionIds: _localSessionIds,
+                selectedShiftIds: _localShiftIds,
+                countBySessionId: widget.countBySessionId,
+                countByShiftId: widget.countByShiftId,
+                personNamesById: widget.personNamesById,
+                timezoneId: widget.timezoneId,
+                onToggleSession: (sessionId) {
+                  widget.onToggleSession(sessionId);
+                  setState(() {
+                    if (!_localSessionIds.remove(sessionId)) {
+                      _localSessionIds.add(sessionId);
+                    } else {
+                      final shiftIds = widget.workShifts
+                          .where((s) => s.sessionId == sessionId)
+                          .map((s) => s.id);
+                      _localShiftIds.removeAll(shiftIds);
+                    }
+                  });
+                },
+                onToggleShift: (shiftId, sessionId) {
+                  widget.onToggleShift?.call(shiftId, sessionId);
+                  setState(() {
+                    _localSessionIds.add(sessionId);
+                    if (!_localShiftIds.remove(shiftId)) {
+                      _localShiftIds.add(shiftId);
+                    }
+                  });
+                },
+              ),
             ],
           ),
         ],

@@ -191,6 +191,182 @@ void main() {
       final sessions = await db.workSessionsDao.getWorkSessions(pointId);
       expect(sessions, hasLength(1));
       expect(sessions.first.closedAt, isNotNull);
+
+      final shifts = await db.workSessionsDao.getWorkShiftsByServicePoint(
+        pointId,
+      );
+      expect(shifts, hasLength(1));
+      expect(shifts.first.closedAt, isNotNull);
     },
   );
+
+  test('gestiona múltiples turnos dentro de una misma sesión y asigna shiftId a cada movimiento', () async {
+    final pedro = await db.catalogsDao.insertPerson(
+      const CreatePersonDaoParams(name: 'Pedro'),
+    );
+    await db.movementsDao.recordMovement(
+      RecordMovementDaoParams(
+        servicePointId: pointId,
+        productId: productId,
+        type: MovementType.purchase,
+        zone: StockZone.sales,
+        quantityThousandths: 20000,
+        createdAt: DateTime.utc(2026, 12, 30, 13),
+      ),
+    );
+
+    // Inicia la sesión del día con Ana en el primer turno.
+    final session = await db.workSessionsDao.openWorkSession(
+      OpenWorkSessionDaoParams(
+        servicePointId: pointId,
+        description: 'Jornada día 30',
+        operatorPersonId: personId,
+        shiftLabel: 'Mañana',
+        openedAt: DateTime.utc(2026, 12, 30, 14),
+      ),
+    );
+    final firstShift = await db.workSessionsDao.getOpenWorkShift(session.id);
+    expect(firstShift, isNotNull);
+    expect(firstShift!.personId, personId);
+    expect(firstShift.label, 'Mañana');
+
+    final morningSale = await db.movementsDao.recordMovement(
+      RecordMovementDaoParams(
+        servicePointId: pointId,
+        productId: productId,
+        type: MovementType.sale,
+        zone: StockZone.sales,
+        quantityThousandths: 3000,
+        createdAt: DateTime.utc(2026, 12, 30, 16),
+      ),
+    );
+    expect(morningSale.sessionId, session.id);
+    expect(morningSale.shiftId, firstShift.id);
+
+    // Relevo de turno: entra Pedro en el turno tarde dentro de la misma sesión.
+    final secondShift = await db.workSessionsDao.switchWorkShift(
+      SwitchWorkShiftDaoParams(
+        sessionId: session.id,
+        personId: pedro.id,
+        label: 'Tarde',
+        switchedAt: DateTime.utc(2026, 12, 30, 20),
+      ),
+    );
+    expect(secondShift.sessionId, session.id);
+    expect(secondShift.personId, pedro.id);
+    expect(secondShift.closedAt, isNull);
+
+    final afternoonSale = await db.movementsDao.recordMovement(
+      RecordMovementDaoParams(
+        servicePointId: pointId,
+        productId: productId,
+        type: MovementType.sale,
+        zone: StockZone.sales,
+        quantityThousandths: 5000,
+        createdAt: DateTime.utc(2026, 12, 30, 22),
+      ),
+    );
+    expect(afternoonSale.sessionId, session.id);
+    expect(afternoonSale.shiftId, secondShift.id);
+
+    // Cerrar la sesión cierra también el segundo turno.
+    await db.workSessionsDao.closeWorkSession(
+      CloseWorkSessionDaoParams(
+        sessionId: session.id,
+        closedAt: DateTime.utc(2026, 12, 31, 3),
+      ),
+    );
+
+    final allShifts = await db.workSessionsDao.getWorkShiftsByServicePoint(
+      pointId,
+    );
+    expect(allShifts, hasLength(2));
+    expect(allShifts[0].closedAt, isNotNull);
+    expect(allShifts[1].closedAt, isNotNull);
+  });
+
+  test('gestiona múltiples turnos dentro de una misma sesión y asigna shiftId a cada movimiento', () async {
+    final pedro = await db.catalogsDao.insertPerson(
+      const CreatePersonDaoParams(name: 'Pedro'),
+    );
+    await db.movementsDao.recordMovement(
+      RecordMovementDaoParams(
+        servicePointId: pointId,
+        productId: productId,
+        type: MovementType.purchase,
+        zone: StockZone.sales,
+        quantityThousandths: 20000,
+        createdAt: DateTime.utc(2026, 12, 30, 13),
+      ),
+    );
+
+    // Inicia la sesión del día con Ana en el primer turno.
+    final session = await db.workSessionsDao.openWorkSession(
+      OpenWorkSessionDaoParams(
+        servicePointId: pointId,
+        description: 'Jornada día 30',
+        operatorPersonId: personId,
+        shiftLabel: 'Mañana',
+        openedAt: DateTime.utc(2026, 12, 30, 14),
+      ),
+    );
+    final firstShift = await db.workSessionsDao.getOpenWorkShift(session.id);
+    expect(firstShift, isNotNull);
+    expect(firstShift!.personId, personId);
+    expect(firstShift.label, 'Mañana');
+
+    final morningSale = await db.movementsDao.recordMovement(
+      RecordMovementDaoParams(
+        servicePointId: pointId,
+        productId: productId,
+        type: MovementType.sale,
+        zone: StockZone.sales,
+        quantityThousandths: 3000,
+        createdAt: DateTime.utc(2026, 12, 30, 16),
+      ),
+    );
+    expect(morningSale.sessionId, session.id);
+    expect(morningSale.shiftId, firstShift.id);
+
+    // Relevo de turno: entra Pedro en el turno tarde dentro de la misma sesión.
+    final secondShift = await db.workSessionsDao.switchWorkShift(
+      SwitchWorkShiftDaoParams(
+        sessionId: session.id,
+        personId: pedro.id,
+        label: 'Tarde',
+        switchedAt: DateTime.utc(2026, 12, 30, 20),
+      ),
+    );
+    expect(secondShift.sessionId, session.id);
+    expect(secondShift.personId, pedro.id);
+    expect(secondShift.closedAt, isNull);
+
+    final afternoonSale = await db.movementsDao.recordMovement(
+      RecordMovementDaoParams(
+        servicePointId: pointId,
+        productId: productId,
+        type: MovementType.sale,
+        zone: StockZone.sales,
+        quantityThousandths: 5000,
+        createdAt: DateTime.utc(2026, 12, 30, 22),
+      ),
+    );
+    expect(afternoonSale.sessionId, session.id);
+    expect(afternoonSale.shiftId, secondShift.id);
+
+    // Cerrar la sesión cierra también el segundo turno.
+    await db.workSessionsDao.closeWorkSession(
+      CloseWorkSessionDaoParams(
+        sessionId: session.id,
+        closedAt: DateTime.utc(2026, 12, 31, 3),
+      ),
+    );
+
+    final allShifts = await db.workSessionsDao.getWorkShiftsByServicePoint(
+      pointId,
+    );
+    expect(allShifts, hasLength(2));
+    expect(allShifts[0].closedAt, isNotNull);
+    expect(allShifts[1].closedAt, isNotNull);
+  });
 }

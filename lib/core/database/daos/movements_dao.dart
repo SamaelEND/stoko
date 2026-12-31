@@ -9,6 +9,7 @@ import '../tables/movements_table.dart';
 import '../tables/point_stocks_table.dart';
 import '../tables/service_points_table.dart';
 import '../tables/work_sessions_table.dart';
+import '../tables/work_shifts_table.dart';
 
 part 'movements_dao.g.dart';
 
@@ -61,6 +62,7 @@ final class MovementFilterDaoParams extends Equatable {
     this.productId,
     this.personId,
     this.sessionId,
+    this.shiftId,
     this.onlyWithoutSession = false,
     this.type,
     this.fromDate,
@@ -72,6 +74,7 @@ final class MovementFilterDaoParams extends Equatable {
   final int? productId;
   final int? personId;
   final int? sessionId;
+  final int? shiftId;
   final bool onlyWithoutSession;
   final MovementType? type;
   final DateTime? fromDate;
@@ -84,6 +87,7 @@ final class MovementFilterDaoParams extends Equatable {
     productId,
     personId,
     sessionId,
+    shiftId,
     onlyWithoutSession,
     type,
     fromDate,
@@ -93,7 +97,9 @@ final class MovementFilterDaoParams extends Equatable {
 }
 
 /// DAO transaccional para registrar y consultar movimientos de stock.
-@DriftAccessor(tables: [Movements, PointStocks, ServicePoints, WorkSessions])
+@DriftAccessor(
+  tables: [Movements, PointStocks, ServicePoints, WorkSessions, WorkShifts],
+)
 class MovementsDao extends DatabaseAccessor<AppDatabase>
     with _$MovementsDaoMixin {
   MovementsDao(super.db);
@@ -156,7 +162,7 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
         );
       }
 
-      // Asocia automáticamente el movimiento a la sesión abierta del punto, si existe.
+      // Asocia automáticamente el movimiento a la sesión y turno abiertos del punto.
       final openSession =
           await (select(workSessions)
                 ..where(
@@ -167,6 +173,17 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
                 ..orderBy([(table) => OrderingTerm.desc(table.id)])
                 ..limit(1))
               .getSingleOrNull();
+      final openShift = openSession == null
+          ? null
+          : await (select(workShifts)
+                  ..where(
+                    (table) =>
+                        table.sessionId.equals(openSession.id) &
+                        table.closedAt.isNull(),
+                  )
+                  ..orderBy([(table) => OrderingTerm.desc(table.id)])
+                  ..limit(1))
+                .getSingleOrNull();
 
       final created = await into(movements).insertReturning(
         MovementsCompanion.insert(
@@ -174,6 +191,7 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
           productId: params.productId,
           personId: Value(params.personId),
           sessionId: Value(openSession?.id),
+          shiftId: Value(openShift?.id),
           type: params.type.dbValue,
           zone: params.zone.dbValue,
           quantityThousandths: params.quantityThousandths,
@@ -197,6 +215,7 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
             productId: params.productId,
             personId: Value(params.personId),
             sessionId: Value(openSession?.id),
+            shiftId: Value(openShift?.id),
             type: MovementType.waste.dbValue,
             zone: params.zone.dbValue,
             quantityThousandths: params.quantityThousandths,
@@ -235,6 +254,9 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
       query.where((table) => table.sessionId.isNull());
     } else if (filter.sessionId != null) {
       query.where((table) => table.sessionId.equals(filter.sessionId!));
+    }
+    if (filter.shiftId != null) {
+      query.where((table) => table.shiftId.equals(filter.shiftId!));
     }
     if (filter.type != null) {
       query.where((table) => table.type.equals(filter.type!.dbValue));

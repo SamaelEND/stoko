@@ -234,7 +234,9 @@ class _ReportsViewState extends State<ReportsView> {
         ReportSection.sales => SalesHistoryTab(
           entries: reportsState.movementLog,
           categories: catalogsState.categories,
+          people: catalogsState.people,
           workSessions: reportsState.workSessions,
+          workShifts: reportsState.workShifts,
           timezoneId: activePoint.timezone,
           servicePointName: activePoint.name,
         ),
@@ -243,19 +245,24 @@ class _ReportsViewState extends State<ReportsView> {
           categories: catalogsState.categories,
           people: catalogsState.people,
           workSessions: reportsState.workSessions,
+          workShifts: reportsState.workShifts,
           timezoneId: activePoint.timezone,
           servicePointName: activePoint.name,
         ),
         ReportSection.consumption => PersonConsumptionTab(
           summaries: reportsState.personConsumption,
+          people: catalogsState.people,
           workSessions: reportsState.workSessions,
+          workShifts: reportsState.workShifts,
           selectedSessionFilter: _consumptionSessionFilter,
           timezoneId: activePoint.timezone,
           onSessionFilterChanged: (filter) {
             setState(() => _consumptionSessionFilter = filter);
+            final scope = filter.resolveSqlScope(reportsState.workShifts);
             context.read<ReportsCubit>().filterConsumptionBySession(
               servicePointId: activePoint.id,
-              sessionIds: filter.sessionIds,
+              sessionIds: scope.fullSessionIds,
+              shiftIds: scope.selectedShiftIds,
               onlyWithoutSession: filter.includeWithoutSession,
             );
           },

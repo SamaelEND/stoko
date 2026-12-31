@@ -8,6 +8,7 @@
 | `people_table.dart` | Tabla Drift `People` con nombre único y estado activo. | En `AppDatabase`, `CatalogsDao`, `MovementsDao` y `ReportsDao`. |
 | `service_points_table.dart` | Tabla Drift `ServicePoints` con auto-referencia `originPointId`. | En `AppDatabase`, `ServicePointsDao` y operaciones de continuidad. |
 | `point_stocks_table.dart` | Tabla Drift `PointStocks` con clave única `(servicePointId, productId)`. | En `AppDatabase`, `ServicePointsDao` y `MovementsDao`. |
-| `movements_table.dart` | Tabla Drift `Movements` para trazabilidad inmutable de stock, costos en centavos y `sessionId` opcional. | En `AppDatabase`, `MovementsDao` y `ReportsDao`. |
+| `movements_table.dart` | Tabla Drift `Movements` para trazabilidad inmutable de stock, costos en centavos, `sessionId` y `shiftId` opcionales. | En `AppDatabase`, `MovementsDao` y `ReportsDao`. |
 | `reconciliation_snapshots_table.dart` | Tabla Drift `ReconciliationSnapshots` para historial persistido de cuadres por categoría. | En `AppDatabase` y `ReportsDao`. |
-| `work_sessions_table.dart` | Tabla Drift `WorkSessions` para sesiones de trabajo (turnos/jornadas) por punto de servicio. | En `AppDatabase` (v2), `WorkSessionsDao`, `MovementsDao` y `ServicePointsDao`. |
+| `work_sessions_table.dart` | Tabla Drift `WorkSessions` para sesiones de trabajo (jornadas) por punto de servicio. | En `AppDatabase` (v1), `WorkSessionsDao`, `MovementsDao` y `ServicePointsDao`. |
+| `work_shifts_table.dart` | Tabla Drift `WorkShifts` para turnos (relevos) dentro de una sesión de trabajo, con responsable opcional (`personId`). | En `AppDatabase` (v1), `WorkSessionsDao`, `MovementsDao` y `ServicePointsDao`. |

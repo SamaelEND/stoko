@@ -16,6 +16,7 @@ import '../../../catalogs/domain/utils/product_sku_generator.dart';
 import '../../../inventory/domain/entities/movement_type.dart';
 import '../../../inventory/domain/entities/stock_zone.dart';
 import '../../../service_points/domain/entities/work_session.dart';
+import '../../../service_points/domain/entities/work_shift.dart';
 import '../../../service_points/presentation/widgets/work_session_filter_section.dart';
 import '../../domain/entities/movement_log_entry.dart';
 import '../../domain/utils/report_exporter.dart';
@@ -30,6 +31,7 @@ class MovementLogTab extends StatefulWidget {
     required this.categories,
     required this.people,
     this.workSessions = const [],
+    this.workShifts = const [],
     this.timezoneId,
     required this.servicePointName,
   });
@@ -38,6 +40,7 @@ class MovementLogTab extends StatefulWidget {
   final List<Category> categories;
   final List<Person> people;
   final List<WorkSession> workSessions;
+  final List<WorkShift> workShifts;
   final String? timezoneId;
   final String servicePointName;
 
@@ -53,6 +56,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
   final Set<int> _selectedPersonIds = {};
   final Set<MovementType> _selectedTypes = {};
   final Set<int> _selectedSessionIds = {};
+  final Set<int> _selectedShiftIds = {};
   bool _filterWithoutSession = false;
 
   @override
@@ -67,12 +71,22 @@ class _MovementLogTabState extends State<MovementLogTab> {
       _selectedPersonIds.length +
       _selectedTypes.length +
       _selectedSessionIds.length +
+      _selectedShiftIds.length +
       (_filterWithoutSession ? 1 : 0);
 
-  bool _matchesSessionFilter(int? sessionId) {
-    if (_selectedSessionIds.isEmpty && !_filterWithoutSession) return true;
-    if (sessionId == null) return _filterWithoutSession;
-    return _selectedSessionIds.contains(sessionId);
+  bool _matchesSessionFilter(
+    int? sessionId,
+    int? shiftId,
+    Map<int, int> shiftSessionById,
+  ) {
+    return matchesSessionAndShiftFilter(
+      sessionId: sessionId,
+      shiftId: shiftId,
+      selectedSessionIds: _selectedSessionIds,
+      selectedShiftIds: _selectedShiftIds,
+      includeWithoutSession: _filterWithoutSession,
+      shiftSessionById: shiftSessionById,
+    );
   }
 
   @override
@@ -83,6 +97,9 @@ class _MovementLogTabState extends State<MovementLogTab> {
 
     final sessionsById = <int, WorkSession>{
       for (final s in widget.workSessions) s.id: s,
+    };
+    final shiftSessionById = <int, int>{
+      for (final sh in widget.workShifts) sh.id: sh.sessionId,
     };
 
     DateTime businessDateFor(MovementLogEntry entry) {
@@ -114,7 +131,11 @@ class _MovementLogTabState extends State<MovementLogTab> {
               !_selectedTypes.contains(entry.movement.type)) {
             return false;
           }
-          if (!_matchesSessionFilter(entry.movement.sessionId)) {
+          if (!_matchesSessionFilter(
+            entry.movement.sessionId,
+            entry.movement.shiftId,
+            shiftSessionById,
+          )) {
             return false;
           }
           if (query.isNotEmpty) {
@@ -178,6 +199,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
                         _selectedPersonIds.clear();
                         _selectedTypes.clear();
                         _selectedSessionIds.clear();
+                        _selectedShiftIds.clear();
                         _filterWithoutSession = false;
                       });
                     },
@@ -396,6 +418,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
       categories: widget.categories,
       people: widget.people,
       workSessions: widget.workSessions,
+      workShifts: widget.workShifts,
       timezoneId: widget.timezoneId,
       filteredCount: filteredCount,
       dayFilter: _dayFilter,
@@ -403,6 +426,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
       selectedCategoryIds: _selectedCategoryIds,
       selectedPersonIds: _selectedPersonIds,
       selectedSessionIds: _selectedSessionIds,
+      selectedShiftIds: _selectedShiftIds,
       filterWithoutSession: _filterWithoutSession,
       onDayFilterChanged: (next) => setState(() => _dayFilter = next),
       onToggleType: (type) => setState(() {
@@ -418,12 +442,26 @@ class _MovementLogTabState extends State<MovementLogTab> {
       }),
       onClearPeople: () => setState(_selectedPersonIds.clear),
       onToggleSession: (id) => setState(() {
-        if (!_selectedSessionIds.remove(id)) _selectedSessionIds.add(id);
+        if (!_selectedSessionIds.remove(id)) {
+          _selectedSessionIds.add(id);
+        } else {
+          final shiftIds = widget.workShifts
+              .where((s) => s.sessionId == id)
+              .map((s) => s.id);
+          _selectedShiftIds.removeAll(shiftIds);
+        }
+      }),
+      onToggleShift: (shiftId, sessionId) => setState(() {
+        _selectedSessionIds.add(sessionId);
+        if (!_selectedShiftIds.remove(shiftId)) {
+          _selectedShiftIds.add(shiftId);
+        }
       }),
       onToggleWithoutSession: () =>
           setState(() => _filterWithoutSession = !_filterWithoutSession),
       onClearSessions: () => setState(() {
         _selectedSessionIds.clear();
+        _selectedShiftIds.clear();
         _filterWithoutSession = false;
       }),
       onClearAll: () => setState(() {
@@ -432,6 +470,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
         _selectedPersonIds.clear();
         _selectedTypes.clear();
         _selectedSessionIds.clear();
+        _selectedShiftIds.clear();
         _filterWithoutSession = false;
       }),
       onClose: onClose,

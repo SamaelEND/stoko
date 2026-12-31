@@ -5,6 +5,7 @@ import '../entities/carry_over_mode.dart';
 import '../entities/service_point.dart';
 import '../entities/service_point_status.dart';
 import '../entities/work_session.dart';
+import '../entities/work_shift.dart';
 import '../repositories/service_points_repository.dart';
 
 class GetServicePointsUseCase {
@@ -156,6 +157,38 @@ class OpenWorkSessionUseCase {
       );
     }
     return _repository.openWorkSession(params);
+  }
+}
+
+class GetWorkShiftsUseCase {
+  const GetWorkShiftsUseCase(this._repository);
+
+  final ServicePointsRepository _repository;
+
+  Future<Result<List<WorkShift>>> call(int servicePointId) {
+    if (servicePointId <= 0) {
+      return Future.value(
+        const FailureResult(
+          ValidationFailure('Selecciona un punto de servicio válido.'),
+        ),
+      );
+    }
+    return _repository.getWorkShifts(servicePointId);
+  }
+}
+
+class SwitchWorkShiftUseCase {
+  const SwitchWorkShiftUseCase(this._repository);
+
+  final ServicePointsRepository _repository;
+
+  Future<Result<WorkShift>> call(SwitchWorkShiftParams params) {
+    if (params.sessionId <= 0) {
+      return Future.value(
+        const FailureResult(ValidationFailure('Sesión de trabajo inválida.')),
+      );
+    }
+    return _repository.switchWorkShift(params);
   }
 }
 

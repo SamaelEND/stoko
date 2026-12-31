@@ -43,6 +43,7 @@ const Set<String> _requiredStokoTables = {
   'movements',
   'reconciliation_snapshots',
   'work_sessions',
+  'work_shifts',
 };
 
 /// Implementación local de respaldo y restauración `.db` con WAL checkpoint,

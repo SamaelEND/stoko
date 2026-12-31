@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/result.dart';
 import '../../../service_points/domain/entities/work_session.dart';
+import '../../../service_points/domain/entities/work_shift.dart';
 import '../../../service_points/domain/repositories/service_points_repository.dart';
 import '../../../service_points/domain/usecases/service_point_usecases.dart';
 import '../../domain/entities/movement_log_entry.dart';
@@ -22,7 +23,9 @@ class ReportsCubit extends Cubit<ReportsState> {
     this._getReconciliationSnapshots,
     this._saveReconciliationSnapshot,
     this._getWorkSessions,
+    this._getWorkShifts,
     this._openWorkSession,
+    this._switchWorkShift,
     this._closeWorkSession,
   }) : super(const ReportsState());
 
@@ -32,7 +35,9 @@ class ReportsCubit extends Cubit<ReportsState> {
   final GetReconciliationSnapshotsUseCase? _getReconciliationSnapshots;
   final SaveReconciliationSnapshotUseCase? _saveReconciliationSnapshot;
   final GetWorkSessionsUseCase? _getWorkSessions;
+  final GetWorkShiftsUseCase? _getWorkShifts;
   final OpenWorkSessionUseCase? _openWorkSession;
+  final SwitchWorkShiftUseCase? _switchWorkShift;
   final CloseWorkSessionUseCase? _closeWorkSession;
 
   Future<void> loadForServicePoint(int? servicePointId) async {
@@ -43,6 +48,7 @@ class ReportsCubit extends Cubit<ReportsState> {
           movementLog: [],
           personConsumption: [],
           workSessions: [],
+          workShifts: [],
         ),
       );
       return;
@@ -62,6 +68,7 @@ class ReportsCubit extends Cubit<ReportsState> {
       consumptionRes,
       snapshotsRes,
       sessionsRes,
+      shiftsRes,
     ) = await (
       _getReconciliationReport(servicePointId: servicePointId),
       _getMovementLog(MovementLogFilterParams(servicePointId: servicePointId)),
@@ -72,6 +79,9 @@ class ReportsCubit extends Cubit<ReportsState> {
       _getWorkSessions != null
           ? _getWorkSessions(servicePointId)
           : Future.value(const Success<List<WorkSession>>([])),
+      _getWorkShifts != null
+          ? _getWorkShifts(servicePointId)
+          : Future.value(const Success<List<WorkShift>>([])),
     ).wait;
     if (isClosed) return;
 
@@ -109,6 +119,9 @@ class ReportsCubit extends Cubit<ReportsState> {
     final sessions = sessionsRes is Success<List<WorkSession>>
         ? sessionsRes.value
         : const <WorkSession>[];
+    final shifts = shiftsRes is Success<List<WorkShift>>
+        ? shiftsRes.value
+        : const <WorkShift>[];
 
     emit(
       state.copyWith(
@@ -121,15 +134,18 @@ class ReportsCubit extends Cubit<ReportsState> {
             (consumptionRes as Success<List<PersonConsumptionSummary>>).value,
         snapshots: snapshots,
         workSessions: sessions,
+        workShifts: shifts,
         clearError: true,
       ),
     );
   }
 
-  /// Abre una nueva sesión de trabajo en el punto de servicio y actualiza el estado.
+  /// Abre una nueva sesión de trabajo (y su primer turno) y actualiza el estado.
   Future<String?> openWorkSession({
     required int servicePointId,
     String? description,
+    int? operatorPersonId,
+    String? shiftLabel,
     DateTime? openedAt,
   }) async {
     final useCase = _openWorkSession;
@@ -140,7 +156,38 @@ class ReportsCubit extends Cubit<ReportsState> {
       OpenWorkSessionParams(
         servicePointId: servicePointId,
         description: description,
+        operatorPersonId: operatorPersonId,
+        shiftLabel: shiftLabel,
         openedAt: (openedAt ?? DateTime.now()).toUtc(),
+      ),
+    );
+    switch (result) {
+      case Success():
+        await _reloadWorkSessions(servicePointId);
+        return null;
+      case FailureResult(:final failure):
+        return failure.message;
+    }
+  }
+
+  /// Realiza un relevo de turno dentro de la sesión abierta actual.
+  Future<String?> switchWorkShift({
+    required int servicePointId,
+    required int sessionId,
+    int? personId,
+    String? label,
+    DateTime? switchedAt,
+  }) async {
+    final useCase = _switchWorkShift;
+    if (useCase == null) {
+      return 'El manejo de turnos no está configurado.';
+    }
+    final result = await useCase(
+      SwitchWorkShiftParams(
+        sessionId: sessionId,
+        personId: personId,
+        label: label,
+        switchedAt: (switchedAt ?? DateTime.now()).toUtc(),
       ),
     );
     switch (result) {
@@ -177,17 +224,19 @@ class ReportsCubit extends Cubit<ReportsState> {
     }
   }
 
-  /// Recarga únicamente el resumen de consumo por personal filtrado por sesión(es).
+  /// Recarga únicamente el resumen de consumo por personal filtrado por sesión/turnos.
   Future<void> filterConsumptionBySession({
     required int servicePointId,
     int? sessionId,
     Set<int>? sessionIds,
+    Set<int>? shiftIds,
     bool onlyWithoutSession = false,
   }) async {
     final result = await _getConsumptionByPerson(
       servicePointId: servicePointId,
       sessionId: sessionId,
       sessionIds: sessionIds,
+      shiftIds: shiftIds,
       onlyWithoutSession: onlyWithoutSession,
     );
     if (isClosed) return;
@@ -201,11 +250,19 @@ class ReportsCubit extends Cubit<ReportsState> {
   Future<void> _reloadWorkSessions(int servicePointId) async {
     final getSessions = _getWorkSessions;
     if (getSessions == null) return;
-    final res = await getSessions(servicePointId);
+    final (sessionsRes, shiftsRes) = await (
+      getSessions(servicePointId),
+      _getWorkShifts != null
+          ? _getWorkShifts(servicePointId)
+          : Future.value(const Success<List<WorkShift>>([])),
+    ).wait;
     if (isClosed) return;
-    if (res case Success(:final value)) {
+    if (sessionsRes case Success(:final value)) {
       if (state.servicePointId == servicePointId) {
-        emit(state.copyWith(workSessions: value));
+        final nextShifts = shiftsRes is Success<List<WorkShift>>
+            ? shiftsRes.value
+            : state.workShifts;
+        emit(state.copyWith(workSessions: value, workShifts: nextShifts));
       }
     }
   }

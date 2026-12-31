@@ -8,6 +8,7 @@ import '../../../../core/presentation/widgets/content_bounds.dart';
 import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/theme/app_custom_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/extensions/notification_utils.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/backup_info.dart';
 import '../cubit/backup_cubit.dart';
@@ -41,20 +42,16 @@ class _BackupViewState extends State<BackupView> {
   }
 
   Future<void> _exportBackup(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
     final outcome = await context.read<BackupCubit>().exportBackup();
-    if (!mounted) return;
+    if (!context.mounted) return;
     if (outcome.error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(outcome.error!)));
+      context.showNotificationError(message: outcome.error!);
       return;
     }
     if (outcome.result != null) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
+      context.showNotificationSuccess(
+        message:
             'Respaldo guardado (${_formatBytes(outcome.result!.fileSizeBytes)}).',
-          ),
-        ),
       );
     }
   }
@@ -68,9 +65,9 @@ class _BackupViewState extends State<BackupView> {
         type: FileType.any,
       );
     } catch (error) {
-      if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(content: Text('No se pudo abrir el selector: $error')),
+      if (!context.mounted) return;
+      context.showNotificationError(
+        message: 'No se pudo abrir el selector: $error',
       );
       return;
     }
@@ -78,10 +75,8 @@ class _BackupViewState extends State<BackupView> {
     final selectedFile = pickedFiles.first;
     final path = selectedFile.path;
     if (path == null || path.trim().isEmpty) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('No se pudo leer la ruta del archivo seleccionado.'),
-        ),
+      context.showNotificationError(
+        message: 'No se pudo leer la ruta del archivo seleccionado.',
       );
       return;
     }
@@ -98,23 +93,22 @@ class _BackupViewState extends State<BackupView> {
 
     final error = await context.read<BackupCubit>().restoreBackup(path);
     if (error != null) {
-      if (messenger.mounted) {
-        messenger.showSnackBar(SnackBar(content: Text(error)));
+      if (context.mounted) {
+        context.showNotificationError(message: error);
+      } else if (messenger.mounted) {
+        messenger.context.showNotificationError(message: error);
       }
       return;
     }
 
     // Al restaurar, databaseEpoch recrea el subárbol; mostramos confirmación
-    // usando el messenger capturado aunque esta instancia se haya desmontado.
+    // usando el contexto del messenger raíz si esta vista ya se desmontó.
     await widget.onDatabaseRestored();
-    if (messenger.mounted) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Respaldo restaurado y datos recargados correctamente.',
-          ),
-        ),
-      );
+    const successMsg = 'Respaldo restaurado y datos recargados correctamente.';
+    if (context.mounted) {
+      context.showNotificationSuccess(message: successMsg);
+    } else if (messenger.mounted) {
+      messenger.context.showNotificationSuccess(message: successMsg);
     }
   }
 

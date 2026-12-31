@@ -1313,6 +1313,21 @@ class $PeopleTable extends People with TableInfo<$PeopleTable, PersonData> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _canAttendMeta = const VerificationMeta(
+    'canAttend',
+  );
+  @override
+  late final GeneratedColumn<bool> canAttend = GeneratedColumn<bool>(
+    'can_attend',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("can_attend" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   static const VerificationMeta _isActiveMeta = const VerificationMeta(
     'isActive',
   );
@@ -1329,7 +1344,7 @@ class $PeopleTable extends People with TableInfo<$PeopleTable, PersonData> {
     defaultValue: const Constant(true),
   );
   @override
-  List<GeneratedColumn> get $columns => [id, name, alias, isActive];
+  List<GeneratedColumn> get $columns => [id, name, alias, canAttend, isActive];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1359,6 +1374,12 @@ class $PeopleTable extends People with TableInfo<$PeopleTable, PersonData> {
         alias.isAcceptableOrUnknown(data['alias']!, _aliasMeta),
       );
     }
+    if (data.containsKey('can_attend')) {
+      context.handle(
+        _canAttendMeta,
+        canAttend.isAcceptableOrUnknown(data['can_attend']!, _canAttendMeta),
+      );
+    }
     if (data.containsKey('is_active')) {
       context.handle(
         _isActiveMeta,
@@ -1386,6 +1407,10 @@ class $PeopleTable extends People with TableInfo<$PeopleTable, PersonData> {
         DriftSqlType.string,
         data['${effectivePrefix}alias'],
       ),
+      canAttend: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}can_attend'],
+      )!,
       isActive: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_active'],
@@ -1403,11 +1428,13 @@ class PersonData extends DataClass implements Insertable<PersonData> {
   final int id;
   final String name;
   final String? alias;
+  final bool canAttend;
   final bool isActive;
   const PersonData({
     required this.id,
     required this.name,
     this.alias,
+    required this.canAttend,
     required this.isActive,
   });
   @override
@@ -1418,6 +1445,7 @@ class PersonData extends DataClass implements Insertable<PersonData> {
     if (!nullToAbsent || alias != null) {
       map['alias'] = Variable<String>(alias);
     }
+    map['can_attend'] = Variable<bool>(canAttend);
     map['is_active'] = Variable<bool>(isActive);
     return map;
   }
@@ -1429,6 +1457,7 @@ class PersonData extends DataClass implements Insertable<PersonData> {
       alias: alias == null && nullToAbsent
           ? const Value.absent()
           : Value(alias),
+      canAttend: Value(canAttend),
       isActive: Value(isActive),
     );
   }
@@ -1442,6 +1471,7 @@ class PersonData extends DataClass implements Insertable<PersonData> {
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       alias: serializer.fromJson<String?>(json['alias']),
+      canAttend: serializer.fromJson<bool>(json['canAttend']),
       isActive: serializer.fromJson<bool>(json['isActive']),
     );
   }
@@ -1452,6 +1482,7 @@ class PersonData extends DataClass implements Insertable<PersonData> {
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
       'alias': serializer.toJson<String?>(alias),
+      'canAttend': serializer.toJson<bool>(canAttend),
       'isActive': serializer.toJson<bool>(isActive),
     };
   }
@@ -1460,11 +1491,13 @@ class PersonData extends DataClass implements Insertable<PersonData> {
     int? id,
     String? name,
     Value<String?> alias = const Value.absent(),
+    bool? canAttend,
     bool? isActive,
   }) => PersonData(
     id: id ?? this.id,
     name: name ?? this.name,
     alias: alias.present ? alias.value : this.alias,
+    canAttend: canAttend ?? this.canAttend,
     isActive: isActive ?? this.isActive,
   );
   PersonData copyWithCompanion(PeopleCompanion data) {
@@ -1472,6 +1505,7 @@ class PersonData extends DataClass implements Insertable<PersonData> {
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       alias: data.alias.present ? data.alias.value : this.alias,
+      canAttend: data.canAttend.present ? data.canAttend.value : this.canAttend,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
     );
   }
@@ -1482,13 +1516,14 @@ class PersonData extends DataClass implements Insertable<PersonData> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('alias: $alias, ')
+          ..write('canAttend: $canAttend, ')
           ..write('isActive: $isActive')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, alias, isActive);
+  int get hashCode => Object.hash(id, name, alias, canAttend, isActive);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1496,6 +1531,7 @@ class PersonData extends DataClass implements Insertable<PersonData> {
           other.id == this.id &&
           other.name == this.name &&
           other.alias == this.alias &&
+          other.canAttend == this.canAttend &&
           other.isActive == this.isActive);
 }
 
@@ -1503,29 +1539,34 @@ class PeopleCompanion extends UpdateCompanion<PersonData> {
   final Value<int> id;
   final Value<String> name;
   final Value<String?> alias;
+  final Value<bool> canAttend;
   final Value<bool> isActive;
   const PeopleCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.alias = const Value.absent(),
+    this.canAttend = const Value.absent(),
     this.isActive = const Value.absent(),
   });
   PeopleCompanion.insert({
     this.id = const Value.absent(),
     required String name,
     this.alias = const Value.absent(),
+    this.canAttend = const Value.absent(),
     this.isActive = const Value.absent(),
   }) : name = Value(name);
   static Insertable<PersonData> custom({
     Expression<int>? id,
     Expression<String>? name,
     Expression<String>? alias,
+    Expression<bool>? canAttend,
     Expression<bool>? isActive,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (alias != null) 'alias': alias,
+      if (canAttend != null) 'can_attend': canAttend,
       if (isActive != null) 'is_active': isActive,
     });
   }
@@ -1534,12 +1575,14 @@ class PeopleCompanion extends UpdateCompanion<PersonData> {
     Value<int>? id,
     Value<String>? name,
     Value<String?>? alias,
+    Value<bool>? canAttend,
     Value<bool>? isActive,
   }) {
     return PeopleCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       alias: alias ?? this.alias,
+      canAttend: canAttend ?? this.canAttend,
       isActive: isActive ?? this.isActive,
     );
   }
@@ -1556,6 +1599,9 @@ class PeopleCompanion extends UpdateCompanion<PersonData> {
     if (alias.present) {
       map['alias'] = Variable<String>(alias.value);
     }
+    if (canAttend.present) {
+      map['can_attend'] = Variable<bool>(canAttend.value);
+    }
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
@@ -1568,6 +1614,7 @@ class PeopleCompanion extends UpdateCompanion<PersonData> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('alias: $alias, ')
+          ..write('canAttend: $canAttend, ')
           ..write('isActive: $isActive')
           ..write(')'))
         .toString();
@@ -2798,6 +2845,413 @@ class WorkSessionsCompanion extends UpdateCompanion<WorkSessionData> {
   }
 }
 
+class $WorkShiftsTable extends WorkShifts
+    with TableInfo<$WorkShiftsTable, WorkShiftData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WorkShiftsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<int> sessionId = GeneratedColumn<int>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES work_sessions (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _personIdMeta = const VerificationMeta(
+    'personId',
+  );
+  @override
+  late final GeneratedColumn<int> personId = GeneratedColumn<int>(
+    'person_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES people (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _openedAtMeta = const VerificationMeta(
+    'openedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> openedAt = GeneratedColumn<DateTime>(
+    'opened_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _closedAtMeta = const VerificationMeta(
+    'closedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> closedAt = GeneratedColumn<DateTime>(
+    'closed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sessionId,
+    personId,
+    label,
+    openedAt,
+    closedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'work_shifts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WorkShiftData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('person_id')) {
+      context.handle(
+        _personIdMeta,
+        personId.isAcceptableOrUnknown(data['person_id']!, _personIdMeta),
+      );
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    }
+    if (data.containsKey('opened_at')) {
+      context.handle(
+        _openedAtMeta,
+        openedAt.isAcceptableOrUnknown(data['opened_at']!, _openedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_openedAtMeta);
+    }
+    if (data.containsKey('closed_at')) {
+      context.handle(
+        _closedAtMeta,
+        closedAt.isAcceptableOrUnknown(data['closed_at']!, _closedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  WorkShiftData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WorkShiftData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}session_id'],
+      )!,
+      personId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}person_id'],
+      ),
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      ),
+      openedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}opened_at'],
+      )!,
+      closedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}closed_at'],
+      ),
+    );
+  }
+
+  @override
+  $WorkShiftsTable createAlias(String alias) {
+    return $WorkShiftsTable(attachedDatabase, alias);
+  }
+}
+
+class WorkShiftData extends DataClass implements Insertable<WorkShiftData> {
+  final int id;
+  final int sessionId;
+  final int? personId;
+  final String? label;
+  final DateTime openedAt;
+  final DateTime? closedAt;
+  const WorkShiftData({
+    required this.id,
+    required this.sessionId,
+    this.personId,
+    this.label,
+    required this.openedAt,
+    this.closedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['session_id'] = Variable<int>(sessionId);
+    if (!nullToAbsent || personId != null) {
+      map['person_id'] = Variable<int>(personId);
+    }
+    if (!nullToAbsent || label != null) {
+      map['label'] = Variable<String>(label);
+    }
+    map['opened_at'] = Variable<DateTime>(openedAt);
+    if (!nullToAbsent || closedAt != null) {
+      map['closed_at'] = Variable<DateTime>(closedAt);
+    }
+    return map;
+  }
+
+  WorkShiftsCompanion toCompanion(bool nullToAbsent) {
+    return WorkShiftsCompanion(
+      id: Value(id),
+      sessionId: Value(sessionId),
+      personId: personId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(personId),
+      label: label == null && nullToAbsent
+          ? const Value.absent()
+          : Value(label),
+      openedAt: Value(openedAt),
+      closedAt: closedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(closedAt),
+    );
+  }
+
+  factory WorkShiftData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WorkShiftData(
+      id: serializer.fromJson<int>(json['id']),
+      sessionId: serializer.fromJson<int>(json['sessionId']),
+      personId: serializer.fromJson<int?>(json['personId']),
+      label: serializer.fromJson<String?>(json['label']),
+      openedAt: serializer.fromJson<DateTime>(json['openedAt']),
+      closedAt: serializer.fromJson<DateTime?>(json['closedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'sessionId': serializer.toJson<int>(sessionId),
+      'personId': serializer.toJson<int?>(personId),
+      'label': serializer.toJson<String?>(label),
+      'openedAt': serializer.toJson<DateTime>(openedAt),
+      'closedAt': serializer.toJson<DateTime?>(closedAt),
+    };
+  }
+
+  WorkShiftData copyWith({
+    int? id,
+    int? sessionId,
+    Value<int?> personId = const Value.absent(),
+    Value<String?> label = const Value.absent(),
+    DateTime? openedAt,
+    Value<DateTime?> closedAt = const Value.absent(),
+  }) => WorkShiftData(
+    id: id ?? this.id,
+    sessionId: sessionId ?? this.sessionId,
+    personId: personId.present ? personId.value : this.personId,
+    label: label.present ? label.value : this.label,
+    openedAt: openedAt ?? this.openedAt,
+    closedAt: closedAt.present ? closedAt.value : this.closedAt,
+  );
+  WorkShiftData copyWithCompanion(WorkShiftsCompanion data) {
+    return WorkShiftData(
+      id: data.id.present ? data.id.value : this.id,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      personId: data.personId.present ? data.personId.value : this.personId,
+      label: data.label.present ? data.label.value : this.label,
+      openedAt: data.openedAt.present ? data.openedAt.value : this.openedAt,
+      closedAt: data.closedAt.present ? data.closedAt.value : this.closedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WorkShiftData(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('personId: $personId, ')
+          ..write('label: $label, ')
+          ..write('openedAt: $openedAt, ')
+          ..write('closedAt: $closedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, sessionId, personId, label, openedAt, closedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WorkShiftData &&
+          other.id == this.id &&
+          other.sessionId == this.sessionId &&
+          other.personId == this.personId &&
+          other.label == this.label &&
+          other.openedAt == this.openedAt &&
+          other.closedAt == this.closedAt);
+}
+
+class WorkShiftsCompanion extends UpdateCompanion<WorkShiftData> {
+  final Value<int> id;
+  final Value<int> sessionId;
+  final Value<int?> personId;
+  final Value<String?> label;
+  final Value<DateTime> openedAt;
+  final Value<DateTime?> closedAt;
+  const WorkShiftsCompanion({
+    this.id = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.label = const Value.absent(),
+    this.openedAt = const Value.absent(),
+    this.closedAt = const Value.absent(),
+  });
+  WorkShiftsCompanion.insert({
+    this.id = const Value.absent(),
+    required int sessionId,
+    this.personId = const Value.absent(),
+    this.label = const Value.absent(),
+    required DateTime openedAt,
+    this.closedAt = const Value.absent(),
+  }) : sessionId = Value(sessionId),
+       openedAt = Value(openedAt);
+  static Insertable<WorkShiftData> custom({
+    Expression<int>? id,
+    Expression<int>? sessionId,
+    Expression<int>? personId,
+    Expression<String>? label,
+    Expression<DateTime>? openedAt,
+    Expression<DateTime>? closedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sessionId != null) 'session_id': sessionId,
+      if (personId != null) 'person_id': personId,
+      if (label != null) 'label': label,
+      if (openedAt != null) 'opened_at': openedAt,
+      if (closedAt != null) 'closed_at': closedAt,
+    });
+  }
+
+  WorkShiftsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? sessionId,
+    Value<int?>? personId,
+    Value<String?>? label,
+    Value<DateTime>? openedAt,
+    Value<DateTime?>? closedAt,
+  }) {
+    return WorkShiftsCompanion(
+      id: id ?? this.id,
+      sessionId: sessionId ?? this.sessionId,
+      personId: personId ?? this.personId,
+      label: label ?? this.label,
+      openedAt: openedAt ?? this.openedAt,
+      closedAt: closedAt ?? this.closedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<int>(sessionId.value);
+    }
+    if (personId.present) {
+      map['person_id'] = Variable<int>(personId.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (openedAt.present) {
+      map['opened_at'] = Variable<DateTime>(openedAt.value);
+    }
+    if (closedAt.present) {
+      map['closed_at'] = Variable<DateTime>(closedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WorkShiftsCompanion(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('personId: $personId, ')
+          ..write('label: $label, ')
+          ..write('openedAt: $openedAt, ')
+          ..write('closedAt: $closedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $MovementsTable extends Movements
     with TableInfo<$MovementsTable, MovementData> {
   @override
@@ -2871,6 +3325,20 @@ class $MovementsTable extends Movements
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'REFERENCES work_sessions (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _shiftIdMeta = const VerificationMeta(
+    'shiftId',
+  );
+  @override
+  late final GeneratedColumn<int> shiftId = GeneratedColumn<int>(
+    'shift_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES work_shifts (id) ON DELETE SET NULL',
     ),
   );
   static const VerificationMeta _typeMeta = const VerificationMeta('type');
@@ -2954,6 +3422,7 @@ class $MovementsTable extends Movements
     productId,
     personId,
     sessionId,
+    shiftId,
     type,
     zone,
     quantityThousandths,
@@ -3006,6 +3475,12 @@ class $MovementsTable extends Movements
       context.handle(
         _sessionIdMeta,
         sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    }
+    if (data.containsKey('shift_id')) {
+      context.handle(
+        _shiftIdMeta,
+        shiftId.isAcceptableOrUnknown(data['shift_id']!, _shiftIdMeta),
       );
     }
     if (data.containsKey('type')) {
@@ -3093,6 +3568,10 @@ class $MovementsTable extends Movements
         DriftSqlType.int,
         data['${effectivePrefix}session_id'],
       ),
+      shiftId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}shift_id'],
+      ),
       type: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}type'],
@@ -3136,6 +3615,7 @@ class MovementData extends DataClass implements Insertable<MovementData> {
   final int productId;
   final int? personId;
   final int? sessionId;
+  final int? shiftId;
   final String type;
   final String zone;
   final int quantityThousandths;
@@ -3149,6 +3629,7 @@ class MovementData extends DataClass implements Insertable<MovementData> {
     required this.productId,
     this.personId,
     this.sessionId,
+    this.shiftId,
     required this.type,
     required this.zone,
     required this.quantityThousandths,
@@ -3168,6 +3649,9 @@ class MovementData extends DataClass implements Insertable<MovementData> {
     }
     if (!nullToAbsent || sessionId != null) {
       map['session_id'] = Variable<int>(sessionId);
+    }
+    if (!nullToAbsent || shiftId != null) {
+      map['shift_id'] = Variable<int>(shiftId);
     }
     map['type'] = Variable<String>(type);
     map['zone'] = Variable<String>(zone);
@@ -3194,6 +3678,9 @@ class MovementData extends DataClass implements Insertable<MovementData> {
       sessionId: sessionId == null && nullToAbsent
           ? const Value.absent()
           : Value(sessionId),
+      shiftId: shiftId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shiftId),
       type: Value(type),
       zone: Value(zone),
       quantityThousandths: Value(quantityThousandths),
@@ -3217,6 +3704,7 @@ class MovementData extends DataClass implements Insertable<MovementData> {
       productId: serializer.fromJson<int>(json['productId']),
       personId: serializer.fromJson<int?>(json['personId']),
       sessionId: serializer.fromJson<int?>(json['sessionId']),
+      shiftId: serializer.fromJson<int?>(json['shiftId']),
       type: serializer.fromJson<String>(json['type']),
       zone: serializer.fromJson<String>(json['zone']),
       quantityThousandths: serializer.fromJson<int>(
@@ -3237,6 +3725,7 @@ class MovementData extends DataClass implements Insertable<MovementData> {
       'productId': serializer.toJson<int>(productId),
       'personId': serializer.toJson<int?>(personId),
       'sessionId': serializer.toJson<int?>(sessionId),
+      'shiftId': serializer.toJson<int?>(shiftId),
       'type': serializer.toJson<String>(type),
       'zone': serializer.toJson<String>(zone),
       'quantityThousandths': serializer.toJson<int>(quantityThousandths),
@@ -3253,6 +3742,7 @@ class MovementData extends DataClass implements Insertable<MovementData> {
     int? productId,
     Value<int?> personId = const Value.absent(),
     Value<int?> sessionId = const Value.absent(),
+    Value<int?> shiftId = const Value.absent(),
     String? type,
     String? zone,
     int? quantityThousandths,
@@ -3266,6 +3756,7 @@ class MovementData extends DataClass implements Insertable<MovementData> {
     productId: productId ?? this.productId,
     personId: personId.present ? personId.value : this.personId,
     sessionId: sessionId.present ? sessionId.value : this.sessionId,
+    shiftId: shiftId.present ? shiftId.value : this.shiftId,
     type: type ?? this.type,
     zone: zone ?? this.zone,
     quantityThousandths: quantityThousandths ?? this.quantityThousandths,
@@ -3285,6 +3776,7 @@ class MovementData extends DataClass implements Insertable<MovementData> {
       productId: data.productId.present ? data.productId.value : this.productId,
       personId: data.personId.present ? data.personId.value : this.personId,
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      shiftId: data.shiftId.present ? data.shiftId.value : this.shiftId,
       type: data.type.present ? data.type.value : this.type,
       zone: data.zone.present ? data.zone.value : this.zone,
       quantityThousandths: data.quantityThousandths.present
@@ -3309,6 +3801,7 @@ class MovementData extends DataClass implements Insertable<MovementData> {
           ..write('productId: $productId, ')
           ..write('personId: $personId, ')
           ..write('sessionId: $sessionId, ')
+          ..write('shiftId: $shiftId, ')
           ..write('type: $type, ')
           ..write('zone: $zone, ')
           ..write('quantityThousandths: $quantityThousandths, ')
@@ -3327,6 +3820,7 @@ class MovementData extends DataClass implements Insertable<MovementData> {
     productId,
     personId,
     sessionId,
+    shiftId,
     type,
     zone,
     quantityThousandths,
@@ -3344,6 +3838,7 @@ class MovementData extends DataClass implements Insertable<MovementData> {
           other.productId == this.productId &&
           other.personId == this.personId &&
           other.sessionId == this.sessionId &&
+          other.shiftId == this.shiftId &&
           other.type == this.type &&
           other.zone == this.zone &&
           other.quantityThousandths == this.quantityThousandths &&
@@ -3359,6 +3854,7 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
   final Value<int> productId;
   final Value<int?> personId;
   final Value<int?> sessionId;
+  final Value<int?> shiftId;
   final Value<String> type;
   final Value<String> zone;
   final Value<int> quantityThousandths;
@@ -3372,6 +3868,7 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
     this.productId = const Value.absent(),
     this.personId = const Value.absent(),
     this.sessionId = const Value.absent(),
+    this.shiftId = const Value.absent(),
     this.type = const Value.absent(),
     this.zone = const Value.absent(),
     this.quantityThousandths = const Value.absent(),
@@ -3386,6 +3883,7 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
     required int productId,
     this.personId = const Value.absent(),
     this.sessionId = const Value.absent(),
+    this.shiftId = const Value.absent(),
     required String type,
     required String zone,
     required int quantityThousandths,
@@ -3405,6 +3903,7 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
     Expression<int>? productId,
     Expression<int>? personId,
     Expression<int>? sessionId,
+    Expression<int>? shiftId,
     Expression<String>? type,
     Expression<String>? zone,
     Expression<int>? quantityThousandths,
@@ -3419,6 +3918,7 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
       if (productId != null) 'product_id': productId,
       if (personId != null) 'person_id': personId,
       if (sessionId != null) 'session_id': sessionId,
+      if (shiftId != null) 'shift_id': shiftId,
       if (type != null) 'type': type,
       if (zone != null) 'zone': zone,
       if (quantityThousandths != null)
@@ -3436,6 +3936,7 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
     Value<int>? productId,
     Value<int?>? personId,
     Value<int?>? sessionId,
+    Value<int?>? shiftId,
     Value<String>? type,
     Value<String>? zone,
     Value<int>? quantityThousandths,
@@ -3450,6 +3951,7 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
       productId: productId ?? this.productId,
       personId: personId ?? this.personId,
       sessionId: sessionId ?? this.sessionId,
+      shiftId: shiftId ?? this.shiftId,
       type: type ?? this.type,
       zone: zone ?? this.zone,
       quantityThousandths: quantityThousandths ?? this.quantityThousandths,
@@ -3477,6 +3979,9 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
     }
     if (sessionId.present) {
       map['session_id'] = Variable<int>(sessionId.value);
+    }
+    if (shiftId.present) {
+      map['shift_id'] = Variable<int>(shiftId.value);
     }
     if (type.present) {
       map['type'] = Variable<String>(type.value);
@@ -3510,6 +4015,7 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
           ..write('productId: $productId, ')
           ..write('personId: $personId, ')
           ..write('sessionId: $sessionId, ')
+          ..write('shiftId: $shiftId, ')
           ..write('type: $type, ')
           ..write('zone: $zone, ')
           ..write('quantityThousandths: $quantityThousandths, ')
@@ -4573,6 +5079,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ServicePointsTable servicePoints = $ServicePointsTable(this);
   late final $PointStocksTable pointStocks = $PointStocksTable(this);
   late final $WorkSessionsTable workSessions = $WorkSessionsTable(this);
+  late final $WorkShiftsTable workShifts = $WorkShiftsTable(this);
   late final $MovementsTable movements = $MovementsTable(this);
   late final $ReconciliationSnapshotsTable reconciliationSnapshots =
       $ReconciliationSnapshotsTable(this);
@@ -4592,6 +5099,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_movements_point_person',
     'CREATE INDEX idx_movements_point_person ON movements (service_point_id, person_id)',
   );
+  late final Index idxMovementsSessionShift = Index(
+    'idx_movements_session_shift',
+    'CREATE INDEX idx_movements_session_shift ON movements (session_id, shift_id)',
+  );
   late final Index idxReconciliationSnapshotsPointCreated = Index(
     'idx_reconciliation_snapshots_point_created',
     'CREATE INDEX idx_reconciliation_snapshots_point_created ON reconciliation_snapshots (service_point_id, created_at)',
@@ -4599,6 +5110,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxWorkSessionsPointClosed = Index(
     'idx_work_sessions_point_closed',
     'CREATE INDEX idx_work_sessions_point_closed ON work_sessions (service_point_id, closed_at)',
+  );
+  late final Index idxWorkShiftsSessionClosed = Index(
+    'idx_work_shifts_session_closed',
+    'CREATE INDEX idx_work_shifts_session_closed ON work_shifts (session_id, closed_at)',
   );
   late final CatalogsDao catalogsDao = CatalogsDao(this as AppDatabase);
   late final ServicePointsDao servicePointsDao = ServicePointsDao(
@@ -4621,14 +5136,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     servicePoints,
     pointStocks,
     workSessions,
+    workShifts,
     movements,
     reconciliationSnapshots,
     idxMovementsPointCreated,
     idxMovementsPointSession,
     idxMovementsPointProduct,
     idxMovementsPointPerson,
+    idxMovementsSessionShift,
     idxReconciliationSnapshotsPointCreated,
     idxWorkSessionsPointClosed,
+    idxWorkShiftsSessionClosed,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -4649,6 +5167,27 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'work_sessions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('work_shifts', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'people',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('work_shifts', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'work_sessions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('movements', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'work_shifts',
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('movements', kind: UpdateKind.update)],
@@ -6147,18 +6686,38 @@ typedef $$PeopleTableCreateCompanionBuilder = PeopleCompanion Function({
   Value<int> id,
   required String name,
   Value<String?> alias,
+  Value<bool> canAttend,
   Value<bool> isActive,
 });
 typedef $$PeopleTableUpdateCompanionBuilder = PeopleCompanion Function({
   Value<int> id,
   Value<String> name,
   Value<String?> alias,
+  Value<bool> canAttend,
   Value<bool> isActive,
 });
 
 final class $$PeopleTableReferences
     extends BaseReferences<_$AppDatabase, $PeopleTable, PersonData> {
   $$PeopleTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$WorkShiftsTable, List<WorkShiftData>>
+  _workShiftsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.workShifts,
+    aliasName: 'people__id__work_shifts__person_id',
+  );
+
+  $$WorkShiftsTableProcessedTableManager get workShiftsRefs {
+    final manager = $$WorkShiftsTableTableManager(
+      $_db,
+      $_db.workShifts,
+    ).filter((f) => f.personId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_workShiftsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 
   static MultiTypedResultKey<$MovementsTable, List<MovementData>>
   _movementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
@@ -6203,10 +6762,40 @@ class $$PeopleTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get canAttend => $composableBuilder(
+    column: $table.canAttend,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<bool> get isActive => $composableBuilder(
     column: $table.isActive,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> workShiftsRefs(
+    Expression<bool> Function($$WorkShiftsTableFilterComposer f) f,
+  ) {
+    final $$WorkShiftsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.workShifts,
+      getReferencedColumn: (t) => t.personId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkShiftsTableFilterComposer(
+            $db: $db,
+            $table: $db.workShifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> movementsRefs(
     Expression<bool> Function($$MovementsTableFilterComposer f) f,
@@ -6258,6 +6847,11 @@ class $$PeopleTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get canAttend => $composableBuilder(
+    column: $table.canAttend,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isActive => $composableBuilder(
     column: $table.isActive,
     builder: (column) => ColumnOrderings(column),
@@ -6282,8 +6876,36 @@ class $$PeopleTableAnnotationComposer
   GeneratedColumn<String> get alias =>
       $composableBuilder(column: $table.alias, builder: (column) => column);
 
+  GeneratedColumn<bool> get canAttend =>
+      $composableBuilder(column: $table.canAttend, builder: (column) => column);
+
   GeneratedColumn<bool> get isActive =>
       $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  Expression<T> workShiftsRefs<T extends Object>(
+    Expression<T> Function($$WorkShiftsTableAnnotationComposer a) f,
+  ) {
+    final $$WorkShiftsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.workShifts,
+      getReferencedColumn: (t) => t.personId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkShiftsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.workShifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<T> movementsRefs<T extends Object>(
     Expression<T> Function($$MovementsTableAnnotationComposer a) f,
@@ -6324,7 +6946,7 @@ class $$PeopleTableTableManager
           $$PeopleTableUpdateCompanionBuilder,
           (PersonData, $$PeopleTableReferences),
           PersonData,
-          PrefetchHooks Function({bool movementsRefs})
+          PrefetchHooks Function({bool workShiftsRefs, bool movementsRefs})
         > {
   $$PeopleTableTableManager(_$AppDatabase db, $PeopleTable table)
     : super(
@@ -6342,11 +6964,13 @@ class $$PeopleTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String?> alias = const Value.absent(),
+                Value<bool> canAttend = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
               }) => PeopleCompanion(
                 id: id,
                 name: name,
                 alias: alias,
+                canAttend: canAttend,
                 isActive: isActive,
               ),
           createCompanionCallback:
@@ -6354,11 +6978,13 @@ class $$PeopleTableTableManager
                 Value<int> id = const Value.absent(),
                 required String name,
                 Value<String?> alias = const Value.absent(),
+                Value<bool> canAttend = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
               }) => PeopleCompanion.insert(
                 id: id,
                 name: name,
                 alias: alias,
+                canAttend: canAttend,
                 isActive: isActive,
               ),
           withReferenceMapper: (p0) => p0
@@ -6369,33 +6995,61 @@ class $$PeopleTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({movementsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (movementsRefs) db.movements],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (movementsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      PersonData,
-                      $PeopleTable,
-                      MovementData,
-                      $MovementsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$PeopleTableReferences
-                          ._movementsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$PeopleTableReferences(db, table, p0).movementsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'person_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({workShiftsRefs = false, movementsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (workShiftsRefs) db.workShifts,
+                    if (movementsRefs) db.movements,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (workShiftsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PersonData,
+                          $PeopleTable,
+                          WorkShiftData,
+                          $WorkShiftsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PeopleTableReferences
+                              ._workShiftsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PeopleTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).workShiftsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'person_id',
+                          typedResults: items,
+                        ),
+                      if (movementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PersonData,
+                          $PeopleTable,
+                          MovementData,
+                          $MovementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PeopleTableReferences
+                              ._movementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PeopleTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).movementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'person_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -6412,7 +7066,7 @@ typedef $$PeopleTableProcessedTableManager =
       $$PeopleTableUpdateCompanionBuilder,
       (PersonData, $$PeopleTableReferences),
       PersonData,
-      PrefetchHooks Function({bool movementsRefs})
+      PrefetchHooks Function({bool workShiftsRefs, bool movementsRefs})
     >;
 typedef $$ServicePointsTableCreateCompanionBuilder =
     ServicePointsCompanion Function({
@@ -7592,6 +8246,24 @@ final class $$WorkSessionsTableReferences
     );
   }
 
+  static MultiTypedResultKey<$WorkShiftsTable, List<WorkShiftData>>
+  _workShiftsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.workShifts,
+    aliasName: 'work_sessions__id__work_shifts__session_id',
+  );
+
+  $$WorkShiftsTableProcessedTableManager get workShiftsRefs {
+    final manager = $$WorkShiftsTableTableManager(
+      $_db,
+      $_db.workShifts,
+    ).filter((f) => f.sessionId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_workShiftsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$MovementsTable, List<MovementData>>
   _movementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.movements,
@@ -7661,6 +8333,31 @@ class $$WorkSessionsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> workShiftsRefs(
+    Expression<bool> Function($$WorkShiftsTableFilterComposer f) f,
+  ) {
+    final $$WorkShiftsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.workShifts,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkShiftsTableFilterComposer(
+            $db: $db,
+            $table: $db.workShifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<bool> movementsRefs(
@@ -7788,6 +8485,31 @@ class $$WorkSessionsTableAnnotationComposer
     return composer;
   }
 
+  Expression<T> workShiftsRefs<T extends Object>(
+    Expression<T> Function($$WorkShiftsTableAnnotationComposer a) f,
+  ) {
+    final $$WorkShiftsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.workShifts,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkShiftsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.workShifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> movementsRefs<T extends Object>(
     Expression<T> Function($$MovementsTableAnnotationComposer a) f,
   ) {
@@ -7827,7 +8549,11 @@ class $$WorkSessionsTableTableManager
           $$WorkSessionsTableUpdateCompanionBuilder,
           (WorkSessionData, $$WorkSessionsTableReferences),
           WorkSessionData,
-          PrefetchHooks Function({bool servicePointId, bool movementsRefs})
+          PrefetchHooks Function({
+            bool servicePointId,
+            bool workShiftsRefs,
+            bool movementsRefs,
+          })
         > {
   $$WorkSessionsTableTableManager(_$AppDatabase db, $WorkSessionsTable table)
     : super(
@@ -7877,10 +8603,17 @@ class $$WorkSessionsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({servicePointId = false, movementsRefs = false}) {
+              ({
+                servicePointId = false,
+                workShiftsRefs = false,
+                movementsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
-                  explicitlyWatchedTables: [if (movementsRefs) db.movements],
+                  explicitlyWatchedTables: [
+                    if (workShiftsRefs) db.workShifts,
+                    if (movementsRefs) db.movements,
+                  ],
                   addJoins:
                       <
                         T extends TableManagerState<
@@ -7913,6 +8646,26 @@ class $$WorkSessionsTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (workShiftsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          WorkSessionData,
+                          $WorkSessionsTable,
+                          WorkShiftData,
+                          $WorkShiftsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$WorkSessionsTableReferences
+                              ._workShiftsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$WorkSessionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).workShiftsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'session_id',
+                          typedResults: items,
+                        ),
                       if (movementsRefs)
                         await $_getPrefetchedDataByColumns<
                           WorkSessionData,
@@ -7953,7 +8706,519 @@ typedef $$WorkSessionsTableProcessedTableManager =
       $$WorkSessionsTableUpdateCompanionBuilder,
       (WorkSessionData, $$WorkSessionsTableReferences),
       WorkSessionData,
-      PrefetchHooks Function({bool servicePointId, bool movementsRefs})
+      PrefetchHooks Function({
+        bool servicePointId,
+        bool workShiftsRefs,
+        bool movementsRefs,
+      })
+    >;
+typedef $$WorkShiftsTableCreateCompanionBuilder = WorkShiftsCompanion Function({
+  Value<int> id,
+  required int sessionId,
+  Value<int?> personId,
+  Value<String?> label,
+  required DateTime openedAt,
+  Value<DateTime?> closedAt,
+});
+typedef $$WorkShiftsTableUpdateCompanionBuilder = WorkShiftsCompanion Function({
+  Value<int> id,
+  Value<int> sessionId,
+  Value<int?> personId,
+  Value<String?> label,
+  Value<DateTime> openedAt,
+  Value<DateTime?> closedAt,
+});
+
+final class $$WorkShiftsTableReferences
+    extends BaseReferences<_$AppDatabase, $WorkShiftsTable, WorkShiftData> {
+  $$WorkShiftsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $WorkSessionsTable _sessionIdTable(_$AppDatabase db) =>
+      db.workSessions.createAlias('work_shifts__session_id__work_sessions__id');
+
+  $$WorkSessionsTableProcessedTableManager get sessionId {
+    final $_column = $_itemColumn<int>('session_id')!;
+
+    final manager = $$WorkSessionsTableTableManager(
+      $_db,
+      $_db.workSessions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sessionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PeopleTable _personIdTable(_$AppDatabase db) =>
+      db.people.createAlias('work_shifts__person_id__people__id');
+
+  $$PeopleTableProcessedTableManager? get personId {
+    final $_column = $_itemColumn<int>('person_id');
+    if ($_column == null) return null;
+    final manager = $$PeopleTableTableManager(
+      $_db,
+      $_db.people,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_personIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$MovementsTable, List<MovementData>>
+  _movementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.movements,
+    aliasName: 'work_shifts__id__movements__shift_id',
+  );
+
+  $$MovementsTableProcessedTableManager get movementsRefs {
+    final manager = $$MovementsTableTableManager(
+      $_db,
+      $_db.movements,
+    ).filter((f) => f.shiftId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_movementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$WorkShiftsTableFilterComposer
+    extends Composer<_$AppDatabase, $WorkShiftsTable> {
+  $$WorkShiftsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get openedAt => $composableBuilder(
+    column: $table.openedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get closedAt => $composableBuilder(
+    column: $table.closedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$WorkSessionsTableFilterComposer get sessionId {
+    final $$WorkSessionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.workSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkSessionsTableFilterComposer(
+            $db: $db,
+            $table: $db.workSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PeopleTableFilterComposer get personId {
+    final $$PeopleTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.personId,
+      referencedTable: $db.people,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PeopleTableFilterComposer(
+            $db: $db,
+            $table: $db.people,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> movementsRefs(
+    Expression<bool> Function($$MovementsTableFilterComposer f) f,
+  ) {
+    final $$MovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.movements,
+      getReferencedColumn: (t) => t.shiftId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.movements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$WorkShiftsTableOrderingComposer
+    extends Composer<_$AppDatabase, $WorkShiftsTable> {
+  $$WorkShiftsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get openedAt => $composableBuilder(
+    column: $table.openedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get closedAt => $composableBuilder(
+    column: $table.closedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$WorkSessionsTableOrderingComposer get sessionId {
+    final $$WorkSessionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.workSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkSessionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.workSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PeopleTableOrderingComposer get personId {
+    final $$PeopleTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.personId,
+      referencedTable: $db.people,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PeopleTableOrderingComposer(
+            $db: $db,
+            $table: $db.people,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WorkShiftsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WorkShiftsTable> {
+  $$WorkShiftsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get openedAt =>
+      $composableBuilder(column: $table.openedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get closedAt =>
+      $composableBuilder(column: $table.closedAt, builder: (column) => column);
+
+  $$WorkSessionsTableAnnotationComposer get sessionId {
+    final $$WorkSessionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.workSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkSessionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.workSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PeopleTableAnnotationComposer get personId {
+    final $$PeopleTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.personId,
+      referencedTable: $db.people,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PeopleTableAnnotationComposer(
+            $db: $db,
+            $table: $db.people,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> movementsRefs<T extends Object>(
+    Expression<T> Function($$MovementsTableAnnotationComposer a) f,
+  ) {
+    final $$MovementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.movements,
+      getReferencedColumn: (t) => t.shiftId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MovementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.movements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$WorkShiftsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WorkShiftsTable,
+          WorkShiftData,
+          $$WorkShiftsTableFilterComposer,
+          $$WorkShiftsTableOrderingComposer,
+          $$WorkShiftsTableAnnotationComposer,
+          $$WorkShiftsTableCreateCompanionBuilder,
+          $$WorkShiftsTableUpdateCompanionBuilder,
+          (WorkShiftData, $$WorkShiftsTableReferences),
+          WorkShiftData,
+          PrefetchHooks Function({
+            bool sessionId,
+            bool personId,
+            bool movementsRefs,
+          })
+        > {
+  $$WorkShiftsTableTableManager(_$AppDatabase db, $WorkShiftsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WorkShiftsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WorkShiftsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WorkShiftsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> sessionId = const Value.absent(),
+                Value<int?> personId = const Value.absent(),
+                Value<String?> label = const Value.absent(),
+                Value<DateTime> openedAt = const Value.absent(),
+                Value<DateTime?> closedAt = const Value.absent(),
+              }) => WorkShiftsCompanion(
+                id: id,
+                sessionId: sessionId,
+                personId: personId,
+                label: label,
+                openedAt: openedAt,
+                closedAt: closedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int sessionId,
+                Value<int?> personId = const Value.absent(),
+                Value<String?> label = const Value.absent(),
+                required DateTime openedAt,
+                Value<DateTime?> closedAt = const Value.absent(),
+              }) => WorkShiftsCompanion.insert(
+                id: id,
+                sessionId: sessionId,
+                personId: personId,
+                label: label,
+                openedAt: openedAt,
+                closedAt: closedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$WorkShiftsTable, WorkShiftData>(table),
+                  $$WorkShiftsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({sessionId = false, personId = false, movementsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [if (movementsRefs) db.movements],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (sessionId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.sessionId,
+                            referencedTable: $$WorkShiftsTableReferences
+                                ._sessionIdTable(db),
+                            referencedColumn: $$WorkShiftsTableReferences
+                                ._sessionIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (personId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.personId,
+                            referencedTable: $$WorkShiftsTableReferences
+                                ._personIdTable(db),
+                            referencedColumn: $$WorkShiftsTableReferences
+                                ._personIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (movementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          WorkShiftData,
+                          $WorkShiftsTable,
+                          MovementData,
+                          $MovementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$WorkShiftsTableReferences
+                              ._movementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$WorkShiftsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).movementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'shift_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$WorkShiftsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WorkShiftsTable,
+      WorkShiftData,
+      $$WorkShiftsTableFilterComposer,
+      $$WorkShiftsTableOrderingComposer,
+      $$WorkShiftsTableAnnotationComposer,
+      $$WorkShiftsTableCreateCompanionBuilder,
+      $$WorkShiftsTableUpdateCompanionBuilder,
+      (WorkShiftData, $$WorkShiftsTableReferences),
+      WorkShiftData,
+      PrefetchHooks Function({
+        bool sessionId,
+        bool personId,
+        bool movementsRefs,
+      })
     >;
 typedef $$MovementsTableCreateCompanionBuilder = MovementsCompanion Function({
   Value<int> id,
@@ -7961,6 +9226,7 @@ typedef $$MovementsTableCreateCompanionBuilder = MovementsCompanion Function({
   required int productId,
   Value<int?> personId,
   Value<int?> sessionId,
+  Value<int?> shiftId,
   required String type,
   required String zone,
   required int quantityThousandths,
@@ -7975,6 +9241,7 @@ typedef $$MovementsTableUpdateCompanionBuilder = MovementsCompanion Function({
   Value<int> productId,
   Value<int?> personId,
   Value<int?> sessionId,
+  Value<int?> shiftId,
   Value<String> type,
   Value<String> zone,
   Value<int> quantityThousandths,
@@ -8051,6 +9318,23 @@ final class $$MovementsTableReferences
       $_db.workSessions,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_sessionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $WorkShiftsTable _shiftIdTable(_$AppDatabase db) =>
+      db.workShifts.createAlias('movements__shift_id__work_shifts__id');
+
+  $$WorkShiftsTableProcessedTableManager? get shiftId {
+    final $_column = $_itemColumn<int>('shift_id');
+    if ($_column == null) return null;
+    final manager = $$WorkShiftsTableTableManager(
+      $_db,
+      $_db.workShifts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_shiftIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -8190,6 +9474,29 @@ class $$MovementsTableFilterComposer
           }) => $$WorkSessionsTableFilterComposer(
             $db: $db,
             $table: $db.workSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$WorkShiftsTableFilterComposer get shiftId {
+    final $$WorkShiftsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shiftId,
+      referencedTable: $db.workShifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkShiftsTableFilterComposer(
+            $db: $db,
+            $table: $db.workShifts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8340,6 +9647,29 @@ class $$MovementsTableOrderingComposer
     );
     return composer;
   }
+
+  $$WorkShiftsTableOrderingComposer get shiftId {
+    final $$WorkShiftsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shiftId,
+      referencedTable: $db.workShifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkShiftsTableOrderingComposer(
+            $db: $db,
+            $table: $db.workShifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$MovementsTableAnnotationComposer
@@ -8472,6 +9802,29 @@ class $$MovementsTableAnnotationComposer
     );
     return composer;
   }
+
+  $$WorkShiftsTableAnnotationComposer get shiftId {
+    final $$WorkShiftsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shiftId,
+      referencedTable: $db.workShifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkShiftsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.workShifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$MovementsTableTableManager
@@ -8492,6 +9845,7 @@ class $$MovementsTableTableManager
             bool productId,
             bool personId,
             bool sessionId,
+            bool shiftId,
           })
         > {
   $$MovementsTableTableManager(_$AppDatabase db, $MovementsTable table)
@@ -8512,6 +9866,7 @@ class $$MovementsTableTableManager
                 Value<int> productId = const Value.absent(),
                 Value<int?> personId = const Value.absent(),
                 Value<int?> sessionId = const Value.absent(),
+                Value<int?> shiftId = const Value.absent(),
                 Value<String> type = const Value.absent(),
                 Value<String> zone = const Value.absent(),
                 Value<int> quantityThousandths = const Value.absent(),
@@ -8525,6 +9880,7 @@ class $$MovementsTableTableManager
                 productId: productId,
                 personId: personId,
                 sessionId: sessionId,
+                shiftId: shiftId,
                 type: type,
                 zone: zone,
                 quantityThousandths: quantityThousandths,
@@ -8540,6 +9896,7 @@ class $$MovementsTableTableManager
                 required int productId,
                 Value<int?> personId = const Value.absent(),
                 Value<int?> sessionId = const Value.absent(),
+                Value<int?> shiftId = const Value.absent(),
                 required String type,
                 required String zone,
                 required int quantityThousandths,
@@ -8553,6 +9910,7 @@ class $$MovementsTableTableManager
                 productId: productId,
                 personId: personId,
                 sessionId: sessionId,
+                shiftId: shiftId,
                 type: type,
                 zone: zone,
                 quantityThousandths: quantityThousandths,
@@ -8575,6 +9933,7 @@ class $$MovementsTableTableManager
                 productId = false,
                 personId = false,
                 sessionId = false,
+                shiftId = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -8639,6 +9998,17 @@ class $$MovementsTableTableManager
                                 .id,
                           ) as T;
                         }
+                        if (shiftId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.shiftId,
+                            referencedTable: $$MovementsTableReferences
+                                ._shiftIdTable(db),
+                            referencedColumn: $$MovementsTableReferences
+                                ._shiftIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
                         return state;
                       },
@@ -8668,6 +10038,7 @@ typedef $$MovementsTableProcessedTableManager =
         bool productId,
         bool personId,
         bool sessionId,
+        bool shiftId,
       })
     >;
 typedef $$ReconciliationSnapshotsTableCreateCompanionBuilder =
@@ -9460,6 +10831,8 @@ class $AppDatabaseManager {
       $$PointStocksTableTableManager(_db, _db.pointStocks);
   $$WorkSessionsTableTableManager get workSessions =>
       $$WorkSessionsTableTableManager(_db, _db.workSessions);
+  $$WorkShiftsTableTableManager get workShifts =>
+      $$WorkShiftsTableTableManager(_db, _db.workShifts);
   $$MovementsTableTableManager get movements =>
       $$MovementsTableTableManager(_db, _db.movements);
   $$ReconciliationSnapshotsTableTableManager get reconciliationSnapshots =>

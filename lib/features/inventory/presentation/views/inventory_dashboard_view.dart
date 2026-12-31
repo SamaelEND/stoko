@@ -10,6 +10,7 @@ import '../../../../core/presentation/widgets/content_bounds.dart';
 import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/presentation/widgets/smart_search_bar.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/utils/extensions/notification_utils.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../catalogs/domain/entities/person.dart';
 import '../../../catalogs/domain/utils/product_sku_generator.dart';
@@ -79,7 +80,6 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
     required MovementType type,
   }) async {
     final cubit = context.read<InventoryCubit>();
-    final messenger = ScaffoldMessenger.of(context);
     final saved = await showQuickSaleSheet(
       context: context,
       servicePointId: servicePointId,
@@ -89,11 +89,11 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
       onSubmit: cubit.registerMovement,
       onGoToPeople: widget.onGoToPeople,
     );
-    if (saved == true && mounted) {
+    if (saved == true && context.mounted) {
       final msg = type == MovementType.purchase
           ? 'Compra registrada.'
           : 'Surtido a Venta registrado.';
-      messenger.showSnackBar(SnackBar(content: Text(msg)));
+      context.showNotificationSuccess(message: msg);
     }
   }
 
@@ -105,7 +105,6 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
     required List<Person> activePeople,
   }) async {
     final cubit = context.read<InventoryCubit>();
-    final messenger = ScaffoldMessenger.of(context);
     final saved = await showMovementBottomSheet(
       context: context,
       servicePointId: servicePointId,
@@ -115,10 +114,8 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
       onSubmit: cubit.registerMovement,
       onGoToPeople: widget.onGoToPeople,
     );
-    if (saved == true && mounted) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Movimiento registrado.')),
-      );
+    if (saved == true && context.mounted) {
+      context.showNotificationSuccess(message: 'Movimiento registrado.');
     }
   }
 

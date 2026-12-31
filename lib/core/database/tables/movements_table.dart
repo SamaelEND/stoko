@@ -4,6 +4,7 @@ import 'people_table.dart';
 import 'products_table.dart';
 import 'service_points_table.dart';
 import 'work_sessions_table.dart';
+import 'work_shifts_table.dart';
 
 /// Bitácora inmutable de movimientos de inventario con cantidades en milésimas.
 @DataClassName('MovementData')
@@ -23,6 +24,10 @@ import 'work_sessions_table.dart';
   name: 'idx_movements_point_person',
   columns: {#servicePointId, #personId},
 )
+@TableIndex(
+  name: 'idx_movements_session_shift',
+  columns: {#sessionId, #shiftId},
+)
 class Movements extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get servicePointId => integer().references(ServicePoints, #id)();
@@ -30,6 +35,11 @@ class Movements extends Table {
   IntColumn get personId => integer().nullable().references(People, #id)();
   IntColumn get sessionId => integer().nullable().references(
     WorkSessions,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  IntColumn get shiftId => integer().nullable().references(
+    WorkShifts,
     #id,
     onDelete: KeyAction.setNull,
   )();

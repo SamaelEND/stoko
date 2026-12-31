@@ -142,15 +142,17 @@ final class CreatePersonDaoParams extends Equatable {
   const CreatePersonDaoParams({
     required this.name,
     this.alias,
+    this.canAttend = true,
     this.isActive = true,
   });
 
   final String name;
   final String? alias;
+  final bool canAttend;
   final bool isActive;
 
   @override
-  List<Object?> get props => [name, alias, isActive];
+  List<Object?> get props => [name, alias, canAttend, isActive];
 }
 
 final class UpdatePersonDaoParams extends Equatable {
@@ -158,16 +160,18 @@ final class UpdatePersonDaoParams extends Equatable {
     required this.id,
     required this.name,
     this.alias,
+    this.canAttend = true,
     required this.isActive,
   });
 
   final int id;
   final String name;
   final String? alias;
+  final bool canAttend;
   final bool isActive;
 
   @override
-  List<Object?> get props => [id, name, alias, isActive];
+  List<Object?> get props => [id, name, alias, canAttend, isActive];
 }
 
 /// DAO para CRUD de categorías, productos, presentaciones y personal.
@@ -367,6 +371,7 @@ class CatalogsDao extends DatabaseAccessor<AppDatabase>
       PeopleCompanion.insert(
         name: params.name,
         alias: Value(params.alias),
+        canAttend: Value(params.canAttend),
         isActive: Value(params.isActive),
       ),
     );
@@ -380,6 +385,7 @@ class CatalogsDao extends DatabaseAccessor<AppDatabase>
           PeopleCompanion(
             name: Value(params.name),
             alias: Value(params.alias),
+            canAttend: Value(params.canAttend),
             isActive: Value(params.isActive),
           ),
         );
