@@ -81,7 +81,6 @@ _seedEnv() async {
     getPointInventory: GetPointInventoryUseCase(invRepo),
     getRecentMovements: GetRecentMovementsUseCase(invRepo),
     registerMovement: RegisterMovementUseCase(invRepo),
-    voidMovement: VoidMovementUseCase(invRepo),
     registerPhysicalCount: RegisterPhysicalCountUseCase(invRepo),
   );
   final reportsCubit = ReportsCubit(
@@ -223,42 +222,11 @@ void main() {
       await tester.tap(find.text('Mostrar ventas'));
       await tester.pumpAndSettle();
 
-      // La venta registrada aparece listada debajo con cantidad, cliente y monto.
+      // La venta registrada aparece listada debajo con cantidad, cliente y monto, sin botón anular.
       expect(find.text('Coca-Cola 600ml'), findsOneWidget);
       expect(find.text('3 pza'), findsOneWidget);
       expect(find.textContaining('90.00'), findsWidgets);
-
-      // Abrir anulación: debe mostrar chips 1, 2, 3 y permitir anular parcialmente 1 pieza.
-      await tester.tap(find.byTooltip('Anular venta'));
-      await tester.pumpAndSettle();
-      expect(find.widgetWithText(ChoiceChip, '1'), findsOneWidget);
-      expect(find.widgetWithText(ChoiceChip, '2'), findsOneWidget);
-      expect(find.widgetWithText(ChoiceChip, '3'), findsOneWidget);
-
-      await tester.tap(find.widgetWithText(ChoiceChip, '1'));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Razón de anulación'),
-        'Devolución de 1 pieza',
-      );
-      await tester.tap(find.text('Anular parcial'));
-      await tester.pumpAndSettle();
-
-      // Confirma el diálogo obligatorio de seguridad.
-      expect(find.text('Confirmar anulación'), findsWidgets);
-      await tester.tap(
-        find.widgetWithText(FilledButton, 'Confirmar anulación'),
-      );
-      await tester.pumpAndSettle();
-
-      // La venta vigente queda con 2 pza y en bitácora aparece el registro anulado de 1 pza.
-      expect(find.text('2 pza'), findsOneWidget);
-      final voidedLog = env.reportsCubit.state.movementLog
-          .where((e) => e.movement.isVoided)
-          .toList();
-      expect(voidedLog.length, 1);
-      expect(voidedLog.first.movement.quantity, Quantity.fromInt(1));
-      expect(voidedLog.first.movement.note, contains('Anulación parcial'));
+      expect(find.byTooltip('Anular venta'), findsNothing);
 
       // La preferencia de "Mostrar ventas" persiste en SharedPreferences al reabrir la vista.
       final prefsAfterShow = await SharedPreferences.getInstance();

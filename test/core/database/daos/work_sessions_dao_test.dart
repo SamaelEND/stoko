@@ -153,16 +153,6 @@ void main() {
     );
     expect(afterClose.sessionId, isNull);
 
-    // Anulación parcial de la venta conserva el sessionId original
-    final partialVoid = await db.movementsDao.voidMovement(
-      sale.id,
-      reason: 'Error de captura',
-      quantityThousandths: 1000,
-      voidedAt: DateTime.utc(2026, 12, 31, 5),
-    );
-    expect(partialVoid.isVoided, isTrue);
-    expect(partialVoid.sessionId, session.id);
-
     // Filtro de consumo por personal por sesión vs sin sesión
     final inSessionConsumption = await db.reportsDao.getConsumptionByPerson(
       servicePointId: pointId,

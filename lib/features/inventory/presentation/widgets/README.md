@@ -10,5 +10,4 @@
 | `quick_sale_sheet.dart` | Modal adaptativo para registrar ventas (cantidad 1 y monto autocalculado), devoluciones de cliente, uso interno, compras o surtido rápido. | Desde `SalesView` e `InventoryDashboardView`. |
 | `sale_row_card.dart` | Tarjeta de venta registrada, placeholder oculto, filtro `SalesFilterAnchor` y acciones de cabecera. | En `SalesView`. |
 | `sales_list_section.dart` | Sección desplazable del cuerpo de Ventas (estados vacíos y lista de tarjetas a ancho completo). | En `SalesView`. |
-| `void_sale_dialog.dart` | Diálogo estándar (`AppDialog`) para anular total o parcialmente una venta con chips rápidos y motivo. | Desde el botón anular de `SaleRowCard` en `SalesView`. |
 | `work_session_controls.dart` | Chip `WorkSessionStatusChip` y texto de sesión activa para `AppPageHeader`, modal adaptativo (`showAppBottomSheet` + `AppModalLayout`) para iniciar sesión y confirmación de cierre (`showAppConfirmDialog`). | Exclusivamente en `SalesView`. |

@@ -39,7 +39,7 @@ enum ReportSection {
 
   String get title => switch (this) {
     ReportSection.reconciliation => 'Corte',
-    ReportSection.sales => 'Ventas',
+    ReportSection.sales => 'Historial de ventas',
     ReportSection.log => 'Bitácora',
     ReportSection.consumption => 'Consumos',
   };

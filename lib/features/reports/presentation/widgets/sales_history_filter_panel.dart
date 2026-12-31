@@ -24,7 +24,6 @@ class SalesHistoryFilterPanel extends StatefulWidget {
     required this.categories,
     required this.selectedCategoryIds,
     required this.countByCategory,
-    required this.includeVoided,
     required this.filteredCount,
     required this.totalCount,
     this.timezoneId,
@@ -34,7 +33,6 @@ class SalesHistoryFilterPanel extends StatefulWidget {
     required this.onClearSessions,
     required this.onToggleCategory,
     required this.onClearCategories,
-    required this.onIncludeVoidedChanged,
     required this.onClearAll,
     required this.onClose,
   });
@@ -48,7 +46,6 @@ class SalesHistoryFilterPanel extends StatefulWidget {
   final List<Category> categories;
   final Set<int> selectedCategoryIds;
   final Map<int, int> countByCategory;
-  final bool includeVoided;
   final int filteredCount;
   final int totalCount;
   final String? timezoneId;
@@ -58,7 +55,6 @@ class SalesHistoryFilterPanel extends StatefulWidget {
   final VoidCallback onClearSessions;
   final ValueChanged<int> onToggleCategory;
   final VoidCallback onClearCategories;
-  final ValueChanged<bool> onIncludeVoidedChanged;
   final VoidCallback onClearAll;
   final VoidCallback onClose;
 
@@ -72,7 +68,6 @@ class _SalesHistoryFilterPanelState extends State<SalesHistoryFilterPanel> {
   late Set<int> _localSessionIds = Set<int>.from(widget.selectedSessionIds);
   late bool _localWithoutSession = widget.filterWithoutSession;
   late Set<int> _localCategoryIds = Set<int>.from(widget.selectedCategoryIds);
-  late bool _localIncludeVoided = widget.includeVoided;
   _SalesHistoryAccordion? _expanded;
 
   @override
@@ -82,7 +77,6 @@ class _SalesHistoryFilterPanelState extends State<SalesHistoryFilterPanel> {
     _localSessionIds = Set<int>.from(widget.selectedSessionIds);
     _localWithoutSession = widget.filterWithoutSession;
     _localCategoryIds = Set<int>.from(widget.selectedCategoryIds);
-    _localIncludeVoided = widget.includeVoided;
   }
 
   void _toggleAccordion(_SalesHistoryAccordion section) {
@@ -98,8 +92,7 @@ class _SalesHistoryFilterPanelState extends State<SalesHistoryFilterPanel> {
     final localActiveCount =
         (_localDayFilter.isActive ? 1 : 0) +
         sessionCount +
-        _localCategoryIds.length +
-        (_localIncludeVoided ? 1 : 0);
+        _localCategoryIds.length;
     final showSessionsSection =
         widget.visibleSessions.isNotEmpty || widget.withoutSessionCount > 0;
 
@@ -115,7 +108,6 @@ class _SalesHistoryFilterPanelState extends State<SalesHistoryFilterPanel> {
           _localSessionIds.clear();
           _localWithoutSession = false;
           _localCategoryIds.clear();
-          _localIncludeVoided = false;
         });
       },
       onClose: widget.onClose,
@@ -126,17 +118,6 @@ class _SalesHistoryFilterPanelState extends State<SalesHistoryFilterPanel> {
           onChanged: (next) {
             widget.onDayFilterChanged(next);
             setState(() => _localDayFilter = next);
-          },
-        ),
-        const SizedBox(height: AppInsets.md),
-        const AppFilterSectionLabel(label: 'ESTADO'),
-        const SizedBox(height: AppInsets.xs),
-        AppFilterSegmentedBar<bool>(
-          selected: _localIncludeVoided,
-          options: const [(false, 'Solo vigentes'), (true, 'Incluir anuladas')],
-          onChanged: (value) {
-            widget.onIncludeVoidedChanged(value);
-            setState(() => _localIncludeVoided = value);
           },
         ),
         if (showSessionsSection) ...[

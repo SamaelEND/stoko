@@ -110,7 +110,7 @@ class ProductPackageDraftCard extends StatelessWidget {
             const SizedBox(height: AppInsets.xs),
             TextFormField(
               controller: draft.nameController,
-              textCapitalization: TextCapitalization.sentences,
+              textCapitalization: TextCapitalization.words,
               onChanged: (_) => onChanged(),
               decoration: const InputDecoration(
                 labelText: 'Nombre del empaque',

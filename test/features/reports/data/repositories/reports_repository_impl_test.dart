@@ -140,18 +140,6 @@ void main() {
         createdAt: DateTime(2026, 12, 12, 14),
       ),
     );
-    // Venta anulada no debe afectar el cuadre ni el total.
-    final voidedSale = await db.movementsDao.recordMovement(
-      RecordMovementDaoParams(
-        servicePointId: pointId,
-        productId: sodaId,
-        type: MovementType.sale,
-        zone: StockZone.sales,
-        quantityThousandths: 1000,
-        createdAt: DateTime(2026, 12, 12, 14, 30),
-      ),
-    );
-    await db.movementsDao.voidMovement(voidedSale.id);
 
     // Tortillas decimales: Compra 2.5 kg ($50.00), Venta 0.75 kg => Final 1.75 kg.
     await db.movementsDao.recordMovement(
@@ -222,19 +210,12 @@ void main() {
     expect(summaries.single.items.single.quantity, Quantity.fromInt(5));
   });
 
-  test(
-    'Bitácora filtra por persona y excluye anulados cuando se solicita',
-    () async {
-      final byPerson = await repository.getMovementLog(
-        MovementLogFilterParams(
-          servicePointId: pointId,
-          personId: pedroId,
-          includeVoided: false,
-        ),
-      );
-      final entries = (byPerson as Success<List<MovementLogEntry>>).value;
-      expect(entries, hasLength(1));
-      expect(entries.single.movement.type, MovementType.internalUse);
-    },
-  );
+  test('Bitácora filtra por persona', () async {
+    final byPerson = await repository.getMovementLog(
+      MovementLogFilterParams(servicePointId: pointId, personId: pedroId),
+    );
+    final entries = (byPerson as Success<List<MovementLogEntry>>).value;
+    expect(entries, hasLength(1));
+    expect(entries.single.movement.type, MovementType.internalUse);
+  });
 }

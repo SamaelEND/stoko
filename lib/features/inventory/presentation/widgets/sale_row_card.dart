@@ -13,30 +13,26 @@ import '../../../catalogs/domain/entities/category.dart';
 import '../../../reports/domain/entities/movement_log_entry.dart';
 import '../../domain/entities/movement_type.dart';
 
-/// Panel de filtros adaptativo para el listado de ventas del turno actual (estado y categoría).
+/// Panel de filtros adaptativo para el listado de ventas del turno actual (categoría).
 class SalesFilterAnchor extends StatelessWidget {
   const SalesFilterAnchor({
     super.key,
     required this.activeCount,
-    required this.includeVoided,
     required this.selectedCategoryIds,
     required this.activeCategories,
     required this.countByCategory,
     required this.filteredCount,
     required this.totalCount,
-    required this.onIncludeVoidedChanged,
     required this.onCategoriesChanged,
     required this.onClearAll,
   });
 
   final int activeCount;
-  final bool includeVoided;
   final Set<int> selectedCategoryIds;
   final List<Category> activeCategories;
   final Map<int, int> countByCategory;
   final int filteredCount;
   final int totalCount;
-  final ValueChanged<bool> onIncludeVoidedChanged;
   final ValueChanged<Set<int>> onCategoriesChanged;
   final VoidCallback onClearAll;
 
@@ -46,13 +42,10 @@ class SalesFilterAnchor extends StatelessWidget {
       activeCount: activeCount,
       sheetTitle: 'Filtrar ventas',
       contentBuilder: (filterContext, close) {
-        var localIncludeVoided = includeVoided;
         var localCategoryIds = {...selectedCategoryIds};
         return StatefulBuilder(
           builder: (context, setPanelState) {
-            final localActiveCount =
-                (localCategoryIds.isNotEmpty ? 1 : 0) +
-                (localIncludeVoided ? 1 : 0);
+            final localActiveCount = localCategoryIds.isNotEmpty ? 1 : 0;
             return AppFilterPanelFrame(
               title: 'Filtros',
               activeCount: localActiveCount,
@@ -61,27 +54,12 @@ class SalesFilterAnchor extends StatelessWidget {
               onClearAll: () {
                 onClearAll();
                 setPanelState(() {
-                  localIncludeVoided = false;
                   localCategoryIds = <int>{};
                 });
               },
               onClose: close,
               children: [
-                const AppFilterSectionLabel(label: 'ESTADO'),
-                const SizedBox(height: AppInsets.sm),
-                AppFilterSegmentedBar<bool>(
-                  selected: localIncludeVoided,
-                  options: const [
-                    (false, 'Solo vigentes'),
-                    (true, 'Incluir anuladas'),
-                  ],
-                  onChanged: (value) {
-                    onIncludeVoidedChanged(value);
-                    setPanelState(() => localIncludeVoided = value);
-                  },
-                ),
                 if (activeCategories.isNotEmpty) ...[
-                  const SizedBox(height: AppInsets.lg),
                   AppFilterSectionLabel(
                     label: 'CATEGORÍA',
                     actionLabel: localCategoryIds.isNotEmpty ? 'Todas' : null,
@@ -115,18 +93,11 @@ class SalesFilterAnchor extends StatelessWidget {
   }
 }
 
-/// Fila de tarjeta para el listado de ventas registradas en el punto activo.
+/// Fila de tarjeta para el listado de ventas y devoluciones de la sesión activa.
 class SaleRowCard extends StatelessWidget {
-  const SaleRowCard({
-    super.key,
-    required this.entry,
-    required this.canVoid,
-    required this.onVoid,
-  });
+  const SaleRowCard({super.key, required this.entry});
 
   final MovementLogEntry entry;
-  final bool canVoid;
-  final VoidCallback onVoid;
 
   @override
   Widget build(BuildContext context) {
@@ -135,11 +106,8 @@ class SaleRowCard extends StatelessWidget {
     final custom = context.customColors;
     final movement = entry.movement;
     final product = entry.product;
-    final isVoided = movement.isVoided;
     final isReturn = movement.type == MovementType.customerReturn;
-    final accent = isVoided
-        ? colors.error
-        : (isReturn ? custom.feedbackWarning : custom.feedbackSuccess);
+    final accent = isReturn ? custom.feedbackWarning : custom.feedbackSuccess;
     final qtyText =
         '${movement.quantity.format(allowDecimals: product.allowDecimals)} ${product.baseUnit}';
 
@@ -156,11 +124,9 @@ class SaleRowCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadii.chip),
             ),
             child: Icon(
-              isVoided
-                  ? Icons.cancel_outlined
-                  : (isReturn
-                        ? Icons.assignment_return_outlined
-                        : Icons.point_of_sale_rounded),
+              isReturn
+                  ? Icons.assignment_return_outlined
+                  : Icons.point_of_sale_rounded,
               size: 20,
               color: accent,
             ),
@@ -174,7 +140,6 @@ class SaleRowCard extends StatelessWidget {
                   product.name,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
-                    decoration: isVoided ? TextDecoration.lineThrough : null,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -206,10 +171,12 @@ class SaleRowCard extends StatelessWidget {
                     ),
                     if (movement.totalCost != null)
                       Text(
-                        '· ${Formatters.formatMoney(movement.totalCost!)}',
+                        isReturn
+                            ? '· -${Formatters.formatMoney(movement.totalCost!)}'
+                            : '· ${Formatters.formatMoney(movement.totalCost!)}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: custom.feedbackSuccess,
+                          color: accent,
                         ),
                       ),
                     if (isReturn)
@@ -217,14 +184,6 @@ class SaleRowCard extends StatelessWidget {
                         '· Devolución',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: custom.feedbackWarning,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    if (isVoided)
-                      Text(
-                        '· Anulada',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colors.error,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -245,12 +204,6 @@ class SaleRowCard extends StatelessWidget {
               ],
             ),
           ),
-          if (canVoid)
-            IconButton(
-              tooltip: 'Anular venta',
-              onPressed: onVoid,
-              icon: Icon(Icons.undo_rounded, color: colors.error),
-            ),
         ],
       ),
     );

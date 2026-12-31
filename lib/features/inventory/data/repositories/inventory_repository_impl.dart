@@ -127,28 +127,6 @@ class InventoryRepositoryImpl implements InventoryRepository {
     }
   }
 
-  @override
-  Future<Result<Movement>> voidMovement(
-    int movementId, {
-    String? reason,
-    Quantity? quantity,
-    bool sendToWaste = false,
-  }) async {
-    try {
-      final voided = await _movementsDao.voidMovement(
-        movementId,
-        reason: reason,
-        quantityThousandths: quantity == null
-            ? null
-            : QuantityMapper.toThousandths(quantity),
-        sendToWaste: sendToWaste,
-      );
-      return Success(InventoryMappers.movementFromData(voided));
-    } catch (error) {
-      return FailureResult(_mapError(error));
-    }
-  }
-
   Failure _mapError(Object error) {
     if (error is StateError) {
       return ValidationFailure(error.message);

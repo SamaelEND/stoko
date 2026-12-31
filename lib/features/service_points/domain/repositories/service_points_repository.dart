@@ -34,6 +34,16 @@ final class CreateServicePointParams extends Equatable {
   ];
 }
 
+final class RenameServicePointParams extends Equatable {
+  const RenameServicePointParams({required this.id, required this.name});
+
+  final int id;
+  final String name;
+
+  @override
+  List<Object?> get props => [id, name];
+}
+
 final class CloseServicePointParams extends Equatable {
   const CloseServicePointParams({required this.id, required this.endDate});
 
@@ -84,6 +94,10 @@ abstract interface class ServicePointsRepository {
 
   Future<Result<ServicePoint>> createServicePoint(
     CreateServicePointParams params,
+  );
+
+  Future<Result<ServicePoint>> renameServicePoint(
+    RenameServicePointParams params,
   );
 
   Future<Result<ServicePoint>> closeServicePoint(

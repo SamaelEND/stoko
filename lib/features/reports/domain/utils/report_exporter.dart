@@ -88,10 +88,60 @@ abstract final class ReportExporter {
     return csv.encode(table);
   }
 
+  /// Exporta el Historial de ventas y devoluciones a formato CSV plano.
+  static String buildSalesHistoryCsv(
+    List<MovementLogEntry> entries, {
+    Map<int, String> sessionLabelsById = const {},
+    String? timezoneId,
+  }) {
+    final table = <List<Object?>>[
+      [
+        'Fecha',
+        'Sesión',
+        'Tipo',
+        'SKU',
+        'Producto',
+        'Categoría',
+        'Cantidad',
+        'Unidad',
+        'Cliente',
+        'Monto',
+        'Nota',
+      ],
+      for (final entry in entries)
+        () {
+          final m = entry.movement;
+          final isReturn = m.type == MovementType.customerReturn;
+          final amount = m.totalCost == null
+              ? ''
+              : (isReturn
+                    ? '-${m.totalCost!.value.toStringAsFixed(2)}'
+                    : m.totalCost!.value.toStringAsFixed(2));
+          return [
+            Formatters.formatDateTime(m.createdAt, timezoneId: timezoneId),
+            m.sessionId == null
+                ? 'Sin sesión'
+                : (sessionLabelsById[m.sessionId!] ?? 'Sesión #${m.sessionId}'),
+            movementTypeLabel(m.type),
+            entry.product.sku,
+            entry.product.name,
+            entry.categoryName,
+            m.quantity.format(allowDecimals: entry.product.allowDecimals),
+            entry.product.baseUnit,
+            entry.person?.displayName ?? 'Cliente general',
+            amount,
+            m.note ?? '',
+          ];
+        }(),
+    ];
+    return csv.encode(table);
+  }
+
   /// Exporta la Bitácora filtrada a formato CSV estándar.
   static String buildMovementLogCsv(
     List<MovementLogEntry> entries, {
     Map<int, String> sessionLabelsById = const {},
+    String? timezoneId,
   }) {
     final includeSession = sessionLabelsById.isNotEmpty;
     final table = <List<Object?>>[
@@ -105,13 +155,15 @@ abstract final class ReportExporter {
         'Cantidad',
         'Unidad',
         'Persona',
-        'Costo',
+        'Monto / Costo',
         'Nota',
-        'Anulado',
       ],
       for (final entry in entries)
         [
-          Formatters.formatDateTime(entry.movement.createdAt),
+          Formatters.formatDateTime(
+            entry.movement.createdAt,
+            timezoneId: timezoneId,
+          ),
           if (includeSession)
             entry.movement.sessionId == null
                 ? 'Sin sesión'
@@ -128,7 +180,6 @@ abstract final class ReportExporter {
           entry.person?.displayName ?? '',
           entry.movement.totalCost?.toString() ?? '',
           entry.movement.note ?? '',
-          entry.movement.isVoided ? 'Sí' : 'No',
         ],
     ];
     return csv.encode(table);
@@ -153,13 +204,12 @@ abstract final class ReportExporter {
     for (final entry in entries) {
       final m = entry.movement;
       final qty = m.quantity.format(allowDecimals: entry.product.allowDecimals);
-      final status = m.isVoided ? ' [ANULADO]' : '';
       final sessionText = sessionLabelsById.isEmpty
           ? ''
           : ' · ${m.sessionId == null ? 'Sin sesión' : (sessionLabelsById[m.sessionId!] ?? 'Sesión #${m.sessionId}')}';
       final costText = m.totalCost != null ? ' · ${m.totalCost!.format()}' : '';
       buffer.writeln(
-        '• ${Formatters.formatDateTime(m.createdAt)} · ${movementTypeLabel(m.type)} · *${entry.product.name}* ($qty ${entry.product.baseUnit})$costText$sessionText$status',
+        '• ${Formatters.formatDateTime(m.createdAt)} · ${movementTypeLabel(m.type)} · *${entry.product.name}* ($qty ${entry.product.baseUnit})$costText$sessionText',
       );
     }
     return buffer.toString().trimRight();

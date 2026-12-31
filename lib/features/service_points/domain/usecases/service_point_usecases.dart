@@ -1,5 +1,6 @@
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/result.dart';
+import '../../../../core/utils/text_normalizer.dart';
 import '../entities/carry_over_mode.dart';
 import '../entities/service_point.dart';
 import '../entities/service_point_status.dart';
@@ -37,8 +38,8 @@ class CreateServicePointUseCase {
   final ServicePointsRepository _repository;
 
   Future<Result<ServicePoint>> call(CreateServicePointParams params) async {
-    final trimmedName = params.name.trim();
-    if (trimmedName.isEmpty) {
+    final normalizedName = TextNormalizer.toTitleCase(params.name);
+    if (normalizedName.isEmpty) {
       return const FailureResult(
         ValidationFailure('El nombre del punto de servicio es obligatorio.'),
       );
@@ -54,8 +55,9 @@ class CreateServicePointUseCase {
 
     return _repository.createServicePoint(
       CreateServicePointParams(
-        name: trimmedName,
+        name: normalizedName,
         startDate: params.startDate,
+        timezone: params.timezone,
         carryOverMode: params.carryOverMode,
         originPointId: params.carryOverMode == CarryOverMode.startEmpty
             ? null
@@ -64,6 +66,29 @@ class CreateServicePointUseCase {
             ? const {}
             : params.selectedProductIds,
       ),
+    );
+  }
+}
+
+class RenameServicePointUseCase {
+  const RenameServicePointUseCase(this._repository);
+
+  final ServicePointsRepository _repository;
+
+  Future<Result<ServicePoint>> call(RenameServicePointParams params) async {
+    if (params.id <= 0) {
+      return const FailureResult(
+        ValidationFailure('Punto de servicio inválido.'),
+      );
+    }
+    final normalizedName = TextNormalizer.toTitleCase(params.name);
+    if (normalizedName.isEmpty) {
+      return const FailureResult(
+        ValidationFailure('El nombre del punto de servicio es obligatorio.'),
+      );
+    }
+    return _repository.renameServicePoint(
+      RenameServicePointParams(id: params.id, name: normalizedName),
     );
   }
 }

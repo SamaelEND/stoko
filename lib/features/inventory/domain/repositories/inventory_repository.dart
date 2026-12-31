@@ -152,11 +152,4 @@ abstract interface class InventoryRepository {
   });
 
   Future<Result<Movement>> recordMovement(RecordMovementParams params);
-
-  Future<Result<Movement>> voidMovement(
-    int movementId, {
-    String? reason,
-    Quantity? quantity,
-    bool sendToWaste = false,
-  });
 }

@@ -50,7 +50,6 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
   final Set<int> _selectedSessionIds = {};
   bool _filterWithoutSession = false;
   final Set<int> _selectedCategoryIds = {};
-  bool _includeVoided = false;
 
   @override
   void dispose() {
@@ -66,7 +65,6 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
       _selectedSessionIds.clear();
       _filterWithoutSession = false;
       _selectedCategoryIds.clear();
-      _includeVoided = false;
     });
   }
 
@@ -104,7 +102,6 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
       selectedSessionIds: _selectedSessionIds,
       filterWithoutSession: _filterWithoutSession,
       selectedCategoryIds: _selectedCategoryIds,
-      includeVoided: _includeVoided,
       searchQuery: _searchQuery,
     );
     final result = SalesHistoryFilter.evaluate(
@@ -144,7 +141,6 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
                   categories: widget.categories,
                   selectedCategoryIds: _selectedCategoryIds,
                   countByCategory: result.countByCategory,
-                  includeVoided: _includeVoided,
                   filteredCount: filtered.length,
                   totalCount: result.allSalesEntries.length,
                   timezoneId: widget.timezoneId,
@@ -168,8 +164,6 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
                     }
                   }),
                   onClearCategories: () => setState(_selectedCategoryIds.clear),
-                  onIncludeVoidedChanged: (v) =>
-                      setState(() => _includeVoided = v),
                   onClearAll: _clearAllFilters,
                   onClose: close,
                 );
@@ -223,19 +217,18 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
         DataColumn(label: Text('Cliente')),
         DataColumn(label: Text('Sesión')),
         DataColumn(label: Text('Monto'), numeric: true),
-        DataColumn(label: Text('Estado')),
         DataColumn(label: Text('Nota')),
       ],
       rows: entries
           .map((entry) {
             final m = entry.movement;
             final isReturn = m.type == MovementType.customerReturn;
+            final accent = isReturn
+                ? custom.feedbackWarning
+                : custom.feedbackSuccess;
             final qty = m.quantity.format(
               allowDecimals: entry.product.allowDecimals,
             );
-            final strike = m.isVoided
-                ? const TextStyle(decoration: TextDecoration.lineThrough)
-                : null;
             final amountText = m.totalCost == null
                 ? '—'
                 : (isReturn
@@ -263,14 +256,7 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
                     ReportExporter.movementTypeLabel(m.type),
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: m.isVoided
-                          ? colors.error
-                          : (isReturn
-                                ? custom.feedbackWarning
-                                : custom.feedbackSuccess),
-                      decoration: m.isVoided
-                          ? TextDecoration.lineThrough
-                          : null,
+                      color: accent,
                     ),
                   ),
                 ),
@@ -285,9 +271,6 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
                           entry.product.name,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w600,
-                            decoration: m.isVoided
-                                ? TextDecoration.lineThrough
-                                : null,
                           ),
                         ),
                         Text(
@@ -307,18 +290,10 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
                     '$qty ${entry.product.baseUnit}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
-                      decoration: m.isVoided
-                          ? TextDecoration.lineThrough
-                          : null,
                     ),
                   ),
                 ),
-                DataCell(
-                  Text(
-                    entry.person?.displayName ?? 'Cliente general',
-                    style: strike,
-                  ),
-                ),
+                DataCell(Text(entry.person?.displayName ?? 'Cliente general')),
                 DataCell(
                   Text(
                     _sessionLabelFor(m.sessionId),
@@ -334,23 +309,7 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
                       fontWeight: m.totalCost != null ? FontWeight.w600 : null,
                       color: m.totalCost == null
                           ? colors.onSurfaceVariant
-                          : (m.isVoided
-                                ? colors.error
-                                : (isReturn
-                                      ? custom.feedbackWarning
-                                      : custom.feedbackSuccess)),
-                      decoration: m.isVoided
-                          ? TextDecoration.lineThrough
-                          : null,
-                    ),
-                  ),
-                ),
-                DataCell(
-                  Text(
-                    m.isVoided ? 'Anulada' : 'Vigente',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: m.isVoided ? colors.error : custom.feedbackSuccess,
+                          : accent,
                     ),
                   ),
                 ),
@@ -387,9 +346,7 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
       timezoneId: widget.timezoneId,
     );
     final typeLabel = ReportExporter.movementTypeLabel(m.type);
-    final accent = m.isVoided
-        ? colors.error
-        : (isReturn ? custom.feedbackWarning : custom.feedbackSuccess);
+    final accent = isReturn ? custom.feedbackWarning : custom.feedbackSuccess;
 
     return AppDataListCard(
       onTap: () => openReportDetailPage(
@@ -410,10 +367,6 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
           ReportDetailEntry(
             label: 'Sesión',
             value: _sessionLabelFor(m.sessionId),
-          ),
-          ReportDetailEntry(
-            label: 'Estado',
-            value: m.isVoided ? 'Anulada' : 'Vigente',
           ),
           if (m.totalCost != null)
             ReportDetailEntry(
@@ -437,7 +390,6 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
                   entry.product.name,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
-                    decoration: m.isVoided ? TextDecoration.lineThrough : null,
                   ),
                 ),
                 const SizedBox(height: AppInsets.xs),
@@ -447,16 +399,12 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
-                if (m.totalCost != null || m.isVoided) ...[
+                if (m.totalCost != null) ...[
                   const SizedBox(height: AppInsets.xs),
                   Text(
-                    [
-                      if (m.totalCost != null)
-                        isReturn
-                            ? '-${Formatters.formatMoney(m.totalCost!)}'
-                            : Formatters.formatMoney(m.totalCost!),
-                      if (m.isVoided) 'Anulada',
-                    ].join(' · '),
+                    isReturn
+                        ? '-${Formatters.formatMoney(m.totalCost!)}'
+                        : Formatters.formatMoney(m.totalCost!),
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: accent,
                       fontWeight: FontWeight.w700,
@@ -472,7 +420,6 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
               color: accent,
-              decoration: m.isVoided ? TextDecoration.lineThrough : null,
             ),
           ),
         ],

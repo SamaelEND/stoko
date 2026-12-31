@@ -1,27 +1,24 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/result.dart';
-import '../../../../core/value_objects/quantity.dart';
 import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/movement.dart';
 import '../../domain/repositories/inventory_repository.dart';
 import '../../domain/usecases/inventory_usecases.dart';
 import 'inventory_state.dart';
 
-/// Cubit operativo del Dashboard de inventario (Bodega/Venta, movimientos, conteo físico y anulaciones).
+/// Cubit operativo del Dashboard de inventario (Bodega/Venta, movimientos y conteo físico).
 class InventoryCubit extends Cubit<InventoryState> {
   InventoryCubit({
     required this._getPointInventory,
     required this._getRecentMovements,
     required this._registerMovement,
-    required this._voidMovement,
     required this._registerPhysicalCount,
   }) : super(const InventoryState());
 
   final GetPointInventoryUseCase _getPointInventory;
   final GetRecentMovementsUseCase _getRecentMovements;
   final RegisterMovementUseCase _registerMovement;
-  final VoidMovementUseCase _voidMovement;
   final RegisterPhysicalCountUseCase _registerPhysicalCount;
 
   Future<void> loadForServicePoint(int? servicePointId) async {
@@ -75,36 +72,6 @@ class InventoryCubit extends Cubit<InventoryState> {
       case Success(:final value):
         await _reloadData(request.servicePointId);
         return (error: null, adjusted: value != null);
-    }
-  }
-
-  Future<String?> voidMovement(
-    int movementId, {
-    String? reason,
-    Quantity? quantity,
-    bool sendToWaste = false,
-  }) async {
-    if (state.isSubmitting) return null;
-    emit(state.copyWith(isSubmitting: true, clearError: true));
-
-    final result = await _voidMovement(
-      movementId,
-      reason: reason,
-      quantity: quantity,
-      sendToWaste: sendToWaste,
-    );
-    switch (result) {
-      case FailureResult(:final failure):
-        emit(state.copyWith(isSubmitting: false));
-        return failure.message;
-      case Success():
-        final pointId = state.servicePointId;
-        if (pointId != null) {
-          await _reloadData(pointId);
-        } else {
-          emit(state.copyWith(isSubmitting: false));
-        }
-        return null;
     }
   }
 

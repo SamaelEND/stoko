@@ -21,7 +21,6 @@ void main() {
   late AppDatabase db;
   late InventoryRepositoryImpl repository;
   late RegisterMovementUseCase registerMovement;
-  late VoidMovementUseCase voidMovement;
   late RegisterPhysicalCountUseCase registerPhysicalCount;
   late int pointId;
   late Product soda;
@@ -34,7 +33,6 @@ void main() {
       catalogsDao: db.catalogsDao,
     );
     registerMovement = RegisterMovementUseCase(repository);
-    voidMovement = VoidMovementUseCase(repository);
     registerPhysicalCount = RegisterPhysicalCountUseCase(repository);
 
     final category = await db.catalogsDao.insertCategory(
@@ -110,7 +108,7 @@ void main() {
     );
 
     // 3. Vende 4 pza de Venta => Bodega=32, Venta=12.
-    final saleRes = await registerMovement(
+    await registerMovement(
       RegisterMovementRequest(
         servicePointId: pointId,
         product: soda,
@@ -120,12 +118,19 @@ void main() {
         createdAt: DateTime(2026, 12, 10, 11),
       ),
     );
-    final saleMovement = (saleRes as Success<Movement>).value;
 
-    // 4. Anula la venta de 4 pza => Venta vuelve a 16.
-    final voided = await voidMovement(saleMovement.id);
-    expect(voided, isA<Success<Movement>>());
-    expect((voided as Success<Movement>).value.isVoided, isTrue);
+    // 4. Devolución de cliente de 4 pza => Venta vuelve a 16.
+    final returnRes = await registerMovement(
+      RegisterMovementRequest(
+        servicePointId: pointId,
+        product: soda,
+        type: MovementType.customerReturn,
+        zone: StockZone.sales,
+        inputQuantity: Quantity.fromInt(4),
+        createdAt: DateTime(2026, 12, 10, 11, 30),
+      ),
+    );
+    expect(returnRes, isA<Success<Movement>>());
 
     // 5. Conteo físico en Venta = 14 => faltante 2 como Ajuste negativo => Venta=14.
     final countRes = await registerPhysicalCount(

@@ -261,7 +261,7 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
             TextFormField(
               controller: _nameController,
               autofocus: true,
-              textCapitalization: TextCapitalization.sentences,
+              textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
               onChanged: _onNameChanged,
               decoration: const InputDecoration(

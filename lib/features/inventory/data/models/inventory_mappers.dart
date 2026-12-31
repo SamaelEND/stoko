@@ -37,7 +37,6 @@ abstract final class InventoryMappers {
           ? null
           : MoneyMapper.fromCents(data.totalCostCents!),
       note: data.note,
-      isVoided: data.isVoided,
       createdAt: data.createdAt,
     );
   }

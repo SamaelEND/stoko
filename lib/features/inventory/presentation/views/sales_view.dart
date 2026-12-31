@@ -26,7 +26,6 @@ import '../cubit/inventory_state.dart';
 import '../widgets/quick_sale_sheet.dart';
 import '../widgets/sale_row_card.dart';
 import '../widgets/sales_list_section.dart';
-import '../widgets/void_sale_dialog.dart';
 import '../widgets/work_session_controls.dart';
 
 /// Sección dedicada de Ventas para el turno actual: registra ventas,
@@ -53,7 +52,6 @@ class _SalesViewState extends State<SalesView> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
   Set<int> _selectedCategoryIds = const {};
-  bool _includeVoided = false;
   bool _showSalesList = false;
   int? _loadedPointId;
 
@@ -80,8 +78,7 @@ class _SalesViewState extends State<SalesView> {
     super.dispose();
   }
 
-  int get _activeFilterCount =>
-      (_selectedCategoryIds.isNotEmpty ? 1 : 0) + (_includeVoided ? 1 : 0);
+  int get _activeFilterCount => _selectedCategoryIds.isNotEmpty ? 1 : 0;
 
   void _syncWithActivePoint(BuildContext context, int? targetId) {
     if (_loadedPointId == targetId) return;
@@ -125,38 +122,6 @@ class _SalesViewState extends State<SalesView> {
     }
   }
 
-  Future<void> _voidSale(
-    BuildContext context,
-    ServicePoint activePoint,
-    MovementLogEntry entry,
-  ) async {
-    final invCubit = context.read<InventoryCubit>();
-    final reportsCubit = context.read<ReportsCubit>();
-    final messenger = ScaffoldMessenger.of(context);
-    final payload = await showVoidSaleReasonDialog(context, entry);
-    if (payload == null || !mounted) return;
-    final isPartial = payload.quantity.compareTo(entry.movement.quantity) < 0;
-    final error = await invCubit.voidMovement(
-      entry.movement.id,
-      reason: payload.reason,
-      quantity: payload.quantity,
-      sendToWaste: payload.sendToWaste,
-    );
-    if (!mounted) return;
-    if (error == null) {
-      await reportsCubit.loadForServicePoint(activePoint.id);
-    }
-    if (!mounted) return;
-    final successMsg = payload.sendToWaste
-        ? (isPartial
-              ? 'Anulación parcial aplicada y registrada como merma.'
-              : 'Venta anulada y registrada como merma.')
-        : (isPartial
-              ? 'Anulación parcial aplicada y stock revertido.'
-              : 'Venta anulada y stock revertido.');
-    messenger.showSnackBar(SnackBar(content: Text(error ?? successMsg)));
-  }
-
   @override
   Widget build(BuildContext context) {
     final spState = context.watch<ServicePointsCubit>().state;
@@ -194,7 +159,6 @@ class _SalesViewState extends State<SalesView> {
     final mobileSalesCount = hasSyncedReports
         ? reportsState.movementLog.where((e) {
             if (e.movement.type != MovementType.sale) return false;
-            if (!_includeVoided && e.movement.isVoided) return false;
             return openSession != null &&
                 e.movement.sessionId == openSession.id;
           }).length
@@ -288,6 +252,11 @@ class _SalesViewState extends State<SalesView> {
                     label: 'Nueva venta',
                     onTap: onNewSale!,
                   ),
+                  AppSpeedDialAction(
+                    icon: Icons.assignment_return_outlined,
+                    label: 'Devolución de cliente',
+                    onTap: onCustomerReturn!,
+                  ),
                 ],
               )
             : null,
@@ -369,7 +338,6 @@ class _SalesViewState extends State<SalesView> {
 
                   final countByCategory = <int, int>{};
                   for (final entry in scopeSales) {
-                    if (!_includeVoided && entry.movement.isVoided) continue;
                     countByCategory[entry.product.categoryId] =
                         (countByCategory[entry.product.categoryId] ?? 0) + 1;
                   }
@@ -377,9 +345,6 @@ class _SalesViewState extends State<SalesView> {
                   final query = _searchQuery.trim().toLowerCase();
                   final filtered = scopeSales
                       .where((entry) {
-                        if (!_includeVoided && entry.movement.isVoided) {
-                          return false;
-                        }
                         if (_selectedCategoryIds.isNotEmpty &&
                             !_selectedCategoryIds.contains(
                               entry.product.categoryId,
@@ -404,8 +369,7 @@ class _SalesViewState extends State<SalesView> {
                   var totalMoney = Money.zero;
                   var hasMoney = false;
                   for (final entry in filtered) {
-                    if (!entry.movement.isVoided &&
-                        entry.movement.totalCost != null) {
+                    if (entry.movement.totalCost != null) {
                       if (entry.movement.type == MovementType.customerReturn) {
                         totalMoney = totalMoney - entry.movement.totalCost!;
                       } else {
@@ -430,19 +394,15 @@ class _SalesViewState extends State<SalesView> {
                     ),
                     filterAnchor: SalesFilterAnchor(
                       activeCount: _activeFilterCount,
-                      includeVoided: _includeVoided,
                       selectedCategoryIds: _selectedCategoryIds,
                       activeCategories: activeCategories,
                       countByCategory: countByCategory,
                       filteredCount: filtered.length,
                       totalCount: scopeSales.length,
-                      onIncludeVoidedChanged: (value) =>
-                          setState(() => _includeVoided = value),
                       onCategoriesChanged: (ids) =>
                           setState(() => _selectedCategoryIds = ids),
                       onClearAll: () => setState(() {
                         _selectedCategoryIds = const {};
-                        _includeVoided = false;
                       }),
                     ),
                   );
@@ -461,14 +421,11 @@ class _SalesViewState extends State<SalesView> {
                       onOpenSession: onOpenSession,
                       onNewSale: onNewSale,
                       onOpenSalesHistory: widget.onOpenSalesHistory,
-                      onVoidSale: (entry) =>
-                          _voidSale(context, activePoint, entry),
                       onClearFilters: () {
                         _searchController.clear();
                         setState(() {
                           _searchQuery = '';
                           _selectedCategoryIds = const {};
-                          _includeVoided = false;
                         });
                       },
                     ),

@@ -50,7 +50,6 @@ class ReportsRepositoryImpl implements ReportsRepository {
             sessionId: filter.sessionId,
             onlyWithoutSession: filter.onlyWithoutSession,
             type: filter.type,
-            includeVoided: filter.includeVoided,
             fromDate: filter.fromDate,
             toDate: filter.toDate,
           ),

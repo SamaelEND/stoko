@@ -91,18 +91,6 @@ void main() {
             createdAt: now,
           ),
         );
-        final voidedPurchase = await movements.recordMovement(
-          RecordMovementDaoParams(
-            servicePointId: pointId,
-            productId: sodaId,
-            type: MovementType.purchase,
-            zone: StockZone.warehouse,
-            quantityThousandths: 50000,
-            totalCostCents: 99999,
-            createdAt: now,
-          ),
-        );
-        await movements.voidMovement(voidedPurchase.id);
 
         await movements.recordMovement(
           RecordMovementDaoParams(
@@ -216,18 +204,6 @@ void main() {
             createdAt: now,
           ),
         );
-        final voided = await movements.recordMovement(
-          RecordMovementDaoParams(
-            servicePointId: pointId,
-            productId: sodaId,
-            personId: anaId,
-            type: MovementType.internalUse,
-            zone: StockZone.sales,
-            quantityThousandths: 4000,
-            createdAt: now,
-          ),
-        );
-        await movements.voidMovement(voided.id);
         await movements.recordMovement(
           RecordMovementDaoParams(
             servicePointId: pointId,

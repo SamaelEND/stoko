@@ -146,7 +146,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
             TextFormField(
               controller: _nameController,
               autofocus: true,
-              textCapitalization: TextCapitalization.sentences,
+              textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
               decoration: const InputDecoration(
                 labelText: 'Nombre de la categoría',

@@ -116,6 +116,42 @@ class ServicePointsRepositoryImpl implements ServicePointsRepository {
   }
 
   @override
+  Future<Result<ServicePoint>> renameServicePoint(
+    RenameServicePointParams params,
+  ) async {
+    try {
+      final existing = await _servicePointsDao.getServicePointById(params.id);
+      if (existing == null) {
+        return const FailureResult(
+          NotFoundFailure('No se encontró el punto de servicio.'),
+        );
+      }
+      final updated = await _servicePointsDao.updateServicePoint(
+        UpdateServicePointDaoParams(
+          id: existing.id,
+          name: params.name,
+          startDate: existing.startDate,
+          endDate: existing.endDate,
+        ),
+      );
+      if (!updated) {
+        return const FailureResult(
+          NotFoundFailure('No se pudo actualizar el punto de servicio.'),
+        );
+      }
+      final refreshed = await _servicePointsDao.getServicePointById(params.id);
+      if (refreshed == null) {
+        return const FailureResult(
+          NotFoundFailure('No se encontró el punto de servicio.'),
+        );
+      }
+      return Success(ServicePointMappers.fromData(refreshed));
+    } catch (error) {
+      return FailureResult(_mapError(error));
+    }
+  }
+
+  @override
   Future<Result<ServicePoint>> closeServicePoint(
     CloseServicePointParams params,
   ) async {

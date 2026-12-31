@@ -1,5 +1,6 @@
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/result.dart';
+import '../../../../core/utils/text_normalizer.dart';
 import '../../../../core/value_objects/money.dart';
 import '../../../../core/value_objects/quantity.dart';
 import '../entities/product.dart';
@@ -66,7 +67,7 @@ class CreateProductUseCase {
         sku: normalizedSku == null
             ? null
             : ProductSkuGenerator.normalize(normalizedSku),
-        name: params.name.trim(),
+        name: TextNormalizer.toTitleCase(params.name),
         baseUnit: params.baseUnit.trim(),
         allowDecimals: params.allowDecimals,
         packageName: firstPkg?.name,
@@ -113,7 +114,7 @@ class UpdateProductUseCase {
         id: params.id,
         categoryId: params.categoryId,
         sku: normalizedSku,
-        name: params.name.trim(),
+        name: TextNormalizer.toTitleCase(params.name),
         baseUnit: params.baseUnit.trim(),
         allowDecimals: params.allowDecimals,
         packageName: firstPkg?.name,
@@ -142,13 +143,13 @@ List<ProductPackage> _resolvePackages({
           (p) => ProductPackage(
             id: p.id,
             productId: p.productId,
-            name: p.name.trim(),
+            name: TextNormalizer.toTitleCase(p.name),
             quantityPerPackage: p.quantityPerPackage,
           ),
         )
         .toList(growable: false);
   }
-  final normalizedName = _normalizeOptional(packageName);
+  final normalizedName = TextNormalizer.toTitleCaseOrNull(packageName);
   if (normalizedName != null && quantityPerPackage != null) {
     return [
       ProductPackage(

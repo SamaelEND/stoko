@@ -20,7 +20,8 @@ class AdaptiveFilterAnchor extends StatefulWidget {
     this.popoverPadding = EdgeInsets.zero,
   });
 
-  final Widget Function(BuildContext context, VoidCallback close) contentBuilder;
+  final Widget Function(BuildContext context, VoidCallback close)
+  contentBuilder;
   final String label;
   final String sheetTitle;
   final int activeCount;
@@ -49,7 +50,9 @@ class _AdaptiveFilterAnchorState extends State<AdaptiveFilterAnchor> {
           return SafeArea(
             top: false,
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85),
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85,
+              ),
               child: widget.contentBuilder(sheetContext, closeSheet),
             ),
           );
@@ -63,24 +66,40 @@ class _AdaptiveFilterAnchorState extends State<AdaptiveFilterAnchor> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(AppInsets.lg, AppInsets.sm, AppInsets.sm, AppInsets.sm),
+                padding: const EdgeInsets.fromLTRB(
+                  AppInsets.lg,
+                  AppInsets.sm,
+                  AppInsets.sm,
+                  AppInsets.sm,
+                ),
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
                         widget.sheetTitle,
-                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                    IconButton(icon: const Icon(Icons.close_rounded), tooltip: 'Cerrar', onPressed: closeSheet),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded),
+                      tooltip: 'Cerrar',
+                      onPressed: closeSheet,
+                    ),
                   ],
                 ),
               ),
-              Divider(height: 1, color: colorScheme.outlineVariant.withValues(alpha: 0.4)),
+              Divider(
+                height: 1,
+                color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+              ),
               Flexible(
                 child: SingleChildScrollView(
                   primary: false,
-                  padding: widget.popoverPadding ?? const EdgeInsets.all(AppInsets.lg),
+                  padding:
+                      widget.popoverPadding ??
+                      const EdgeInsets.all(AppInsets.lg),
                   child: widget.contentBuilder(sheetContext, closeSheet),
                 ),
               ),
@@ -91,11 +110,17 @@ class _AdaptiveFilterAnchorState extends State<AdaptiveFilterAnchor> {
     );
   }
 
-  Widget _buildTriggerButton(BuildContext context, {required VoidCallback onPressed, required bool showChevron}) {
+  Widget _buildTriggerButton(
+    BuildContext context, {
+    required VoidCallback onPressed,
+    required bool showChevron,
+  }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final hasActive = widget.activeCount > 0;
-    final tooltipText = hasActive ? '${widget.label} (${widget.activeCount} activos)' : widget.label;
+    final tooltipText = hasActive
+        ? '${widget.label} (${widget.activeCount} activos)'
+        : widget.label;
 
     return Tooltip(
       message: tooltipText,
@@ -103,11 +128,22 @@ class _AdaptiveFilterAnchorState extends State<AdaptiveFilterAnchor> {
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
-          padding: const EdgeInsets.symmetric(horizontal: AppInsets.md, vertical: AppInsets.sm),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppInsets.md,
+            vertical: AppInsets.sm,
+          ),
           backgroundColor: hasActive ? colorScheme.secondaryContainer : null,
-          foregroundColor: hasActive ? colorScheme.onSecondaryContainer : colorScheme.onSurface,
-          side: BorderSide(color: hasActive ? colorScheme.primary : colorScheme.outlineVariant.withValues(alpha: 0.7)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.field)),
+          foregroundColor: hasActive
+              ? colorScheme.onSecondaryContainer
+              : colorScheme.onSurface,
+          side: BorderSide(
+            color: hasActive
+                ? colorScheme.primary
+                : colorScheme.outlineVariant.withValues(alpha: 0.7),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.field),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -118,7 +154,10 @@ class _AdaptiveFilterAnchorState extends State<AdaptiveFilterAnchor> {
             if (hasActive) ...[
               const SizedBox(width: AppInsets.sm),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: AppInsets.sm, vertical: AppInsets.xs / 2),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppInsets.sm,
+                  vertical: AppInsets.xs / 2,
+                ),
                 decoration: BoxDecoration(
                   color: colorScheme.primary,
                   borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -145,11 +184,16 @@ class _AdaptiveFilterAnchorState extends State<AdaptiveFilterAnchor> {
   @override
   Widget build(BuildContext context) {
     if (context.isCompact) {
-      return _buildTriggerButton(context, showChevron: false, onPressed: () => _openBottomSheet(context));
+      return _buildTriggerButton(
+        context,
+        showChevron: false,
+        onPressed: () => _openBottomSheet(context),
+      );
     }
 
     final colorScheme = Theme.of(context).colorScheme;
-    final resolvedPadding = widget.popoverPadding ?? const EdgeInsets.all(AppInsets.lg);
+    final resolvedPadding =
+        widget.popoverPadding ?? const EdgeInsets.all(AppInsets.lg);
 
     return MenuAnchor(
       controller: _menuController,
@@ -168,18 +212,35 @@ class _AdaptiveFilterAnchorState extends State<AdaptiveFilterAnchor> {
         Builder(
           builder: (menuContext) {
             final screenSize = MediaQuery.sizeOf(menuContext);
-            final maxAvailableWidth = (screenSize.width - AppInsets.xl).clamp(260.0, double.infinity);
-            final fixedWidth = widget.popoverMaxWidth.clamp(260.0, maxAvailableWidth);
+            final maxAvailableWidth = (screenSize.width - AppInsets.xl).clamp(
+              260.0,
+              double.infinity,
+            );
+            final fixedWidth = widget.popoverMaxWidth.clamp(
+              260.0,
+              maxAvailableWidth,
+            );
             final maxHeight = widget.popoverMaxHeight.clamp(
               240.0,
               (screenSize.height * 0.8).clamp(240.0, double.infinity),
             );
-            final content = widget.contentBuilder(menuContext, _menuController.close);
+            final content = widget.contentBuilder(
+              menuContext,
+              _menuController.close,
+            );
             return ConstrainedBox(
-              constraints: BoxConstraints(minWidth: fixedWidth, maxWidth: fixedWidth, maxHeight: maxHeight),
+              constraints: BoxConstraints(
+                minWidth: fixedWidth,
+                maxWidth: fixedWidth,
+                maxHeight: maxHeight,
+              ),
               child: widget.popoverPadding == EdgeInsets.zero
                   ? content
-                  : SingleChildScrollView(primary: false, padding: resolvedPadding, child: content),
+                  : SingleChildScrollView(
+                      primary: false,
+                      padding: resolvedPadding,
+                      child: content,
+                    ),
             );
           },
         ),

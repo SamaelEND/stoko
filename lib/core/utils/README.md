@@ -5,4 +5,5 @@
 | `day_filter.dart` | Filtro inmutable de un solo día calendario (`Todas`, `Hoy`, `Ayer`, fecha exacta) con soporte de zona horaria e intersección con rangos de sesiones. | En `AppDateFilterSection`, `SalesHistoryFilter` y `MovementLogTab`. |
 | `formatters.dart` | Formateo de fechas (convertidas desde UTC a la zona horaria de México), sellos de archivo, cantidades y montos. | En cards, Bitácora, Cuadre y exportaciones CSV/PDF. |
 | `responsive.dart` | Clases de pantalla (`ScreenClass`) y extensiones `ResponsiveContext` sin librerías externas. | En router, vistas y componentes adaptativos. |
+| `text_normalizer.dart` | Normalización de nombres y alias a **Title Case** (`TextNormalizer.toTitleCase`) respetando acentos, guiones y unidades tras dígitos. | En UseCases de Categorías, Productos, Personal y Puntos de Servicio. |
 | `timezone_controller.dart` | Catálogo de las 11 zonas horarias IANA de México, persistencia en `SharedPreferences` y conversión UTC $\rightarrow$ zona configurada. | En `injection.dart`, `formatters.dart` y `SettingsTimezoneView`. |

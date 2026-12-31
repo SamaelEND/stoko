@@ -200,42 +200,10 @@ void main() {
             createdAt: now.add(const Duration(minutes: 1)),
           ),
         );
+        expect(transfer.quantityThousandths, 4000);
         expect(await currentStock(), (warehouse: 6000, sales: 4000));
-
-        final voided = await dao.voidMovement(transfer.id);
-        expect(voided.isVoided, isTrue);
-        expect(await currentStock(), (warehouse: 10000, sales: 0));
-
-        await expectLater(
-          () => dao.voidMovement(transfer.id),
-          throwsA(isA<StateError>()),
-        );
       },
     );
-
-    test('impide anular movimientos cuando el punto está cerrado', () async {
-      final movement = await dao.recordMovement(
-        RecordMovementDaoParams(
-          servicePointId: pointId,
-          productId: productId,
-          type: MovementType.purchase,
-          zone: StockZone.warehouse,
-          quantityThousandths: 5000,
-          createdAt: DateTime(2026, 12, 1, 10),
-        ),
-      );
-      await db.servicePointsDao.closeServicePoint(
-        CloseServicePointDaoParams(
-          id: pointId,
-          endDate: DateTime(2026, 12, 1, 20),
-        ),
-      );
-
-      await expectLater(
-        () => dao.voidMovement(movement.id),
-        throwsA(isA<StateError>()),
-      );
-    });
 
     test('impide registrar movimientos cuando el punto está cerrado', () async {
       await db.servicePointsDao.closeServicePoint(
@@ -296,169 +264,51 @@ void main() {
       );
     });
 
-    test(
-      'filtra movimientos por tipo, persona, anulados y rango de fechas',
-      () async {
-        final t0 = DateTime(2026, 12, 1, 8);
-        final m1 = await dao.recordMovement(
-          RecordMovementDaoParams(
-            servicePointId: pointId,
-            productId: productId,
-            personId: personId,
-            type: MovementType.internalUse,
-            zone: StockZone.sales,
-            quantityThousandths: 1000,
-            createdAt: t0,
-          ),
-        );
-        await dao.recordMovement(
-          RecordMovementDaoParams(
-            servicePointId: pointId,
-            productId: productId,
-            type: MovementType.sale,
-            zone: StockZone.sales,
-            quantityThousandths: 2000,
-            createdAt: t0.add(const Duration(hours: 2)),
-          ),
-        );
-        await dao.voidMovement(m1.id);
-
-        final onlyActive = await dao.getMovements(
-          MovementFilterDaoParams(
-            servicePointId: pointId,
-            includeVoided: false,
-          ),
-        );
-        final byPerson = await dao.getMovements(
-          MovementFilterDaoParams(servicePointId: pointId, personId: personId),
-        );
-        final byDate = await dao.getMovements(
-          MovementFilterDaoParams(
-            servicePointId: pointId,
-            fromDate: t0.add(const Duration(hours: 1)),
-          ),
-        );
-
-        expect(onlyActive.length, 1);
-        expect(onlyActive.first.type, MovementType.sale.dbValue);
-        expect(byPerson.map((m) => m.id), [m1.id]);
-        expect(byDate.length, 1);
-        expect(byDate.first.type, MovementType.sale.dbValue);
-      },
-    );
-
-    test('anula parcialmente una venta, revierte solo esa cantidad y registra fila anulada en bitácora', () async {
-      final t0 = DateTime(2026, 12, 1, 9);
-      await dao.recordMovement(
+    test('filtra movimientos por tipo, persona y rango de fechas', () async {
+      final t0 = DateTime(2026, 12, 1, 8);
+      final m1 = await dao.recordMovement(
         RecordMovementDaoParams(
           servicePointId: pointId,
           productId: productId,
-          type: MovementType.purchase,
+          personId: personId,
+          type: MovementType.internalUse,
           zone: StockZone.sales,
-          quantityThousandths: 10000,
+          quantityThousandths: 1000,
           createdAt: t0,
         ),
       );
-      final sale = await dao.recordMovement(
+      await dao.recordMovement(
         RecordMovementDaoParams(
           servicePointId: pointId,
           productId: productId,
           type: MovementType.sale,
           zone: StockZone.sales,
-          quantityThousandths: 3000,
-          totalCostCents: 9000,
-          createdAt: t0.add(const Duration(minutes: 10)),
+          quantityThousandths: 2000,
+          createdAt: t0.add(const Duration(hours: 2)),
         ),
       );
-      expect(await currentStock(), (warehouse: 0, sales: 7000));
 
-      // Anular solo 1 de las 3 piezas vendidas.
-      final voided = await dao.voidMovement(
-        sale.id,
-        quantityThousandths: 1000,
-        reason: 'Cliente devolvió 1 pieza',
-        voidedAt: t0.add(const Duration(minutes: 20)),
-      );
-
-      // El stock recupera exactamente 1 pieza (7 -> 8).
-      expect(await currentStock(), (warehouse: 0, sales: 8000));
-
-      // La venta original queda vigente con 2 piezas y $60.00 proporcionales.
-      final remaining = await dao.getMovementById(sale.id);
-      expect(remaining?.isVoided, isFalse);
-      expect(remaining?.quantityThousandths, 2000);
-      expect(remaining?.totalCostCents, 6000);
-
-      // El registro de anulación parcial queda en bitácora con isVoided = true, 1 pieza y $30.00.
-      expect(voided.id, isNot(sale.id));
-      expect(voided.isVoided, isTrue);
-      expect(voided.quantityThousandths, 1000);
-      expect(voided.totalCostCents, 3000);
-      expect(voided.note, contains('Anulación parcial'));
-      expect(voided.note, contains('Cliente devolvió 1 pieza'));
-
-      // Rechaza anular más de lo restante (ahora máximo 2 piezas).
-      await expectLater(
-        () => dao.voidMovement(sale.id, quantityThousandths: 3000),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
-
-    test('anula parcialmente una venta, revierte solo esa cantidad y registra fila anulada en bitácora', () async {
-      final t0 = DateTime(2026, 12, 1, 9);
-      await dao.recordMovement(
-        RecordMovementDaoParams(
+      final onlySales = await dao.getMovements(
+        MovementFilterDaoParams(
           servicePointId: pointId,
-          productId: productId,
-          type: MovementType.purchase,
-          zone: StockZone.sales,
-          quantityThousandths: 10000,
-          createdAt: t0,
-        ),
-      );
-      final sale = await dao.recordMovement(
-        RecordMovementDaoParams(
-          servicePointId: pointId,
-          productId: productId,
           type: MovementType.sale,
-          zone: StockZone.sales,
-          quantityThousandths: 3000,
-          totalCostCents: 9000,
-          createdAt: t0.add(const Duration(minutes: 10)),
         ),
       );
-      expect(await currentStock(), (warehouse: 0, sales: 7000));
-
-      // Anular solo 1 de las 3 piezas vendidas.
-      final voided = await dao.voidMovement(
-        sale.id,
-        quantityThousandths: 1000,
-        reason: 'Cliente devolvió 1 pieza',
-        voidedAt: t0.add(const Duration(minutes: 20)),
+      final byPerson = await dao.getMovements(
+        MovementFilterDaoParams(servicePointId: pointId, personId: personId),
+      );
+      final byDate = await dao.getMovements(
+        MovementFilterDaoParams(
+          servicePointId: pointId,
+          fromDate: t0.add(const Duration(hours: 1)),
+        ),
       );
 
-      // El stock recupera exactamente 1 pieza (7 -> 8).
-      expect(await currentStock(), (warehouse: 0, sales: 8000));
-
-      // La venta original queda vigente con 2 piezas y $60.00 proporcionales.
-      final remaining = await dao.getMovementById(sale.id);
-      expect(remaining?.isVoided, isFalse);
-      expect(remaining?.quantityThousandths, 2000);
-      expect(remaining?.totalCostCents, 6000);
-
-      // El registro de anulación parcial queda en bitácora con isVoided = true, 1 pieza y $30.00.
-      expect(voided.id, isNot(sale.id));
-      expect(voided.isVoided, isTrue);
-      expect(voided.quantityThousandths, 1000);
-      expect(voided.totalCostCents, 3000);
-      expect(voided.note, contains('Anulación parcial'));
-      expect(voided.note, contains('Cliente devolvió 1 pieza'));
-
-      // Rechaza anular más de lo restante (ahora máximo 2 piezas).
-      await expectLater(
-        () => dao.voidMovement(sale.id, quantityThousandths: 3000),
-        throwsA(isA<ArgumentError>()),
-      );
+      expect(onlySales.length, 1);
+      expect(onlySales.first.type, MovementType.sale.dbValue);
+      expect(byPerson.map((m) => m.id), [m1.id]);
+      expect(byDate.length, 1);
+      expect(byDate.first.type, MovementType.sale.dbValue);
     });
   });
 }

@@ -13,12 +13,25 @@ import '../../domain/utils/report_exporter.dart';
 
 enum _ExportAccordion { sessions, types, categories }
 
+/// Selección confirmada del modal de exportación de Bitácora con resumen de alcance.
+final class MovementLogExportSelection {
+  const MovementLogExportSelection({
+    required this.entries,
+    required this.scopeSummary,
+    required this.orderedSessionIds,
+  });
+
+  final List<MovementLogEntry> entries;
+  final String scopeSummary;
+  final List<int> orderedSessionIds;
+}
+
 /// Modal adaptativo (BottomSheet en móvil, Dialog en escritorio) para elegir
-/// qué subconjunto de movimientos de Bitácora exportar (CSV, PDF o WhatsApp).
+/// qué subconjunto de movimientos de Bitácora exportar (CSV o PDF).
 ///
 /// Por defecto viene **todo seleccionado** y el primer acordeón abierto;
 /// al abrir otro acordeón el anterior se oculta automáticamente.
-Future<List<MovementLogEntry>?> showMovementLogExportModal({
+Future<MovementLogExportSelection?> showMovementLogExportModal({
   required BuildContext context,
   required String title,
   required String confirmLabel,
@@ -29,7 +42,7 @@ Future<List<MovementLogEntry>?> showMovementLogExportModal({
   required List<WorkSession> workSessions,
   String? timezoneId,
 }) {
-  return showAppBottomSheet<List<MovementLogEntry>>(
+  return showAppBottomSheet<MovementLogExportSelection>(
     context: context,
     builder: (modalContext) => _MovementLogExportModal(
       title: title,
@@ -81,7 +94,6 @@ class _MovementLogExportModalState extends State<_MovementLogExportModal> {
   late final Set<int> _selectedCategoryIds = {
     for (final c in widget.categories) c.id,
   };
-  bool _includeVoided = true;
   late _ExportAccordion? _expanded = widget.workSessions.isNotEmpty
       ? _ExportAccordion.sessions
       : _ExportAccordion.types;
@@ -89,7 +101,6 @@ class _MovementLogExportModalState extends State<_MovementLogExportModal> {
   List<MovementLogEntry> get _matchingEntries {
     return widget.entries
         .where((entry) {
-          if (!_includeVoided && entry.movement.isVoided) return false;
           if (!_selectedTypes.contains(entry.movement.type)) return false;
           if (widget.categories.isNotEmpty &&
               !_selectedCategoryIds.contains(entry.product.categoryId)) {
@@ -110,6 +121,44 @@ class _MovementLogExportModalState extends State<_MovementLogExportModal> {
 
   void _toggleAccordion(_ExportAccordion key) {
     setState(() => _expanded = _expanded == key ? null : key);
+  }
+
+  String _buildScopeSummary({
+    required bool allSessionsSelected,
+    required bool allTypesSelected,
+    required bool allCategoriesSelected,
+  }) {
+    final parts = <String>[];
+    if (widget.workSessions.isNotEmpty) {
+      if (allSessionsSelected) {
+        parts.add('Sesiones: Todas (${widget.workSessions.length})');
+      } else {
+        final labels = [
+          for (final s in widget.workSessions)
+            if (_selectedSessionIds.contains(s.id))
+              formatWorkSessionLabel(s, timezoneId: widget.timezoneId),
+          if (_includeWithoutSession) 'Sin sesión',
+        ];
+        final text = labels.length <= 2
+            ? labels.join(', ')
+            : '${labels.take(2).join(', ')} (+${labels.length - 2} más)';
+        parts.add('Sesiones: $text');
+      }
+    }
+    if (!allTypesSelected) {
+      final typeLabels = _selectedTypes
+          .map(ReportExporter.movementTypeLabel)
+          .join(', ');
+      parts.add('Tipos: $typeLabels');
+    }
+    if (widget.categories.isNotEmpty && !allCategoriesSelected) {
+      final catLabels = widget.categories
+          .where((c) => _selectedCategoryIds.contains(c.id))
+          .map((c) => c.name)
+          .join(', ');
+      parts.add('Categorías: $catLabels');
+    }
+    return parts.join(' · ');
   }
 
   @override
@@ -145,23 +194,24 @@ class _MovementLogExportModalState extends State<_MovementLogExportModal> {
       confirmIcon: widget.confirmIcon,
       onConfirm: matching.isEmpty
           ? null
-          : () => Navigator.of(context).pop(matching),
+          : () => Navigator.of(context).pop(
+              MovementLogExportSelection(
+                entries: matching,
+                scopeSummary: _buildScopeSummary(
+                  allSessionsSelected: allSessionsSelected,
+                  allTypesSelected: allTypesSelected,
+                  allCategoriesSelected: allCategoriesSelected,
+                ),
+                orderedSessionIds: widget.workSessions
+                    .map((s) => s.id)
+                    .toList(growable: false),
+              ),
+            ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const AppFilterSectionLabel(label: 'ANULADOS'),
-          const SizedBox(height: AppInsets.sm),
-          AppFilterSegmentedBar<bool>(
-            selected: _includeVoided,
-            options: const [
-              (true, 'Incluir anulados'),
-              (false, 'Solo activos'),
-            ],
-            onChanged: (value) => setState(() => _includeVoided = value),
-          ),
           if (widget.workSessions.isNotEmpty) ...[
-            const SizedBox(height: AppInsets.md),
             AppFilterAccordionSection(
               title: 'SESIÓN DE TRABAJO',
               isExpanded: _expanded == _ExportAccordion.sessions,

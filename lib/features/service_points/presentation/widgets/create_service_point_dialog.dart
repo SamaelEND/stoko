@@ -170,7 +170,7 @@ class _CreateServicePointDialogState extends State<_CreateServicePointDialog> {
             TextFormField(
               controller: _nameController,
               autofocus: true,
-              textCapitalization: TextCapitalization.sentences,
+              textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.done,
               decoration: const InputDecoration(
                 labelText: 'Nombre del punto o jornada',

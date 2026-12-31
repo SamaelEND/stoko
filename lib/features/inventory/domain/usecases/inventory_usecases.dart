@@ -153,34 +153,6 @@ class RegisterMovementUseCase {
   }
 }
 
-class VoidMovementUseCase {
-  const VoidMovementUseCase(this._repository);
-
-  final InventoryRepository _repository;
-
-  Future<Result<Movement>> call(
-    int movementId, {
-    String? reason,
-    Quantity? quantity,
-    bool sendToWaste = false,
-  }) async {
-    if (movementId <= 0) {
-      return const FailureResult(ValidationFailure('Movimiento inválido.'));
-    }
-    if (quantity != null && !quantity.isPositive) {
-      return const FailureResult(
-        ValidationFailure('La cantidad a anular debe ser mayor a cero.'),
-      );
-    }
-    return _repository.voidMovement(
-      movementId,
-      reason: reason,
-      quantity: quantity,
-      sendToWaste: sendToWaste,
-    );
-  }
-}
-
 /// Compara el conteo físico real contra el saldo del sistema y genera AJUSTE o MERMA.
 class RegisterPhysicalCountUseCase {
   const RegisterPhysicalCountUseCase(this._repository);

@@ -142,7 +142,7 @@ class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
   Future<List<MovementAggregateRow>> getMovementTotalsByProduct(
     MovementSummaryFilterDaoParams filter,
   ) async {
-    final whereClauses = <String>['m.service_point_id = ?', 'm.is_voided = 0'];
+    final whereClauses = <String>['m.service_point_id = ?'];
     final variables = <Variable<Object>>[
       Variable.withInt(filter.servicePointId),
     ];
@@ -210,7 +210,6 @@ class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
   }) async {
     final whereClauses = <String>[
       'm.service_point_id = ?',
-      'm.is_voided = 0',
       'm.person_id IS NOT NULL',
       'm.type = ?',
     ];

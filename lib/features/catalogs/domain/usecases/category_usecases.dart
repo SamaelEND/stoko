@@ -1,5 +1,6 @@
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/result.dart';
+import '../../../../core/utils/text_normalizer.dart';
 import '../entities/category.dart';
 import '../repositories/catalogs_repository.dart';
 import '../utils/category_code_generator.dart';
@@ -30,8 +31,8 @@ class CreateCategoryUseCase {
   final CatalogsRepository _repository;
 
   Future<Result<Category>> call(CreateCategoryParams params) async {
-    final trimmedName = params.name.trim();
-    if (trimmedName.isEmpty) {
+    final normalizedName = TextNormalizer.toTitleCase(params.name);
+    if (normalizedName.isEmpty) {
       return const FailureResult(
         ValidationFailure('El nombre de la categoría es obligatorio.'),
       );
@@ -41,7 +42,7 @@ class CreateCategoryUseCase {
         : CategoryCodeGenerator.normalize(params.code!);
     return _repository.createCategory(
       CreateCategoryParams(
-        name: trimmedName,
+        name: normalizedName,
         code: (normalizedCode == null || normalizedCode.isEmpty)
             ? null
             : normalizedCode,
@@ -57,8 +58,8 @@ class UpdateCategoryUseCase {
   final CatalogsRepository _repository;
 
   Future<Result<Category>> call(UpdateCategoryParams params) async {
-    final trimmedName = params.name.trim();
-    if (trimmedName.isEmpty) {
+    final normalizedName = TextNormalizer.toTitleCase(params.name);
+    if (normalizedName.isEmpty) {
       return const FailureResult(
         ValidationFailure('El nombre de la categoría es obligatorio.'),
       );
@@ -73,7 +74,7 @@ class UpdateCategoryUseCase {
       UpdateCategoryParams(
         id: params.id,
         code: normalizedCode,
-        name: trimmedName,
+        name: normalizedName,
         isActive: params.isActive,
       ),
     );

@@ -16,7 +16,6 @@ final class MovementLogFilterParams extends Equatable {
     this.sessionId,
     this.onlyWithoutSession = false,
     this.type,
-    this.includeVoided = true,
     this.fromDate,
     this.toDate,
   });
@@ -28,7 +27,6 @@ final class MovementLogFilterParams extends Equatable {
   final int? sessionId;
   final bool onlyWithoutSession;
   final MovementType? type;
-  final bool includeVoided;
   final DateTime? fromDate;
   final DateTime? toDate;
 
@@ -41,7 +39,6 @@ final class MovementLogFilterParams extends Equatable {
     sessionId,
     onlyWithoutSession,
     type,
-    includeVoided,
     fromDate,
     toDate,
   ];

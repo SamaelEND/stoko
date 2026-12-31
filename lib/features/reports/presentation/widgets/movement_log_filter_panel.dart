@@ -27,14 +27,12 @@ class MovementLogFilterPanel extends StatefulWidget {
     required this.timezoneId,
     required this.filteredCount,
     required this.dayFilter,
-    required this.includeVoided,
     required this.selectedTypes,
     required this.selectedCategoryIds,
     required this.selectedPersonIds,
     required this.selectedSessionIds,
     required this.filterWithoutSession,
     required this.onDayFilterChanged,
-    required this.onIncludeVoidedChanged,
     required this.onToggleType,
     required this.onClearTypes,
     required this.onToggleCategory,
@@ -55,14 +53,12 @@ class MovementLogFilterPanel extends StatefulWidget {
   final String? timezoneId;
   final int filteredCount;
   final DayFilter dayFilter;
-  final bool includeVoided;
   final Set<MovementType> selectedTypes;
   final Set<int> selectedCategoryIds;
   final Set<int> selectedPersonIds;
   final Set<int> selectedSessionIds;
   final bool filterWithoutSession;
   final ValueChanged<DayFilter> onDayFilterChanged;
-  final ValueChanged<bool> onIncludeVoidedChanged;
   final ValueChanged<MovementType> onToggleType;
   final VoidCallback onClearTypes;
   final ValueChanged<int> onToggleCategory;
@@ -81,7 +77,6 @@ class MovementLogFilterPanel extends StatefulWidget {
 
 class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
   late DayFilter _localDayFilter = widget.dayFilter;
-  late bool _localIncludeVoided = widget.includeVoided;
   late Set<MovementType> _localTypes = Set<MovementType>.from(
     widget.selectedTypes,
   );
@@ -97,7 +92,6 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
   void didUpdateWidget(covariant MovementLogFilterPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
     _localDayFilter = widget.dayFilter;
-    _localIncludeVoided = widget.includeVoided;
     _localTypes = Set<MovementType>.from(widget.selectedTypes);
     _localCategoryIds = Set<int>.from(widget.selectedCategoryIds);
     _localPersonIds = Set<int>.from(widget.selectedPersonIds);
@@ -167,8 +161,7 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
         _localCategoryIds.length +
         _localPersonIds.length +
         _localTypes.length +
-        sessionCount +
-        (!_localIncludeVoided ? 1 : 0);
+        sessionCount;
 
     return AppFilterPanelFrame(
       title: 'Filtros',
@@ -184,7 +177,6 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
           _localTypes.clear();
           _localSessionIds.clear();
           _localWithoutSession = false;
-          _localIncludeVoided = true;
         });
       },
       onClose: widget.onClose,
@@ -195,17 +187,6 @@ class _MovementLogFilterPanelState extends State<MovementLogFilterPanel> {
           onChanged: (next) {
             widget.onDayFilterChanged(next);
             setState(() => _localDayFilter = next);
-          },
-        ),
-        const SizedBox(height: AppInsets.md),
-        const AppFilterSectionLabel(label: 'ANULADOS'),
-        const SizedBox(height: AppInsets.sm),
-        AppFilterSegmentedBar<bool>(
-          selected: _localIncludeVoided,
-          options: const [(true, 'Mostrar'), (false, 'Ocultar')],
-          onChanged: (value) {
-            widget.onIncludeVoidedChanged(value);
-            setState(() => _localIncludeVoided = value);
           },
         ),
         if (visibleSessions.isNotEmpty || withoutSessionCount > 0) ...[

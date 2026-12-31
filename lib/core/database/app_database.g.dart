@@ -2936,21 +2936,6 @@ class $MovementsTable extends Movements
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _isVoidedMeta = const VerificationMeta(
-    'isVoided',
-  );
-  @override
-  late final GeneratedColumn<bool> isVoided = GeneratedColumn<bool>(
-    'is_voided',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_voided" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2975,7 +2960,6 @@ class $MovementsTable extends Movements
     isPositive,
     totalCostCents,
     note,
-    isVoided,
     createdAt,
   ];
   @override
@@ -3072,12 +3056,6 @@ class $MovementsTable extends Movements
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
-    if (data.containsKey('is_voided')) {
-      context.handle(
-        _isVoidedMeta,
-        isVoided.isAcceptableOrUnknown(data['is_voided']!, _isVoidedMeta),
-      );
-    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -3139,10 +3117,6 @@ class $MovementsTable extends Movements
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       ),
-      isVoided: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_voided'],
-      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -3168,7 +3142,6 @@ class MovementData extends DataClass implements Insertable<MovementData> {
   final bool isPositive;
   final int? totalCostCents;
   final String? note;
-  final bool isVoided;
   final DateTime createdAt;
   const MovementData({
     required this.id,
@@ -3182,7 +3155,6 @@ class MovementData extends DataClass implements Insertable<MovementData> {
     required this.isPositive,
     this.totalCostCents,
     this.note,
-    required this.isVoided,
     required this.createdAt,
   });
   @override
@@ -3207,7 +3179,6 @@ class MovementData extends DataClass implements Insertable<MovementData> {
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
-    map['is_voided'] = Variable<bool>(isVoided);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -3231,7 +3202,6 @@ class MovementData extends DataClass implements Insertable<MovementData> {
           ? const Value.absent()
           : Value(totalCostCents),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
-      isVoided: Value(isVoided),
       createdAt: Value(createdAt),
     );
   }
@@ -3255,7 +3225,6 @@ class MovementData extends DataClass implements Insertable<MovementData> {
       isPositive: serializer.fromJson<bool>(json['isPositive']),
       totalCostCents: serializer.fromJson<int?>(json['totalCostCents']),
       note: serializer.fromJson<String?>(json['note']),
-      isVoided: serializer.fromJson<bool>(json['isVoided']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -3274,7 +3243,6 @@ class MovementData extends DataClass implements Insertable<MovementData> {
       'isPositive': serializer.toJson<bool>(isPositive),
       'totalCostCents': serializer.toJson<int?>(totalCostCents),
       'note': serializer.toJson<String?>(note),
-      'isVoided': serializer.toJson<bool>(isVoided),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -3291,7 +3259,6 @@ class MovementData extends DataClass implements Insertable<MovementData> {
     bool? isPositive,
     Value<int?> totalCostCents = const Value.absent(),
     Value<String?> note = const Value.absent(),
-    bool? isVoided,
     DateTime? createdAt,
   }) => MovementData(
     id: id ?? this.id,
@@ -3307,7 +3274,6 @@ class MovementData extends DataClass implements Insertable<MovementData> {
         ? totalCostCents.value
         : this.totalCostCents,
     note: note.present ? note.value : this.note,
-    isVoided: isVoided ?? this.isVoided,
     createdAt: createdAt ?? this.createdAt,
   );
   MovementData copyWithCompanion(MovementsCompanion data) {
@@ -3331,7 +3297,6 @@ class MovementData extends DataClass implements Insertable<MovementData> {
           ? data.totalCostCents.value
           : this.totalCostCents,
       note: data.note.present ? data.note.value : this.note,
-      isVoided: data.isVoided.present ? data.isVoided.value : this.isVoided,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -3350,7 +3315,6 @@ class MovementData extends DataClass implements Insertable<MovementData> {
           ..write('isPositive: $isPositive, ')
           ..write('totalCostCents: $totalCostCents, ')
           ..write('note: $note, ')
-          ..write('isVoided: $isVoided, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -3369,7 +3333,6 @@ class MovementData extends DataClass implements Insertable<MovementData> {
     isPositive,
     totalCostCents,
     note,
-    isVoided,
     createdAt,
   );
   @override
@@ -3387,7 +3350,6 @@ class MovementData extends DataClass implements Insertable<MovementData> {
           other.isPositive == this.isPositive &&
           other.totalCostCents == this.totalCostCents &&
           other.note == this.note &&
-          other.isVoided == this.isVoided &&
           other.createdAt == this.createdAt);
 }
 
@@ -3403,7 +3365,6 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
   final Value<bool> isPositive;
   final Value<int?> totalCostCents;
   final Value<String?> note;
-  final Value<bool> isVoided;
   final Value<DateTime> createdAt;
   const MovementsCompanion({
     this.id = const Value.absent(),
@@ -3417,7 +3378,6 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
     this.isPositive = const Value.absent(),
     this.totalCostCents = const Value.absent(),
     this.note = const Value.absent(),
-    this.isVoided = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   MovementsCompanion.insert({
@@ -3432,7 +3392,6 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
     this.isPositive = const Value.absent(),
     this.totalCostCents = const Value.absent(),
     this.note = const Value.absent(),
-    this.isVoided = const Value.absent(),
     required DateTime createdAt,
   }) : servicePointId = Value(servicePointId),
        productId = Value(productId),
@@ -3452,7 +3411,6 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
     Expression<bool>? isPositive,
     Expression<int>? totalCostCents,
     Expression<String>? note,
-    Expression<bool>? isVoided,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -3468,7 +3426,6 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
       if (isPositive != null) 'is_positive': isPositive,
       if (totalCostCents != null) 'total_cost_cents': totalCostCents,
       if (note != null) 'note': note,
-      if (isVoided != null) 'is_voided': isVoided,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -3485,7 +3442,6 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
     Value<bool>? isPositive,
     Value<int?>? totalCostCents,
     Value<String?>? note,
-    Value<bool>? isVoided,
     Value<DateTime>? createdAt,
   }) {
     return MovementsCompanion(
@@ -3500,7 +3456,6 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
       isPositive: isPositive ?? this.isPositive,
       totalCostCents: totalCostCents ?? this.totalCostCents,
       note: note ?? this.note,
-      isVoided: isVoided ?? this.isVoided,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -3541,9 +3496,6 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
-    if (isVoided.present) {
-      map['is_voided'] = Variable<bool>(isVoided.value);
-    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -3564,7 +3516,6 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
           ..write('isPositive: $isPositive, ')
           ..write('totalCostCents: $totalCostCents, ')
           ..write('note: $note, ')
-          ..write('isVoided: $isVoided, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -7986,7 +7937,6 @@ typedef $$MovementsTableCreateCompanionBuilder = MovementsCompanion Function({
   Value<bool> isPositive,
   Value<int?> totalCostCents,
   Value<String?> note,
-  Value<bool> isVoided,
   required DateTime createdAt,
 });
 typedef $$MovementsTableUpdateCompanionBuilder = MovementsCompanion Function({
@@ -8001,7 +7951,6 @@ typedef $$MovementsTableUpdateCompanionBuilder = MovementsCompanion Function({
   Value<bool> isPositive,
   Value<int?> totalCostCents,
   Value<String?> note,
-  Value<bool> isVoided,
   Value<DateTime> createdAt,
 });
 
@@ -8120,11 +8069,6 @@ class $$MovementsTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get isVoided => $composableBuilder(
-    column: $table.isVoided,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8270,11 +8214,6 @@ class $$MovementsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<bool> get isVoided => $composableBuilder(
-    column: $table.isVoided,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -8408,9 +8347,6 @@ class $$MovementsTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
-
-  GeneratedColumn<bool> get isVoided =>
-      $composableBuilder(column: $table.isVoided, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -8552,7 +8488,6 @@ class $$MovementsTableTableManager
                 Value<bool> isPositive = const Value.absent(),
                 Value<int?> totalCostCents = const Value.absent(),
                 Value<String?> note = const Value.absent(),
-                Value<bool> isVoided = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => MovementsCompanion(
                 id: id,
@@ -8566,7 +8501,6 @@ class $$MovementsTableTableManager
                 isPositive: isPositive,
                 totalCostCents: totalCostCents,
                 note: note,
-                isVoided: isVoided,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -8582,7 +8516,6 @@ class $$MovementsTableTableManager
                 Value<bool> isPositive = const Value.absent(),
                 Value<int?> totalCostCents = const Value.absent(),
                 Value<String?> note = const Value.absent(),
-                Value<bool> isVoided = const Value.absent(),
                 required DateTime createdAt,
               }) => MovementsCompanion.insert(
                 id: id,
@@ -8596,7 +8529,6 @@ class $$MovementsTableTableManager
                 isPositive: isPositive,
                 totalCostCents: totalCostCents,
                 note: note,
-                isVoided: isVoided,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0

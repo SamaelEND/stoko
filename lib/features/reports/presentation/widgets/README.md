@@ -14,5 +14,6 @@
 | `movement_log_filter_panel.dart` | Panel `AppFilterPanelFrame` con `AppFilterAccordionSection` exclusivo y selección múltiple para Bitácora. | Dentro de `AdaptiveFilterAnchor` en `MovementLogTab`. |
 | `movement_log_export_modal.dart` | Modal adaptativo (`showAppBottomSheet` + `AppModalLayout`) con acordeón exclusivo y selección múltiple (todo marcado por defecto) para exportar Bitácora a CSV, PDF o WhatsApp. | Desde `ReportsHeaderActions` al exportar Bitácora. |
 | `person_consumption_tab.dart` | Consumo interno agrupado por persona y producto con `AppDataTableCard` en escritorio, tarjetas en móvil y filtro por sesión. | Sección `Consumos` en `ReportsView`. |
-| `sales_history_tab.dart` | Historial de ventas y devoluciones en solo lectura con `AppDataTableCard` en escritorio, tarjetas en móvil y filtro por fecha/sesión. | Sección `Ventas` en `ReportsView`. |
-| `sales_history_filter_panel.dart` | Panel `AppFilterPanelFrame` con `AppDateFilterSection`, sesiones acotadas al día, estado y categorías para `Reportes › Ventas`. | Dentro de `AdaptiveFilterAnchor` en `SalesHistoryTab`. |
+| `sales_history_tab.dart` | Historial de ventas y devoluciones en solo lectura con `AppDataTableCard` en escritorio, tarjetas en móvil y filtro por fecha/sesión. | Sección `Historial de ventas` en `ReportsView`. |
+| `sales_history_filter_panel.dart` | Panel `AppFilterPanelFrame` con `AppDateFilterSection`, sesiones acotadas al día, estado y categorías para `Reportes › Historial de ventas`. | Dentro de `AdaptiveFilterAnchor` en `SalesHistoryTab`. |
+| `sales_history_export_modal.dart` | Modal adaptativo para elegir sesiones y estado (`Solo vigentes` / `Incluir anuladas`) al exportar `Historial de ventas` a CSV o PDF. | Desde `ReportsHeaderActions`. |

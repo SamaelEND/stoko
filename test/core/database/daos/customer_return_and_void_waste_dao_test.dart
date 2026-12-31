@@ -63,45 +63,6 @@ void main() {
 
   tearDown(() => db.close());
 
-  test('anular venta con sendToWaste registra merma atómica y mantiene el cuadre exacto', () async {
-    final sale = await db.movementsDao.recordMovement(
-      RecordMovementDaoParams(
-        servicePointId: pointId,
-        productId: productId,
-        type: MovementType.sale,
-        zone: StockZone.sales,
-        quantityThousandths: 3000,
-        createdAt: DateTime.utc(2026, 12, 1, 10),
-      ),
-    );
-
-    // Anulación parcial de 1 pza enviada a merma.
-    await db.movementsDao.voidMovement(
-      sale.id,
-      reason: 'Gorra manchada',
-      quantityThousandths: 1000,
-      sendToWaste: true,
-      voidedAt: DateTime.utc(2026, 12, 1, 11),
-    );
-
-    final stock = await db.servicePointsDao.getProductStock(
-      servicePointId: pointId,
-      productId: productId,
-    );
-    // 10 iniciales - 3 vendidas + 1 revertida - 1 merma = 7 pzas.
-    expect(stock!.salesStockThousandths, 7000);
-
-    final reportResult = await reportsRepo.getReconciliationReport(
-      servicePointId: pointId,
-    );
-    final report = (reportResult as Success<ReconciliationReport>).value;
-    final row = report.rows.single;
-    expect(row.sales, Quantity.fromInt(2));
-    expect(row.waste, Quantity.fromInt(1));
-    expect(row.actualSales, Quantity.fromInt(7));
-    expect(row.isBalanced, isTrue);
-  });
-
   test('devolución de cliente a stock y a merma mantienen stock y Cuadrante de Cuadre balanceados', () async {
     // Vendemos 4 piezas (quedan 6).
     await db.movementsDao.recordMovement(

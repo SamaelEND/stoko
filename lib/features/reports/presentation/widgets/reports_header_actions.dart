@@ -1,17 +1,17 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/presentation/popovers/app_action_popover.dart';
 import '../../../catalogs/domain/entities/category.dart';
 import '../../../service_points/presentation/widgets/work_session_filter_section.dart';
 import '../../domain/entities/reconciliation_snapshot.dart';
-import '../../domain/utils/report_exporter.dart';
+import '../../domain/utils/sales_history_filter.dart';
 import '../cubit/reports_state.dart';
 import '../views/reports_view.dart';
 import 'cut_hub_tab.dart';
 import 'cuts_export_modal.dart';
 import 'movement_log_export_modal.dart';
 import 'reconciliation_export_actions.dart';
+import 'sales_history_export_modal.dart';
 
 /// Acciones de exportación y menú contextual para la cabecera de [ReportsView].
 abstract final class ReportsHeaderActions {
@@ -90,38 +90,75 @@ abstract final class ReportsHeaderActions {
     );
   }
 
-  static Future<void> copyLogSummary(
+  static Future<void> exportSalesHistoryCsv(
     BuildContext context, {
     required ReportsState reportsState,
-    required List<Category> categories,
     required String servicePointName,
     String? timezoneId,
   }) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final selected = await showMovementLogExportModal(
+    final salesEntries = reportsState.movementLog
+        .where((e) => SalesHistoryFilter.isSalesHistoryType(e.movement.type))
+        .toList(growable: false);
+    final selection = await showSalesHistoryExportModal(
       context: context,
-      title: 'Copiar resumen de bitácora',
-      confirmLabel: 'Copiar resumen',
-      confirmIcon: Icons.copy_rounded,
+      title: 'Exportar historial de ventas a CSV',
+      confirmLabel: 'Exportar CSV',
+      confirmIcon: Icons.download_rounded,
       servicePointName: servicePointName,
-      entries: reportsState.movementLog,
-      categories: categories,
+      entries: salesEntries,
       workSessions: reportsState.workSessions,
       timezoneId: timezoneId,
     );
-    if (selected == null || !context.mounted) return;
-    final text = ReportExporter.buildMovementLogWhatsAppSummary(
-      servicePointName: servicePointName,
-      entries: selected,
-      sessionLabelsById: _sessionLabelsMap(
-        reportsState,
+    if (selection == null || !context.mounted) return;
+    await _runExport(
+      context,
+      task: () => exportSalesHistoryCsvFile(
+        servicePointName: servicePointName,
+        entries: selection.entries,
+        sessionLabelsById: _sessionLabelsMap(
+          reportsState,
+          timezoneId: timezoneId,
+        ),
         timezoneId: timezoneId,
       ),
+      errorPrefix: 'No se pudo exportar CSV',
     );
-    await Clipboard.setData(ClipboardData(text: text));
-    if (!context.mounted) return;
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Resumen de bitácora copiado.')),
+  }
+
+  static Future<void> exportSalesHistoryPdf(
+    BuildContext context, {
+    required ReportsState reportsState,
+    required String servicePointName,
+    String? timezoneId,
+  }) async {
+    final salesEntries = reportsState.movementLog
+        .where((e) => SalesHistoryFilter.isSalesHistoryType(e.movement.type))
+        .toList(growable: false);
+    final selection = await showSalesHistoryExportModal(
+      context: context,
+      title: 'Exportar historial de ventas a PDF',
+      confirmLabel: 'Exportar PDF',
+      confirmIcon: Icons.picture_as_pdf_outlined,
+      servicePointName: servicePointName,
+      entries: salesEntries,
+      workSessions: reportsState.workSessions,
+      timezoneId: timezoneId,
+    );
+    if (selection == null || !context.mounted) return;
+    await _runExport(
+      context,
+      task: () => exportSalesHistoryPdfFile(
+        servicePointName: servicePointName,
+        entries: selection.entries,
+        sessionsSummary: selection.sessionsSummary,
+        orderedSessionIds: selection.orderedSessionIds,
+        sessionLabelsById: _sessionLabelsMap(
+          reportsState,
+          timezoneId: timezoneId,
+        ),
+        timezoneId: timezoneId,
+      ),
+      errorPrefix: 'No se pudo exportar PDF',
     );
   }
 
@@ -132,7 +169,7 @@ abstract final class ReportsHeaderActions {
     required String servicePointName,
     String? timezoneId,
   }) async {
-    final selected = await showMovementLogExportModal(
+    final selection = await showMovementLogExportModal(
       context: context,
       title: 'Exportar bitácora a CSV',
       confirmLabel: 'Exportar CSV',
@@ -143,16 +180,17 @@ abstract final class ReportsHeaderActions {
       workSessions: reportsState.workSessions,
       timezoneId: timezoneId,
     );
-    if (selected == null || !context.mounted) return;
+    if (selection == null || !context.mounted) return;
     await _runExport(
       context,
       task: () => exportMovementLogCsvFile(
         servicePointName: servicePointName,
-        entries: selected,
+        entries: selection.entries,
         sessionLabelsById: _sessionLabelsMap(
           reportsState,
           timezoneId: timezoneId,
         ),
+        timezoneId: timezoneId,
       ),
       errorPrefix: 'No se pudo exportar CSV',
     );
@@ -165,7 +203,7 @@ abstract final class ReportsHeaderActions {
     required String servicePointName,
     String? timezoneId,
   }) async {
-    final selected = await showMovementLogExportModal(
+    final selection = await showMovementLogExportModal(
       context: context,
       title: 'Exportar bitácora a PDF',
       confirmLabel: 'Exportar PDF',
@@ -176,16 +214,19 @@ abstract final class ReportsHeaderActions {
       workSessions: reportsState.workSessions,
       timezoneId: timezoneId,
     );
-    if (selected == null || !context.mounted) return;
+    if (selection == null || !context.mounted) return;
     await _runExport(
       context,
       task: () => exportMovementLogPdfFile(
         servicePointName: servicePointName,
-        entries: selected,
+        entries: selection.entries,
         sessionLabelsById: _sessionLabelsMap(
           reportsState,
           timezoneId: timezoneId,
         ),
+        orderedSessionIds: selection.orderedSessionIds,
+        scopeSummary: selection.scopeSummary,
+        timezoneId: timezoneId,
       ),
       errorPrefix: 'No se pudo exportar PDF',
     );
@@ -226,22 +267,41 @@ abstract final class ReportsHeaderActions {
     required String servicePointName,
     String? timezoneId,
   }) {
-    if (section == ReportSection.log) {
-      final hasEntries = reportsState.movementLog.isNotEmpty;
+    if (section == ReportSection.sales) {
+      final hasSales = reportsState.movementLog.any(
+        (e) => SalesHistoryFilter.isSalesHistoryType(e.movement.type),
+      );
       return _buildPopoverTrigger([
         AppPopoverAction(
-          icon: Icons.copy_rounded,
-          title: 'Copiar resumen',
-          onTap: hasEntries
-              ? () => copyLogSummary(
+          icon: Icons.download_rounded,
+          title: 'Exportar CSV',
+          onTap: hasSales
+              ? () => exportSalesHistoryCsv(
                   context,
                   reportsState: reportsState,
-                  categories: categories,
                   servicePointName: servicePointName,
                   timezoneId: timezoneId,
                 )
               : null,
         ),
+        AppPopoverAction(
+          icon: Icons.picture_as_pdf_outlined,
+          title: 'Exportar PDF',
+          onTap: hasSales
+              ? () => exportSalesHistoryPdf(
+                  context,
+                  reportsState: reportsState,
+                  servicePointName: servicePointName,
+                  timezoneId: timezoneId,
+                )
+              : null,
+        ),
+      ]);
+    }
+
+    if (section == ReportSection.log) {
+      final hasEntries = reportsState.movementLog.isNotEmpty;
+      return _buildPopoverTrigger([
         AppPopoverAction(
           icon: Icons.download_rounded,
           title: 'Exportar CSV',

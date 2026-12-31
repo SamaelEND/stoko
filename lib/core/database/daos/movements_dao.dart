@@ -63,7 +63,6 @@ final class MovementFilterDaoParams extends Equatable {
     this.sessionId,
     this.onlyWithoutSession = false,
     this.type,
-    this.includeVoided = true,
     this.fromDate,
     this.toDate,
   });
@@ -74,7 +73,6 @@ final class MovementFilterDaoParams extends Equatable {
   final int? sessionId;
   final bool onlyWithoutSession;
   final MovementType? type;
-  final bool includeVoided;
   final DateTime? fromDate;
   final DateTime? toDate;
 
@@ -86,7 +84,6 @@ final class MovementFilterDaoParams extends Equatable {
     sessionId,
     onlyWithoutSession,
     type,
-    includeVoided,
     fromDate,
     toDate,
   ];
@@ -203,180 +200,6 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
-  /// Anula total o parcialmente un movimiento, revierte su impacto en el saldo
-  /// y guarda el motivo en `note`.
-  ///
-  /// En anulación parcial (`0 < quantityThousandths < movement.quantityThousandths`):
-  /// - Reduce el movimiento original a la cantidad vigente restante (ajustando costo proporcional).
-  /// - Inserta un nuevo registro en `movements` con `isVoided: true` por la cantidad anulada
-  ///   para preservar trazabilidad en Bitácora y exactitud en el Cuadrante de Cuadre.
-  Future<MovementData> voidMovement(
-    int movementId, {
-    String? reason,
-    int? quantityThousandths,
-    bool sendToWaste = false,
-    DateTime? voidedAt,
-  }) {
-    if (quantityThousandths != null && quantityThousandths <= 0) {
-      throw ArgumentError('La cantidad a anular debe ser mayor a cero.');
-    }
-
-    return transaction(() async {
-      final movement = await (select(
-        movements,
-      )..where((table) => table.id.equals(movementId))).getSingleOrNull();
-      if (movement == null) {
-        throw StateError('El movimiento no existe.');
-      }
-      if (movement.isVoided) {
-        throw StateError('El movimiento ya fue anulado.');
-      }
-
-      final point =
-          await (select(servicePoints)
-                ..where((table) => table.id.equals(movement.servicePointId)))
-              .getSingleOrNull();
-      if (point == null || point.status != ServicePointStatus.active.dbValue) {
-        throw StateError(
-          'No se puede anular un movimiento de un punto cerrado.',
-        );
-      }
-
-      final voidQty = quantityThousandths ?? movement.quantityThousandths;
-      if (voidQty > movement.quantityThousandths) {
-        throw ArgumentError(
-          'No puedes anular una cantidad mayor a la registrada en el movimiento.',
-        );
-      }
-
-      final stock = await _getOrCreatePointStock(
-        servicePointId: movement.servicePointId,
-        productId: movement.productId,
-      );
-
-      final movementZone = StockZone.fromDbValue(movement.zone);
-      final deltas = _computeDeltas(
-        type: MovementType.fromDbValue(movement.type),
-        zone: movementZone,
-        quantityThousandths: voidQty,
-        isPositive: movement.isPositive,
-      );
-      final wasteDeltas = sendToWaste
-          ? _computeDeltas(
-              type: MovementType.waste,
-              zone: movementZone,
-              quantityThousandths: voidQty,
-              isPositive: true,
-            )
-          : (warehouseDelta: 0, salesDelta: 0);
-
-      await (update(
-        pointStocks,
-      )..where((table) => table.id.equals(stock.id))).write(
-        PointStocksCompanion(
-          warehouseStockThousandths: Value(
-            stock.warehouseStockThousandths -
-                deltas.warehouseDelta +
-                wasteDeltas.warehouseDelta,
-          ),
-          salesStockThousandths: Value(
-            stock.salesStockThousandths -
-                deltas.salesDelta +
-                wasteDeltas.salesDelta,
-          ),
-        ),
-      );
-
-      final trimmedReason = reason?.trim();
-      final effectiveVoidedAt = (voidedAt ?? DateTime.now()).toUtc();
-      final isPartial = voidQty < movement.quantityThousandths;
-
-      Future<void> insertWasteIfNeeded() async {
-        if (!sendToWaste) return;
-        final wasteNote = (trimmedReason != null && trimmedReason.isNotEmpty)
-            ? 'Merma por anulación · $trimmedReason'
-            : 'Merma por anulación';
-        await into(movements).insert(
-          MovementsCompanion.insert(
-            servicePointId: movement.servicePointId,
-            productId: movement.productId,
-            personId: Value(movement.personId),
-            sessionId: Value(movement.sessionId),
-            type: MovementType.waste.dbValue,
-            zone: movement.zone,
-            quantityThousandths: voidQty,
-            isPositive: const Value(true),
-            note: Value(wasteNote),
-            createdAt: effectiveVoidedAt,
-          ),
-        );
-      }
-
-      if (isPartial) {
-        final remainingQty = movement.quantityThousandths - voidQty;
-        final originalCost = movement.totalCostCents;
-        final int? remainingCost = originalCost == null
-            ? null
-            : (originalCost * remainingQty) ~/ movement.quantityThousandths;
-        final int? voidedCost = originalCost == null
-            ? null
-            : originalCost - remainingCost!;
-
-        await (update(
-          movements,
-        )..where((table) => table.id.equals(movementId))).write(
-          MovementsCompanion(
-            quantityThousandths: Value(remainingQty),
-            totalCostCents: Value(remainingCost),
-          ),
-        );
-
-        final partialNote = (trimmedReason != null && trimmedReason.isNotEmpty)
-            ? 'Anulación parcial · Motivo anulación: $trimmedReason'
-            : 'Anulación parcial';
-
-        final createdVoid = await into(movements).insertReturning(
-          MovementsCompanion.insert(
-            servicePointId: movement.servicePointId,
-            productId: movement.productId,
-            personId: Value(movement.personId),
-            sessionId: Value(movement.sessionId),
-            type: movement.type,
-            zone: movement.zone,
-            quantityThousandths: voidQty,
-            isPositive: Value(movement.isPositive),
-            totalCostCents: Value(voidedCost),
-            note: Value(partialNote),
-            isVoided: const Value(true),
-            createdAt: effectiveVoidedAt,
-          ),
-        );
-        await insertWasteIfNeeded();
-        return createdVoid;
-      }
-
-      final updatedNote = (trimmedReason != null && trimmedReason.isNotEmpty)
-          ? (movement.note != null && movement.note!.trim().isNotEmpty
-                ? '${movement.note!.trim()} · Motivo anulación: $trimmedReason'
-                : 'Motivo anulación: $trimmedReason')
-          : movement.note;
-
-      await (update(
-        movements,
-      )..where((table) => table.id.equals(movementId))).write(
-        MovementsCompanion(
-          isVoided: const Value(true),
-          note: Value(updatedNote),
-        ),
-      );
-      await insertWasteIfNeeded();
-
-      return (select(
-        movements,
-      )..where((table) => table.id.equals(movementId))).getSingle();
-    });
-  }
-
   Future<MovementData?> getMovementById(int id) {
     return (select(
       movements,
@@ -404,9 +227,6 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
     }
     if (filter.type != null) {
       query.where((table) => table.type.equals(filter.type!.dbValue));
-    }
-    if (!filter.includeVoided) {
-      query.where((table) => table.isVoided.equals(false));
     }
     if (filter.fromDate != null) {
       query.where(

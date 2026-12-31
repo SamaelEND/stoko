@@ -14,6 +14,7 @@ class ServicePointsCubit extends Cubit<ServicePointsState> {
     required this._getServicePoints,
     required this._getCarryOverCandidates,
     required this._createServicePoint,
+    this._renameServicePoint,
     required this._closeServicePoint,
     required this._getActiveServicePointId,
     required this._setActiveServicePointId,
@@ -22,6 +23,7 @@ class ServicePointsCubit extends Cubit<ServicePointsState> {
   final GetServicePointsUseCase _getServicePoints;
   final GetCarryOverCandidatesUseCase _getCarryOverCandidates;
   final CreateServicePointUseCase _createServicePoint;
+  final RenameServicePointUseCase? _renameServicePoint;
   final CloseServicePointUseCase _closeServicePoint;
   final GetActiveServicePointIdUseCase _getActiveServicePointId;
   final SetActiveServicePointIdUseCase _setActiveServicePointId;
@@ -92,6 +94,40 @@ class ServicePointsCubit extends Cubit<ServicePointsState> {
             isSubmitting: false,
             servicePoints: points,
             activePointId: value.id,
+          ),
+        );
+        return null;
+    }
+  }
+
+  Future<String?> renameServicePoint({
+    required int servicePointId,
+    required String name,
+  }) async {
+    final useCase = _renameServicePoint;
+    if (useCase == null) {
+      return 'Edición de punto de servicio no configurada.';
+    }
+    if (state.isSubmitting) return null;
+    emit(state.copyWith(isSubmitting: true, clearError: true));
+
+    final result = await useCase(
+      RenameServicePointParams(id: servicePointId, name: name),
+    );
+    switch (result) {
+      case FailureResult(:final failure):
+        emit(state.copyWith(isSubmitting: false));
+        return failure.message;
+      case Success():
+        final listResult = await _getServicePoints();
+        final points = listResult is Success<List<ServicePoint>>
+            ? listResult.value
+            : state.servicePoints;
+        emit(
+          state.copyWith(
+            status: ServicePointsStatus.loaded,
+            isSubmitting: false,
+            servicePoints: points,
           ),
         );
         return null;

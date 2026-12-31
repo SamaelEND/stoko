@@ -201,6 +201,11 @@ Future<void> configureDependencies({
       () => CreateServicePointUseCase(getIt<ServicePointsRepository>()),
     );
   }
+  if (!getIt.isRegistered<RenameServicePointUseCase>()) {
+    getIt.registerLazySingleton<RenameServicePointUseCase>(
+      () => RenameServicePointUseCase(getIt<ServicePointsRepository>()),
+    );
+  }
   if (!getIt.isRegistered<CloseServicePointUseCase>()) {
     getIt.registerLazySingleton<CloseServicePointUseCase>(
       () => CloseServicePointUseCase(getIt<ServicePointsRepository>()),
@@ -237,6 +242,7 @@ Future<void> configureDependencies({
         getServicePoints: getIt<GetServicePointsUseCase>(),
         getCarryOverCandidates: getIt<GetCarryOverCandidatesUseCase>(),
         createServicePoint: getIt<CreateServicePointUseCase>(),
+        renameServicePoint: getIt<RenameServicePointUseCase>(),
         closeServicePoint: getIt<CloseServicePointUseCase>(),
         getActiveServicePointId: getIt<GetActiveServicePointIdUseCase>(),
         setActiveServicePointId: getIt<SetActiveServicePointIdUseCase>(),
@@ -269,11 +275,6 @@ Future<void> configureDependencies({
       () => RegisterMovementUseCase(getIt<InventoryRepository>()),
     );
   }
-  if (!getIt.isRegistered<VoidMovementUseCase>()) {
-    getIt.registerLazySingleton<VoidMovementUseCase>(
-      () => VoidMovementUseCase(getIt<InventoryRepository>()),
-    );
-  }
   if (!getIt.isRegistered<RegisterPhysicalCountUseCase>()) {
     getIt.registerLazySingleton<RegisterPhysicalCountUseCase>(
       () => RegisterPhysicalCountUseCase(getIt<InventoryRepository>()),
@@ -285,7 +286,6 @@ Future<void> configureDependencies({
         getPointInventory: getIt<GetPointInventoryUseCase>(),
         getRecentMovements: getIt<GetRecentMovementsUseCase>(),
         registerMovement: getIt<RegisterMovementUseCase>(),
-        voidMovement: getIt<VoidMovementUseCase>(),
         registerPhysicalCount: getIt<RegisterPhysicalCountUseCase>(),
       ),
     );

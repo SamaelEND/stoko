@@ -78,7 +78,6 @@ _seedEnv() async {
     getPointInventory: GetPointInventoryUseCase(invRepo),
     getRecentMovements: GetRecentMovementsUseCase(invRepo),
     registerMovement: RegisterMovementUseCase(invRepo),
-    voidMovement: VoidMovementUseCase(invRepo),
     registerPhysicalCount: RegisterPhysicalCountUseCase(invRepo),
   );
   final repCubit = ReportsCubit(
@@ -237,7 +236,19 @@ void main() {
 
       await tester.tap(find.byTooltip('Más opciones'));
       await tester.pumpAndSettle();
-      expect(find.text('Copiar resumen'), findsOneWidget);
+      expect(find.text('Copiar resumen'), findsNothing);
+      expect(find.text('Exportar CSV'), findsOneWidget);
+      expect(find.text('Exportar PDF'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        _wrapApp(env, initialSection: ReportSection.sales),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Historial de ventas'), findsOneWidget);
+      await tester.tap(find.byTooltip('Más opciones'));
+      await tester.pumpAndSettle();
       expect(find.text('Exportar CSV'), findsOneWidget);
       expect(find.text('Exportar PDF'), findsOneWidget);
       await tester.tapAt(const Offset(10, 10));

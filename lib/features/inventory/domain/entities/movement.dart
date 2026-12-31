@@ -19,7 +19,6 @@ final class Movement extends Equatable {
     this.isPositive = true,
     this.totalCost,
     this.note,
-    this.isVoided = false,
     required this.createdAt,
   });
 
@@ -32,11 +31,10 @@ final class Movement extends Equatable {
   final StockZone zone;
   final Quantity quantity;
 
-  /// Solo distingue suma o resta en ajustes manuales o por conteo físico.
+  /// Solo distingue suma o resta en ajustes manuales.
   final bool isPositive;
   final Money? totalCost;
   final String? note;
-  final bool isVoided;
   final DateTime createdAt;
 
   Movement copyWith({
@@ -55,7 +53,6 @@ final class Movement extends Equatable {
     bool clearTotalCost = false,
     String? note,
     bool clearNote = false,
-    bool? isVoided,
     DateTime? createdAt,
   }) {
     return Movement(
@@ -70,7 +67,6 @@ final class Movement extends Equatable {
       isPositive: isPositive ?? this.isPositive,
       totalCost: clearTotalCost ? null : (totalCost ?? this.totalCost),
       note: clearNote ? null : (note ?? this.note),
-      isVoided: isVoided ?? this.isVoided,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -88,7 +84,6 @@ final class Movement extends Equatable {
     isPositive,
     totalCost,
     note,
-    isVoided,
     createdAt,
   ];
 }

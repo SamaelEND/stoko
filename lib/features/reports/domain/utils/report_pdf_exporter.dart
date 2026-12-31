@@ -9,7 +9,7 @@ import '../entities/movement_log_entry.dart';
 import '../entities/person_consumption_summary.dart';
 import '../entities/reconciliation_row.dart';
 import '../entities/reconciliation_snapshot.dart';
-import 'report_exporter.dart';
+import 'movement_log_pdf_exporter.dart';
 
 /// Generador 100% offline de reportes PDF para Cuadrante de Cuadre, historial y Bitácora.
 abstract final class ReportPdfExporter {
@@ -130,109 +130,29 @@ abstract final class ReportPdfExporter {
     return doc.save();
   }
 
-  /// Genera un PDF offline con la tabla de movimientos de la Bitácora.
+  /// Genera un PDF offline con la Bitácora agrupada por sesión (tablas separadas)
+  /// y columnas independientes para Monto/Costo, Estado y Nota.
   static Future<Uint8List> buildMovementLogPdf({
     required String servicePointName,
     required List<MovementLogEntry> entries,
     Map<int, String> sessionLabelsById = const {},
+    List<int> orderedSessionIds = const [],
+    String? scopeSummary,
+    String? timezoneId,
     DateTime? generatedAt,
     Uint8List? regularFontBytes,
     Uint8List? boldFontBytes,
-  }) async {
-    final includeSession = sessionLabelsById.isNotEmpty;
-    final doc = pw.Document(
-      theme: _buildPdfTheme(
-        regularFontBytes: regularFontBytes,
-        boldFontBytes: boldFontBytes,
-      ),
-    );
-    final now = generatedAt ?? DateTime.now();
-
-    doc.addPage(
-      pw.MultiPage(
-        pageFormat: PdfPageFormat.letter.landscape,
-        margin: const pw.EdgeInsets.all(24),
-        build: (context) => [
-          pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  pw.Text(
-                    'Stoko · Bitácora de movimientos',
-                    style: pw.TextStyle(
-                      fontSize: 18,
-                      fontWeight: pw.FontWeight.bold,
-                      color: PdfColors.blue800,
-                    ),
-                  ),
-                  pw.SizedBox(height: 4),
-                  pw.Text(
-                    'Punto de servicio: $servicePointName',
-                    style: const pw.TextStyle(fontSize: 12),
-                  ),
-                ],
-              ),
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.end,
-                children: [
-                  pw.Text(
-                    'Generado: ${Formatters.formatDateTime(now)}',
-                    style: const pw.TextStyle(
-                      fontSize: 10,
-                      color: PdfColors.grey700,
-                    ),
-                  ),
-                  pw.SizedBox(height: 2),
-                  pw.Text(
-                    'Movimientos: ${entries.length}',
-                    style: pw.TextStyle(
-                      fontSize: 11,
-                      fontWeight: pw.FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          pw.SizedBox(height: 14),
-          pw.Table(
-            border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
-            children: [
-              pw.TableRow(
-                decoration: const pw.BoxDecoration(color: PdfColors.blue50),
-                children: [
-                  for (final header in [
-                    'Fecha',
-                    if (includeSession) 'Sesión',
-                    'Tipo',
-                    'Producto',
-                    'Categoría',
-                    'Zona',
-                    'Cantidad',
-                    'Personal',
-                    'Costo / Nota',
-                    'Estado',
-                  ])
-                    _cell(header, bold: true),
-                ],
-              ),
-              for (final entry in entries)
-                _buildMovementRow(
-                  entry,
-                  includeSession: includeSession,
-                  sessionLabelsById: sessionLabelsById,
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-
-    return doc.save();
-  }
+  }) => MovementLogPdfExporter.build(
+    servicePointName: servicePointName,
+    entries: entries,
+    sessionLabelsById: sessionLabelsById,
+    orderedSessionIds: orderedSessionIds,
+    scopeSummary: scopeSummary,
+    timezoneId: timezoneId,
+    generatedAt: generatedAt,
+    regularFontBytes: regularFontBytes,
+    boldFontBytes: boldFontBytes,
+  );
 
   /// Genera un PDF offline con el resumen de consumo por personal.
   static Future<Uint8List> buildPersonConsumptionPdf({
@@ -306,45 +226,6 @@ abstract final class ReportPdfExporter {
     );
 
     return doc.save();
-  }
-
-  static pw.TableRow _buildMovementRow(
-    MovementLogEntry entry, {
-    required bool includeSession,
-    required Map<int, String> sessionLabelsById,
-  }) {
-    final m = entry.movement;
-    final qty = m.quantity.format(allowDecimals: entry.product.allowDecimals);
-    final zone = m.zone.name == 'warehouse' ? 'Bodega' : 'Venta';
-    final details = <String>[
-      if (m.totalCost != null) m.totalCost!.format(),
-      if (m.note != null && m.note!.isNotEmpty) m.note!,
-    ];
-    final productLabel = entry.product.sku.isNotEmpty
-        ? '${entry.product.sku} · ${entry.product.name}'
-        : entry.product.name;
-    final sessionLabel = m.sessionId == null
-        ? 'Sin sesión'
-        : (sessionLabelsById[m.sessionId!] ?? 'Sesión #${m.sessionId}');
-
-    return pw.TableRow(
-      children: [
-        _cell(Formatters.formatDateTime(m.createdAt)),
-        if (includeSession) _cell(sessionLabel),
-        _cell(ReportExporter.movementTypeLabel(m.type), bold: true),
-        _cell(productLabel),
-        _cell(entry.categoryName),
-        _cell(zone),
-        _cell('$qty ${entry.product.baseUnit}', bold: true),
-        _cell(entry.person?.displayName ?? '—'),
-        _cell(details.isEmpty ? '—' : details.join(' · ')),
-        _cell(
-          m.isVoided ? 'Anulado' : 'Activo',
-          bold: m.isVoided,
-          color: m.isVoided ? PdfColors.red700 : PdfColors.green700,
-        ),
-      ],
-    );
   }
 
   static pw.Widget _buildSnapshotsTable(

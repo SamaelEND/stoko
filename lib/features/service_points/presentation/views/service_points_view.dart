@@ -17,6 +17,7 @@ import '../../domain/entities/service_point.dart';
 import '../cubit/service_points_cubit.dart';
 import '../cubit/service_points_state.dart';
 import '../widgets/create_service_point_dialog.dart';
+import '../widgets/rename_service_point_dialog.dart';
 import '../widgets/service_point_card.dart';
 
 enum _PointStatusFilter { all, active, closed }
@@ -59,6 +60,25 @@ class _ServicePointsViewState extends State<ServicePointsView> {
     if (created == true && mounted) {
       messenger.showSnackBar(
         const SnackBar(content: Text('Punto de servicio creado y activado.')),
+      );
+    }
+  }
+
+  Future<void> _openRenameDialog(
+    BuildContext context,
+    ServicePoint point,
+  ) async {
+    final cubit = context.read<ServicePointsCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final saved = await showRenameServicePointDialog(
+      context: context,
+      servicePoint: point,
+      onSave: (newName) =>
+          cubit.renameServicePoint(servicePointId: point.id, name: newName),
+    );
+    if (saved == true && mounted) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Nombre del punto actualizado.')),
       );
     }
   }
@@ -273,6 +293,7 @@ class _ServicePointsViewState extends State<ServicePointsView> {
           : null,
       onSelect: () =>
           context.read<ServicePointsCubit>().selectActivePoint(point.id),
+      onRename: () => _openRenameDialog(context, point),
       onClose: () => _confirmClosePoint(context, point),
     );
   }

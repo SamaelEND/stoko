@@ -14,7 +14,6 @@ final class SalesHistoryFilterCriteria extends Equatable {
     this.selectedSessionIds = const {},
     this.filterWithoutSession = false,
     this.selectedCategoryIds = const {},
-    this.includeVoided = false,
     this.searchQuery = '',
   });
 
@@ -22,7 +21,6 @@ final class SalesHistoryFilterCriteria extends Equatable {
   final Set<int> selectedSessionIds;
   final bool filterWithoutSession;
   final Set<int> selectedCategoryIds;
-  final bool includeVoided;
   final String searchQuery;
 
   bool get hasSessionSelection =>
@@ -32,8 +30,7 @@ final class SalesHistoryFilterCriteria extends Equatable {
       (dayFilter.isActive ? 1 : 0) +
       selectedSessionIds.length +
       (filterWithoutSession ? 1 : 0) +
-      selectedCategoryIds.length +
-      (includeVoided ? 1 : 0);
+      selectedCategoryIds.length;
 
   bool matchesSession(int? sessionId) {
     if (!hasSessionSelection) return true;
@@ -47,7 +44,6 @@ final class SalesHistoryFilterCriteria extends Equatable {
     selectedSessionIds,
     filterWithoutSession,
     selectedCategoryIds,
-    includeVoided,
     searchQuery,
   ];
 }
@@ -124,7 +120,6 @@ abstract final class SalesHistoryFilter {
     final countBySessionId = <int, int>{};
     var withoutSessionCount = 0;
     for (final entry in dayEntries) {
-      if (!criteria.includeVoided && entry.movement.isVoided) continue;
       final sid = entry.movement.sessionId;
       if (sid == null) {
         withoutSessionCount++;
@@ -151,7 +146,6 @@ abstract final class SalesHistoryFilter {
 
     final countByCategory = <int, int>{};
     for (final entry in dayEntries) {
-      if (!criteria.includeVoided && entry.movement.isVoided) continue;
       if (!criteria.matchesSession(entry.movement.sessionId)) continue;
       countByCategory[entry.product.categoryId] =
           (countByCategory[entry.product.categoryId] ?? 0) + 1;
@@ -160,9 +154,6 @@ abstract final class SalesHistoryFilter {
     final query = criteria.searchQuery.trim().toLowerCase();
     final filtered = dayEntries
         .where((entry) {
-          if (!criteria.includeVoided && entry.movement.isVoided) {
-            return false;
-          }
           if (!criteria.matchesSession(entry.movement.sessionId)) {
             return false;
           }
@@ -191,7 +182,6 @@ abstract final class SalesHistoryFilter {
     var hasMoney = false;
     for (final entry in filtered) {
       final movement = entry.movement;
-      if (movement.isVoided) continue;
       if (movement.type == MovementType.sale) {
         activeSalesCount++;
         if (movement.totalCost != null) {

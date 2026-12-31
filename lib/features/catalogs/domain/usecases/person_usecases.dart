@@ -1,5 +1,6 @@
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/result.dart';
+import '../../../../core/utils/text_normalizer.dart';
 import '../entities/person.dart';
 import '../repositories/catalogs_repository.dart';
 
@@ -19,16 +20,16 @@ class CreatePersonUseCase {
   final CatalogsRepository _repository;
 
   Future<Result<Person>> call(CreatePersonParams params) async {
-    final trimmedName = params.name.trim();
-    if (trimmedName.isEmpty) {
+    final normalizedName = TextNormalizer.toTitleCase(params.name);
+    if (normalizedName.isEmpty) {
       return const FailureResult(
         ValidationFailure('El nombre completo de la persona es obligatorio.'),
       );
     }
-    final normalizedAlias = _normalizeOptional(params.alias);
+    final normalizedAlias = TextNormalizer.toTitleCaseOrNull(params.alias);
     return _repository.createPerson(
       CreatePersonParams(
-        name: trimmedName,
+        name: normalizedName,
         alias: normalizedAlias,
         isActive: params.isActive,
       ),
@@ -42,25 +43,20 @@ class UpdatePersonUseCase {
   final CatalogsRepository _repository;
 
   Future<Result<Person>> call(UpdatePersonParams params) async {
-    final trimmedName = params.name.trim();
-    if (trimmedName.isEmpty) {
+    final normalizedName = TextNormalizer.toTitleCase(params.name);
+    if (normalizedName.isEmpty) {
       return const FailureResult(
         ValidationFailure('El nombre completo de la persona es obligatorio.'),
       );
     }
-    final normalizedAlias = _normalizeOptional(params.alias);
+    final normalizedAlias = TextNormalizer.toTitleCaseOrNull(params.alias);
     return _repository.updatePerson(
       UpdatePersonParams(
         id: params.id,
-        name: trimmedName,
+        name: normalizedName,
         alias: normalizedAlias,
         isActive: params.isActive,
       ),
     );
   }
-}
-
-String? _normalizeOptional(String? value) {
-  final trimmed = value?.trim();
-  return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
 }

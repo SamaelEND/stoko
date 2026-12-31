@@ -27,7 +27,6 @@ void main() {
     required DateTime createdAt,
     int? sessionId,
     Money? cost,
-    bool isVoided = false,
   }) {
     return MovementLogEntry(
       movement: Movement(
@@ -40,7 +39,6 @@ void main() {
         quantity: Quantity.fromInt(1),
         isPositive: true,
         totalCost: cost,
-        isVoided: isVoided,
         createdAt: createdAt,
       ),
       product: product,
@@ -87,14 +85,6 @@ void main() {
         type: MovementType.customerReturn,
         createdAt: day2,
         sessionId: 2,
-      ),
-      makeEntry(
-        id: 4,
-        type: MovementType.sale,
-        createdAt: day2,
-        sessionId: 2,
-        cost: Money.parse('250.00'),
-        isVoided: true,
       ),
       // Compras no deben aparecer en el historial de ventas.
       makeEntry(id: 5, type: MovementType.purchase, createdAt: day2),
@@ -172,57 +162,54 @@ void main() {
     expect(dec31.visibleSessions, isEmpty);
   });
 
-  test(
-    'venta de madrugada en sesión que cruza medianoche pertenece al día de apertura y resta devoluciones del total neto',
-    () {
-      const tz = 'America/Merida';
-      // Sesión de feria: abre 30/dic 11:00 Mérida (17:00 UTC), cierra 31/dic 03:00 Mérida (09:00 UTC).
-      final fairSession = WorkSession(
-        id: 7,
-        servicePointId: 1,
-        openedAt: DateTime.utc(2026, 12, 30, 17, 0),
-        closedAt: DateTime.utc(2026, 12, 31, 9, 0),
-      );
-      // Venta registrada a las 02:15 a.m. del 31/dic Mérida (08:15 UTC).
-      final lateNightSale = makeEntry(
-        id: 10,
-        type: MovementType.sale,
-        createdAt: DateTime.utc(2026, 12, 31, 8, 15),
-        sessionId: 7,
-        cost: Money.parse('500.00'),
-      );
-      // Devolución en la misma sesión por $150.00.
-      final sameSessionReturn = makeEntry(
-        id: 11,
-        type: MovementType.customerReturn,
-        createdAt: DateTime.utc(2026, 12, 31, 8, 30),
-        sessionId: 7,
-        cost: Money.parse('150.00'),
-      );
+  test('venta de madrugada en sesión que cruza medianoche pertenece al día de apertura y resta devoluciones del total neto', () {
+    const tz = 'America/Merida';
+    // Sesión de feria: abre 30/dic 11:00 Mérida (17:00 UTC), cierra 31/dic 03:00 Mérida (09:00 UTC).
+    final fairSession = WorkSession(
+      id: 7,
+      servicePointId: 1,
+      openedAt: DateTime.utc(2026, 12, 30, 17, 0),
+      closedAt: DateTime.utc(2026, 12, 31, 9, 0),
+    );
+    // Venta registrada a las 02:15 a.m. del 31/dic Mérida (08:15 UTC).
+    final lateNightSale = makeEntry(
+      id: 10,
+      type: MovementType.sale,
+      createdAt: DateTime.utc(2026, 12, 31, 8, 15),
+      sessionId: 7,
+      cost: Money.parse('500.00'),
+    );
+    // Devolución en la misma sesión por $150.00.
+    final sameSessionReturn = makeEntry(
+      id: 11,
+      type: MovementType.customerReturn,
+      createdAt: DateTime.utc(2026, 12, 31, 8, 30),
+      sessionId: 7,
+      cost: Money.parse('150.00'),
+    );
 
-      final dec30 = SalesHistoryFilter.evaluate(
-        allEntries: [lateNightSale, sameSessionReturn],
-        workSessions: [fairSession],
-        criteria: SalesHistoryFilterCriteria(
-          dayFilter: DayFilter.custom(DateTime(2026, 12, 30)),
-        ),
-        timezoneId: tz,
-      );
-      expect(dec30.filteredEntries.length, 2);
-      expect(dec30.visibleSessions.map((s) => s.id), [7]);
-      expect(dec30.totalMoney, Money.parse('350.00'));
+    final dec30 = SalesHistoryFilter.evaluate(
+      allEntries: [lateNightSale, sameSessionReturn],
+      workSessions: [fairSession],
+      criteria: SalesHistoryFilterCriteria(
+        dayFilter: DayFilter.custom(DateTime(2026, 12, 30)),
+      ),
+      timezoneId: tz,
+    );
+    expect(dec30.filteredEntries.length, 2);
+    expect(dec30.visibleSessions.map((s) => s.id), [7]);
+    expect(dec30.totalMoney, Money.parse('350.00'));
 
-      // Al filtrar por 31/dic no debe aparecer porque la sesión abrió el 30/dic.
-      final dec31 = SalesHistoryFilter.evaluate(
-        allEntries: [lateNightSale, sameSessionReturn],
-        workSessions: [fairSession],
-        criteria: SalesHistoryFilterCriteria(
-          dayFilter: DayFilter.custom(DateTime(2026, 12, 31)),
-        ),
-        timezoneId: tz,
-      );
-      expect(dec31.filteredEntries, isEmpty);
-      expect(dec31.visibleSessions, isEmpty);
-    },
-  );
+    // Al filtrar por 31/dic no debe aparecer porque la sesión abrió el 30/dic.
+    final dec31 = SalesHistoryFilter.evaluate(
+      allEntries: [lateNightSale, sameSessionReturn],
+      workSessions: [fairSession],
+      criteria: SalesHistoryFilterCriteria(
+        dayFilter: DayFilter.custom(DateTime(2026, 12, 31)),
+      ),
+      timezoneId: tz,
+    );
+    expect(dec31.filteredEntries, isEmpty);
+    expect(dec31.visibleSessions, isEmpty);
+  });
 }

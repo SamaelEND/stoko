@@ -16,6 +16,7 @@ class ServicePointCard extends StatelessWidget {
     required this.isSelected,
     required this.isBusy,
     required this.onSelect,
+    this.onRename,
     required this.onClose,
     this.originPointName,
   });
@@ -24,6 +25,7 @@ class ServicePointCard extends StatelessWidget {
   final bool isSelected;
   final bool isBusy;
   final VoidCallback onSelect;
+  final VoidCallback? onRename;
   final VoidCallback onClose;
   final String? originPointName;
 
@@ -40,7 +42,7 @@ class ServicePointCard extends StatelessWidget {
         ? custom.feedbackSuccess
         : colors.onSurfaceVariant;
 
-    final hasActions = !isSelected || servicePoint.isActive;
+    final hasActions = !isSelected || servicePoint.isActive || onRename != null;
 
     return AppDataListCard(
       minHeight: 84,
@@ -123,6 +125,12 @@ class ServicePointCard extends StatelessWidget {
                     icon: Icons.swap_horiz_rounded,
                     title: 'Usar punto',
                     onTap: isBusy ? null : onSelect,
+                  ),
+                if (onRename != null)
+                  AppPopoverAction(
+                    icon: Icons.edit_outlined,
+                    title: 'Editar nombre',
+                    onTap: isBusy ? null : onRename,
                   ),
                 if (servicePoint.isActive)
                   AppPopoverAction(

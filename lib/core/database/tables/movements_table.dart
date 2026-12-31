@@ -23,6 +23,5 @@ class Movements extends Table {
   BoolColumn get isPositive => boolean().withDefault(const Constant(true))();
   IntColumn get totalCostCents => integer().nullable()();
   TextColumn get note => text().nullable()();
-  BoolColumn get isVoided => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
 }

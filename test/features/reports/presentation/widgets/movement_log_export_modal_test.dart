@@ -79,7 +79,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
-      List<MovementLogEntry>? exported;
+      MovementLogExportSelection? exported;
 
       await tester.pumpWidget(
         MaterialApp(
@@ -140,8 +140,9 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Exportar CSV'));
       await tester.pumpAndSettle();
 
-      expect(exported, hasLength(1));
-      expect(exported!.first.movement.id, 1);
+      expect(exported?.entries, hasLength(1));
+      expect(exported!.entries.first.movement.id, 1);
+      expect(exported!.scopeSummary, contains('Tipos: Venta'));
     },
   );
 
@@ -152,7 +153,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    List<MovementLogEntry>? exported;
+    MovementLogExportSelection? exported;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -190,6 +191,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Exportar PDF'));
     await tester.pumpAndSettle();
 
-    expect(exported, hasLength(3));
+    expect(exported?.entries, hasLength(3));
+    expect(exported!.scopeSummary, contains('Sesiones: Todas'));
   });
 }

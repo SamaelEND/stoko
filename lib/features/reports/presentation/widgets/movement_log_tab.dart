@@ -6,7 +6,6 @@ import '../../../../core/presentation/widgets/app_data_table_card.dart';
 import '../../../../core/presentation/widgets/app_list_toolbar.dart';
 import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/presentation/widgets/smart_search_bar.dart';
-import '../../../../core/theme/app_custom_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/day_filter.dart';
 import '../../../../core/utils/formatters.dart';
@@ -55,7 +54,6 @@ class _MovementLogTabState extends State<MovementLogTab> {
   final Set<MovementType> _selectedTypes = {};
   final Set<int> _selectedSessionIds = {};
   bool _filterWithoutSession = false;
-  bool _includeVoided = true;
 
   @override
   void dispose() {
@@ -69,8 +67,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
       _selectedPersonIds.length +
       _selectedTypes.length +
       _selectedSessionIds.length +
-      (_filterWithoutSession ? 1 : 0) +
-      (!_includeVoided ? 1 : 0);
+      (_filterWithoutSession ? 1 : 0);
 
   bool _matchesSessionFilter(int? sessionId) {
     if (_selectedSessionIds.isEmpty && !_filterWithoutSession) return true;
@@ -105,7 +102,6 @@ class _MovementLogTabState extends State<MovementLogTab> {
           )) {
             return false;
           }
-          if (!_includeVoided && entry.movement.isVoided) return false;
           if (_selectedCategoryIds.isNotEmpty &&
               !_selectedCategoryIds.contains(entry.product.categoryId)) {
             return false;
@@ -183,7 +179,6 @@ class _MovementLogTabState extends State<MovementLogTab> {
                         _selectedTypes.clear();
                         _selectedSessionIds.clear();
                         _filterWithoutSession = false;
-                        _includeVoided = true;
                       });
                     },
             )
@@ -203,7 +198,6 @@ class _MovementLogTabState extends State<MovementLogTab> {
                 DataColumn(label: Text('Cantidad'), numeric: true),
                 DataColumn(label: Text('Personal')),
                 DataColumn(label: Text('Monto / Costo'), numeric: true),
-                DataColumn(label: Text('Estado')),
                 DataColumn(label: Text('Nota')),
               ],
               rows: filtered
@@ -222,11 +216,6 @@ class _MovementLogTabState extends State<MovementLogTab> {
                         (m.note != null && m.note!.trim().isNotEmpty)
                         ? m.note!.trim()
                         : '—';
-                    final strikeStyle = m.isVoided
-                        ? const TextStyle(
-                            decoration: TextDecoration.lineThrough,
-                          )
-                        : null;
 
                     return DataRow(
                       cells: [
@@ -239,10 +228,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
                           ),
                         ),
                         DataCell(
-                          Text(
-                            ReportExporter.movementTypeLabel(m.type),
-                            style: strikeStyle,
-                          ),
+                          Text(ReportExporter.movementTypeLabel(m.type)),
                         ),
                         DataCell(
                           Padding(
@@ -257,9 +243,6 @@ class _MovementLogTabState extends State<MovementLogTab> {
                                   entry.product.name,
                                   style: theme.textTheme.bodyMedium?.copyWith(
                                     fontWeight: FontWeight.w600,
-                                    decoration: m.isVoided
-                                        ? TextDecoration.lineThrough
-                                        : null,
                                   ),
                                 ),
                                 Text(
@@ -294,20 +277,6 @@ class _MovementLogTabState extends State<MovementLogTab> {
                               color: m.totalCost == null
                                   ? colors.onSurfaceVariant
                                   : null,
-                              decoration: m.isVoided
-                                  ? TextDecoration.lineThrough
-                                  : null,
-                            ),
-                          ),
-                        ),
-                        DataCell(
-                          Text(
-                            m.isVoided ? 'Anulado' : 'Activo',
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: m.isVoided
-                                  ? colors.error
-                                  : context.customColors.feedbackSuccess,
                             ),
                           ),
                         ),
@@ -362,10 +331,6 @@ class _MovementLogTabState extends State<MovementLogTab> {
               label: 'Sesión',
               value: _sessionLabelFor(m.sessionId),
             ),
-          ReportDetailEntry(
-            label: 'Estado',
-            value: m.isVoided ? 'Anulado' : 'Activo',
-          ),
           if (entry.person != null)
             ReportDetailEntry(
               label: 'Personal',
@@ -388,7 +353,6 @@ class _MovementLogTabState extends State<MovementLogTab> {
                   entry.product.name,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
-                    decoration: m.isVoided ? TextDecoration.lineThrough : null,
                   ),
                 ),
                 const SizedBox(height: AppInsets.xs),
@@ -406,7 +370,6 @@ class _MovementLogTabState extends State<MovementLogTab> {
             qtyLabel,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
-              decoration: m.isVoided ? TextDecoration.lineThrough : null,
             ),
           ),
         ],
@@ -436,14 +399,12 @@ class _MovementLogTabState extends State<MovementLogTab> {
       timezoneId: widget.timezoneId,
       filteredCount: filteredCount,
       dayFilter: _dayFilter,
-      includeVoided: _includeVoided,
       selectedTypes: _selectedTypes,
       selectedCategoryIds: _selectedCategoryIds,
       selectedPersonIds: _selectedPersonIds,
       selectedSessionIds: _selectedSessionIds,
       filterWithoutSession: _filterWithoutSession,
       onDayFilterChanged: (next) => setState(() => _dayFilter = next),
-      onIncludeVoidedChanged: (v) => setState(() => _includeVoided = v),
       onToggleType: (type) => setState(() {
         if (!_selectedTypes.remove(type)) _selectedTypes.add(type);
       }),
@@ -472,7 +433,6 @@ class _MovementLogTabState extends State<MovementLogTab> {
         _selectedTypes.clear();
         _selectedSessionIds.clear();
         _filterWithoutSession = false;
-        _includeVoided = true;
       }),
       onClose: onClose,
     );
