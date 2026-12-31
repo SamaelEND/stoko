@@ -27,7 +27,7 @@ enum InventorySection {
   };
 }
 
-/// Contenedor del módulo Inventario (Existencias, Catálogo y Categorías):
+/// Contenedor del módulo Inventario (Existencias, Productos y Categorías):
 /// - En escritorio/tablet: muestra solo la sección activa (navegada desde el sidebar).
 /// - En móvil/compacto: agrega `NavigationBar` inferior con las 3 sub-secciones.
 class InventoryHubView extends StatefulWidget {
@@ -58,7 +58,7 @@ class _InventoryHubViewState extends State<InventoryHubView> {
     NavigationDestination(
       icon: Icon(Icons.inventory_2_outlined),
       selectedIcon: Icon(Icons.inventory_2_rounded),
-      label: 'Catálogo',
+      label: 'Productos',
     ),
     NavigationDestination(
       icon: Icon(Icons.category_outlined),

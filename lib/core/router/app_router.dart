@@ -38,7 +38,7 @@ const List<AppNavDestination> _destinations = [
         selectedIcon: Icons.warehouse_rounded,
       ),
       AppNavDestination(
-        label: 'Catálogo',
+        label: 'Productos',
         route: AppNavigationRoutes.inventoryCatalog,
         icon: Icons.inventory_2_outlined,
         selectedIcon: Icons.inventory_2_rounded,

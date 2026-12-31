@@ -87,9 +87,9 @@ class SalesListSection extends StatelessWidget {
         children: [
           GenericEmptyState(
             icon: Icons.inventory_2_outlined,
-            title: 'Aún no hay productos en catálogo',
-            subtitle: 'Agrega tus productos en Inventario › Catálogo para poder registrar ventas.',
-            actionLabel: 'Ir al catálogo',
+            title: 'Aún no hay productos registrados',
+            subtitle: 'Agrega tus productos en Inventario › Productos para poder registrar ventas.',
+            actionLabel: 'Ir a productos',
             onAction: onGoToCatalog,
           ),
         ],

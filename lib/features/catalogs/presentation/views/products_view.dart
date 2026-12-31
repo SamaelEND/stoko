@@ -205,7 +205,7 @@ class _ProductsViewState extends State<ProductsView> {
         final toolbar = AppListToolbar(
           count: filtered.length,
           countLabel: countLabel,
-          subtitle: 'Productos, insumos y materia prima',
+          subtitle: 'Catálogo global',
           showCounter: !compact,
           searchBar: SmartSearchBar(
             controller: _searchController,
@@ -295,10 +295,10 @@ class _ProductsViewState extends State<ProductsView> {
             children: [
               AppPageHeader(
                 sectionLabel: 'Inventario',
-                title: 'Catálogo',
+                title: 'Productos',
                 showServicePointPill: false,
                 subtitle: compact
-                    ? 'Insumos y materia prima · ${filtered.length} $countLabel'
+                    ? 'Catálogo global · ${filtered.length} $countLabel'
                     : null,
                 onManageServicePoints: widget.onGoToServicePoints,
                 actions: [

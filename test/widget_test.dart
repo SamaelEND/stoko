@@ -34,14 +34,14 @@ void main() {
         findsOneWidget,
       );
 
-      // Abrir Inventario despliega su submenú (Existencias, Catálogo, Categorías).
+      // Abrir Inventario despliega su submenú (Existencias, Productos, Categorías).
       await tester.tap(find.text('Inventario'));
       await tester.pumpAndSettle();
       expect(find.text('Existencias'), findsOneWidget);
-      expect(find.text('Catálogo'), findsOneWidget);
+      expect(find.text('Productos'), findsOneWidget);
       expect(find.text('Categorías'), findsOneWidget);
 
-      await tester.tap(find.text('Catálogo'));
+      await tester.tap(find.text('Productos'));
       await tester.pumpAndSettle();
       expect(find.text('Primero crea una categoría'), findsOneWidget);
 
@@ -104,9 +104,9 @@ void main() {
       await tester.tap(find.byTooltip('Inventario'));
       await tester.pumpAndSettle();
       expect(find.text('Existencias'), findsOneWidget);
-      expect(find.text('Catálogo'), findsOneWidget);
+      expect(find.text('Productos'), findsOneWidget);
       expect(find.text('Categorías'), findsOneWidget);
-      await tester.tap(find.text('Catálogo'));
+      await tester.tap(find.text('Productos'));
       await tester.pumpAndSettle();
       expect(find.text('Primero crea una categoría'), findsOneWidget);
 
@@ -145,14 +145,14 @@ void main() {
       await tester.tap(find.text('Existencias'));
       await tester.pumpAndSettle();
 
-      // En Inventario móvil hay NavigationBar con Existencias, Catálogo y Categorías.
+      // En Inventario móvil hay NavigationBar con Existencias, Productos y Categorías.
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.text('Existencias'), findsOneWidget);
-      expect(find.text('Catálogo'), findsOneWidget);
+      expect(find.text('Productos'), findsOneWidget);
       expect(find.text('Categorías'), findsOneWidget);
 
-      // Cambiar a Catálogo y abrir Nuevo producto desde el FAB móvil: cubre toda la pantalla sin NavigationBar.
-      await tester.tap(find.text('Catálogo'));
+      // Cambiar a Productos y abrir Nuevo producto desde el FAB móvil: cubre toda la pantalla sin NavigationBar.
+      await tester.tap(find.text('Productos'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Nuevo producto'));
       await tester.pumpAndSettle();
