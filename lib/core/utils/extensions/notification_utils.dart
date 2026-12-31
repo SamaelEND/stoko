@@ -7,9 +7,6 @@ import '../../theme/app_custom_colors.dart';
 import '../../theme/app_tokens.dart';
 import '../responsive.dart';
 
-/// Altura estándar de `NavigationBar` en Material 3 cuando no se sobreescribe.
-const double _kDefaultNavigationBarHeight = 80;
-
 /// Registro ligero de cabeceras (`AppPageHeader`) activas para calcular dónde
 /// termina la barra superior visible y posicionar notificaciones debajo de ella.
 final class NotificationHeaderRegistry {
@@ -24,7 +21,7 @@ final class NotificationHeaderRegistry {
   /// Elimina el contexto de un `AppPageHeader` al desmontarse.
   static void unregister(BuildContext context) => _headers.remove(context);
 
-  /// Devuelve el último borde inferior calculado o lo resuelve desde [context].
+  /// Devuelve el borde inferior visible para el overlay de notificaciones.
   static double resolveForOverlay(BuildContext context) {
     final current = _findVisibleHeaderBottom(context);
     if (current != null) return current;
@@ -36,21 +33,40 @@ final class NotificationHeaderRegistry {
   /// Calcula la coordenada `Y` global donde termina el `AppBar` o
   /// `AppPageHeader` visible en pantalla, con respaldo seguro si no hay ambos.
   static double resolveHeaderBottom(BuildContext context) {
-    final mediaPadding = MediaQuery.paddingOf(context);
+    final viewPaddingTop = MediaQuery.viewPaddingOf(context).top;
     double? resolvedBottom;
 
-    // 1. Si el Scaffold ancestro tiene AppBar, usamos su altura real.
-    final scaffold = Scaffold.maybeOf(context);
-    final appBarHeight = scaffold?.appBarMaxHeight;
-    if (scaffold != null && appBarHeight != null && appBarHeight > 0) {
-      final scaffoldBox = scaffold.context.findRenderObject() as RenderBox?;
-      final scaffoldTop = scaffoldBox != null && scaffoldBox.hasSize
-          ? scaffoldBox.localToGlobal(Offset.zero).dy
-          : 0.0;
-      resolvedBottom = scaffoldTop + appBarHeight;
+    // 1. Recorremos todos los Scaffolds ancestros (no solo el más cercano) para
+    // detectar el AppBar del shell padre (ej. SettingsView envolviendo BackupView).
+    double? findAncestorAppBarBottom(BuildContext ctx) {
+      double? maxAppBarBottom;
+      void inspectScaffold(ScaffoldState scaffold) {
+        final appBarHeight = scaffold.appBarMaxHeight;
+        if (appBarHeight == null || appBarHeight <= 0) return;
+        final scaffoldBox = scaffold.context.findRenderObject() as RenderBox?;
+        final scaffoldTop = scaffoldBox != null && scaffoldBox.hasSize
+            ? scaffoldBox.localToGlobal(Offset.zero).dy
+            : 0.0;
+        final bottom = scaffoldTop + appBarHeight;
+        maxAppBarBottom = maxAppBarBottom == null
+            ? bottom
+            : math.max(maxAppBarBottom!, bottom);
+      }
+
+      final directScaffold = Scaffold.maybeOf(ctx);
+      if (directScaffold != null) inspectScaffold(directScaffold);
+      ctx.visitAncestorElements((element) {
+        if (element is StatefulElement && element.state is ScaffoldState) {
+          inspectScaffold(element.state as ScaffoldState);
+        }
+        return true;
+      });
+      return maxAppBarBottom;
     }
 
-    // 2. Si existe un AppPageHeader visible en la ruta actual, consideramos su borde inferior.
+    resolvedBottom = findAncestorAppBarBottom(context);
+
+    // 2. Si existe un AppPageHeader visible, consideramos su borde inferior.
     final pageHeaderBottom = _findVisibleHeaderBottom(context);
     if (pageHeaderBottom != null) {
       resolvedBottom = resolvedBottom == null
@@ -58,19 +74,19 @@ final class NotificationHeaderRegistry {
           : math.max(resolvedBottom, pageHeaderBottom);
     }
 
-    final result = resolvedBottom ?? (mediaPadding.top + kToolbarHeight);
+    // Usamos viewPaddingTop (no padding.top) porque SafeArea consume padding.top.
+    final result = resolvedBottom ?? (viewPaddingTop + kToolbarHeight);
     _lastHeaderBottom = result;
     return result;
   }
 
   static double? _findVisibleHeaderBottom(BuildContext context) {
     final screenHeight = MediaQuery.sizeOf(context).height;
-    double? maxBottom;
+    double? currentRouteBottom;
+    double? anyVisibleBottom;
 
     _headers.removeWhere((headerContext) => !headerContext.mounted);
     for (final headerContext in _headers) {
-      final route = ModalRoute.of(headerContext);
-      if (route != null && !route.isCurrent) continue;
       final renderObject = headerContext.findRenderObject();
       if (renderObject is! RenderBox || !renderObject.hasSize) continue;
       final size = renderObject.size;
@@ -78,27 +94,46 @@ final class NotificationHeaderRegistry {
       final topLeft = renderObject.localToGlobal(Offset.zero);
       final bottom = topLeft.dy + size.height;
       if (bottom <= 0 || topLeft.dy >= screenHeight) continue;
-      maxBottom = maxBottom == null ? bottom : math.max(maxBottom, bottom);
+
+      anyVisibleBottom = anyVisibleBottom == null
+          ? bottom
+          : math.max(anyVisibleBottom, bottom);
+
+      final route = ModalRoute.of(headerContext);
+      if (route == null || route.isCurrent) {
+        currentRouteBottom = currentRouteBottom == null
+            ? bottom
+            : math.max(currentRouteBottom, bottom);
+      }
     }
-    return maxBottom;
+    // Si un diálogo se está cerrando y la ruta de fondo aún no es `isCurrent`,
+    // usamos igualmente el header visible en el viewport.
+    return currentRouteBottom ?? anyVisibleBottom;
   }
 }
 
-/// Margen dinámico para el overlay de [toastification] que posiciona los toasts
-/// debajo del `AppBar` o `AppPageHeader`, apilándolos hacia abajo.
+/// Margen dinámico para el overlay de [toastification] que ancla todas las
+/// notificaciones (móvil y escritorio) debajo del `AppBar` o `AppPageHeader`.
 EdgeInsetsGeometry notificationToastMarginBuilder(
   BuildContext context,
   AlignmentGeometry alignment,
 ) {
   final y = alignment.resolve(Directionality.of(context)).y;
   if (y <= -0.5) {
+    final overlayBox = context.findRenderObject() as RenderBox?;
+    final overlayTop = overlayBox != null && overlayBox.hasSize
+        ? overlayBox.localToGlobal(Offset.zero).dy
+        : 0.0;
     final viewPaddingTop = MediaQuery.viewPaddingOf(context).top;
     final headerBottom = NotificationHeaderRegistry.resolveForOverlay(context);
-    // ToastificationManager suma MediaQuery.viewPadding al margen devuelto.
-    final topMargin = (headerBottom - viewPaddingTop + AppInsets.sm).clamp(
-      AppInsets.md,
-      double.infinity,
-    );
+    // ToastificationManager suma MediaQuery.viewPadding al margen devuelto;
+    // descontamos overlayTop + viewPaddingTop para anclar siempre a la
+    // coordenada global exacta `headerBottom + AppInsets.sm`.
+    final topMargin =
+        (headerBottom + AppInsets.sm - overlayTop - viewPaddingTop).clamp(
+          AppInsets.sm,
+          double.infinity,
+        );
     return EdgeInsets.only(top: topMargin);
   }
   if (y >= 0.5) {
@@ -108,15 +143,22 @@ EdgeInsetsGeometry notificationToastMarginBuilder(
 }
 
 /// Configuración global de [ToastificationWrapper] para Stoko.
+/// - `applyMediaQueryViewInsets: false` evita que el teclado abriéndose o
+///   cerrándose desplace las notificaciones ancladas en la parte superior.
+/// - `clipBehavior: Clip.hardEdge` garantiza que ni siquiera durante la
+///   animación de entrada la notificación cruce sobre el `AppBar` o header.
 const ToastificationConfig stokoToastificationConfig = ToastificationConfig(
   marginBuilder: notificationToastMarginBuilder,
+  applyMediaQueryViewInsets: false,
+  clipBehavior: Clip.hardEdge,
 );
 
-/// Notificaciones visuales adaptativas para toda la aplicación:
-/// - En móvil o pantallas bajas (`isShort`): [SnackBar] flotante debajo del
-///   `AppBar` o `AppPageHeader` (sin tapar la cabecera, la navegación inferior ni el FAB).
-/// - En tablet, escritorio y monitor: toast [toastification] arriba a la derecha,
-///   siempre debajo del `AppBar` o `AppPageHeader`.
+/// Notificaciones visuales adaptativas para toda la aplicación, siempre
+/// ancladas en un overlay desde la parte superior justo debajo del `AppBar` o
+/// `AppPageHeader` (independientes del teclado, `NavigationBar`, `FAB` o
+/// `Scaffold` anidados):
+/// - En móvil o pantallas bajas (`isShort`): banner compacto arriba al centro.
+/// - En tablet, escritorio y monitor: toast completo arriba a la derecha.
 ///
 /// Usa automáticamente los colores semánticos de [AppCustomColors] y `colorScheme`.
 extension NotificationUtils on BuildContext {
@@ -186,185 +228,102 @@ extension NotificationUtils on BuildContext {
     };
   }
 
-  /// Despacha SnackBar debajo de la cabecera en móvil/pantallas bajas o toast en escritorio.
+  /// Despacha notificación anclada debajo de la cabecera en móvil y escritorio.
   void _showAdaptiveNotification({
     required String title,
     required String message,
     required ToastificationType type,
     required IconData icon,
   }) {
-    final accentColor = _resolveAccentColor(type);
-    final headerBottom = NotificationHeaderRegistry.resolveHeaderBottom(this);
-    final useSnackBar = screenClass == ScreenClass.mobile || isShort;
-
-    if (useSnackBar) {
-      final messenger = ScaffoldMessenger.maybeOf(this);
-      if (messenger != null) {
-        final bottomMargin = _computeSnackBarBottomMargin(
-          message: message,
-          headerBottom: headerBottom,
-        );
-        messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            dismissDirection: DismissDirection.up,
-            duration: const Duration(seconds: 3),
-            margin: EdgeInsets.only(
-              left: AppInsets.lg,
-              right: AppInsets.lg,
-              bottom: bottomMargin,
-            ),
-            content: Row(
-              children: [
-                Icon(icon, color: accentColor, size: 22),
-                const SizedBox(width: AppInsets.sm),
-                Expanded(child: Text(message)),
-              ],
-            ),
-          ),
-        );
-        return;
-      }
-    }
-
-    _showToast(
-      title: title,
-      message: message,
-      type: type,
-      icon: icon,
-      accentColor: accentColor,
-      headerBottom: headerBottom,
-    );
-  }
-
-  /// Calcula el `margin.bottom` exacto para que el borde superior del [SnackBar]
-  /// quede debajo de [headerBottom] y nunca invada el `AppBar` o `AppPageHeader`.
-  double _computeSnackBarBottomMargin({
-    required String message,
-    required double headerBottom,
-  }) {
-    final mediaSize = MediaQuery.sizeOf(this);
-    final mediaPadding = MediaQuery.paddingOf(this);
-    final viewInsets = MediaQuery.viewInsetsOf(this);
-    final scaffold = Scaffold.maybeOf(this);
-    final scaffoldBox = scaffold?.context.findRenderObject() as RenderBox?;
-    final scaffoldBottom = scaffoldBox != null && scaffoldBox.hasSize
-        ? scaffoldBox.localToGlobal(Offset(0, scaffoldBox.size.height)).dy
-        : mediaSize.height;
-
-    final hasBottomNav = scaffold?.widget.bottomNavigationBar != null;
-    final bottomNavHeight = hasBottomNav
-        ? (Theme.of(this).navigationBarTheme.height ??
-              _kDefaultNavigationBarHeight)
-        : 0.0;
-    final slotBottom =
-        scaffoldBottom -
-        bottomNavHeight -
-        math.max(mediaPadding.bottom, viewInsets.bottom);
-
-    final targetTop = headerBottom + AppInsets.sm;
-    final estimatedHeight = _estimateSnackBarHeight(message, mediaSize.width);
-    final availableHeight = math.max(AppInsets.lg, slotBottom - targetTop);
-
-    return (slotBottom - targetTop - estimatedHeight).clamp(
-      AppInsets.lg,
-      availableHeight,
-    );
-  }
-
-  /// Estima la altura real del [SnackBar] considerando texto multilínea y escalado.
-  double _estimateSnackBarHeight(String message, double screenWidth) {
-    final theme = Theme.of(this);
-    final textStyle =
-        theme.snackBarTheme.contentTextStyle ??
-        theme.textTheme.bodyMedium ??
-        const TextStyle(fontSize: 14);
-    // Ancho útil del texto descontando márgenes externos, padding interno e ícono.
-    final textMaxWidth = (screenWidth - (AppInsets.lg * 2) - 32 - 30).clamp(
-      80.0,
-      double.infinity,
-    );
-    final painter = TextPainter(
-      text: TextSpan(text: message, style: textStyle),
-      textDirection: Directionality.of(this),
-      textScaler: MediaQuery.textScalerOf(this),
-    )..layout(maxWidth: textMaxWidth);
-
-    final contentHeight = math.max(painter.height, 22.0);
-    return math.max(contentHeight + 28.0, 48.0);
-  }
-
-  /// Renderiza el toast debajo de la cabecera en la esquina superior derecha.
-  void _showToast({
-    required String title,
-    required String message,
-    required ToastificationType type,
-    required IconData icon,
-    required Color accentColor,
-    required double headerBottom,
-  }) {
     final theme = Theme.of(this);
     final scheme = theme.colorScheme;
     final themeText = theme.textTheme;
     final isDark = theme.brightness == Brightness.dark;
+    final accentColor = _resolveAccentColor(type);
+    final isCompactMode = screenClass == ScreenClass.mobile || isShort;
+
+    final headerBottom = NotificationHeaderRegistry.resolveHeaderBottom(this);
     final hasCustomConfig =
         ToastificationConfigProvider.maybeOf(this)?.config.marginBuilder ==
         notificationToastMarginBuilder;
     final viewPaddingTop = MediaQuery.viewPaddingOf(this).top;
-    // Si ToastificationWrapper usa el marginBuilder por defecto (top: 12),
-    // aplicamos el desplazamiento restante directamente en el toast.
-    final fallbackMargin = hasCustomConfig
-        ? null
-        : EdgeInsets.fromLTRB(
-            AppInsets.md,
-            (headerBottom - viewPaddingTop - 12 + AppInsets.sm).clamp(
-              AppInsets.sm,
-              double.infinity,
-            ),
-            AppInsets.md,
-            AppInsets.xs,
-          );
+
+    final EdgeInsetsGeometry? itemMargin;
+    if (hasCustomConfig) {
+      itemMargin = isCompactMode
+          ? const EdgeInsets.symmetric(
+              horizontal: AppInsets.lg,
+              vertical: AppInsets.xs,
+            )
+          : null;
+    } else {
+      // Respaldo si ToastificationWrapper no recibió `stokoToastificationConfig`.
+      final extraTop = (headerBottom - viewPaddingTop - 12 + AppInsets.sm)
+          .clamp(AppInsets.sm, double.infinity);
+      itemMargin = EdgeInsets.fromLTRB(
+        isCompactMode ? AppInsets.lg : AppInsets.md,
+        extraTop,
+        isCompactMode ? AppInsets.lg : AppInsets.md,
+        AppInsets.xs,
+      );
+    }
+
+    // Usamos siempre el Overlay raíz de MaterialApp (y = 0) para que un
+    // SafeArea alrededor de un Navigator anidado (como ShellRoute en móvil)
+    // nunca duplique el viewPadding superior ni desplace la notificación.
+    final rootOverlay = Overlay.maybeOf(this, rootOverlay: true);
 
     toastification.show(
       context: this,
+      overlayState: rootOverlay,
       type: type,
       style: ToastificationStyle.flat,
       autoCloseDuration: const Duration(seconds: 3),
-      alignment: Alignment.topRight,
-      margin: fallbackMargin,
+      alignment: isCompactMode ? Alignment.topCenter : Alignment.topRight,
+      margin: itemMargin,
       primaryColor: accentColor,
-      backgroundColor: scheme.surface,
-      foregroundColor: scheme.onSurface,
+      backgroundColor: isCompactMode ? scheme.inverseSurface : scheme.surface,
+      foregroundColor: isCompactMode
+          ? scheme.onInverseSurface
+          : scheme.onSurface,
       borderRadius: BorderRadius.circular(AppRadii.card),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppInsets.lg,
-        vertical: AppInsets.md,
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompactMode ? AppInsets.md : AppInsets.lg,
+        vertical: isCompactMode ? AppInsets.sm : AppInsets.md,
       ),
-      borderSide: BorderSide(
-        color: scheme.outlineVariant.withValues(alpha: 0.4),
-        width: 1,
-      ),
+      borderSide: isCompactMode
+          ? BorderSide.none
+          : BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: 0.4),
+              width: 1,
+            ),
       boxShadow: <BoxShadow>[
         BoxShadow(
-          color: scheme.shadow.withValues(alpha: isDark ? 0.3 : 0.08),
+          color: scheme.shadow.withValues(alpha: isDark ? 0.3 : 0.12),
           blurRadius: 16,
           offset: const Offset(0, 8),
         ),
       ],
       title: Text(
-        title,
-        style: themeText.titleSmall?.copyWith(
-          fontWeight: FontWeight.w600,
-          color: scheme.onSurface,
-        ),
+        isCompactMode ? message : title,
+        style: (isCompactMode ? themeText.bodyMedium : themeText.titleSmall)
+            ?.copyWith(
+              fontWeight: isCompactMode ? FontWeight.w500 : FontWeight.w600,
+              color: isCompactMode ? scheme.onInverseSurface : scheme.onSurface,
+            ),
       ),
-      description: Text(
-        message,
-        style: themeText.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-      ),
-      icon: Icon(icon, color: accentColor, size: 24),
-      showProgressBar: true,
+      description: isCompactMode
+          ? null
+          : Text(
+              message,
+              style: themeText.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+      icon: Icon(icon, color: accentColor, size: isCompactMode ? 22 : 24),
+      showProgressBar: !isCompactMode,
+      dragToClose: true,
+      closeOnClick: true,
     );
   }
 }
