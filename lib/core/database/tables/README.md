@@ -2,9 +2,10 @@
 
 | Archivo | Qué hace | Dónde/cuándo se utiliza |
 | :--- | :--- | :--- |
-| `categories_table.dart` | Tabla Drift `Categories` con nombre único y borrado lógico. | En `AppDatabase`, `CatalogsDao` y queries de filtrado. |
-| `products_table.dart` | Tabla Drift `Products` con FK a `Categories` y empaque principal legacy. | En `AppDatabase`, `CatalogsDao`, `MovementsDao` y `ReportsDao`. |
-| `product_packages_table.dart` | Tabla Drift `ProductPackages` para múltiples presentaciones/empaques por producto. | En `AppDatabase`, `CatalogsDao` e inventario al seleccionar presentación. |
+| `categories_table.dart` | Tabla Drift `Categories` con nombre único, descripción opcional y borrado lógico. | En `AppDatabase`, `CatalogsDao` y queries de filtrado. |
+| `products_table.dart` | Tabla Drift `Products` con FK a `Categories`, unidad base y precio de venta por unidad base. | En `AppDatabase`, `CatalogsDao`, `MovementsDao` y `ReportsDao`. |
+| `packages_table.dart` | Tabla Drift `Packages` (catálogo global de presentaciones con nombre único, descripción y estado; sembrada con Caja, Paquete, Bolsa, Reja y Docena). | En `AppDatabase`, `CatalogsDao` y la sección Presentaciones de Inventario. |
+| `product_packages_table.dart` | Tabla Drift `ProductPackages` que asigna una presentación del catálogo a un producto con su equivalencia y unicidad `(productId, packageId)`. | En `AppDatabase`, `CatalogsDao` e inventario al seleccionar presentación. |
 | `people_table.dart` | Tabla Drift `People` con nombre único y estado activo. | En `AppDatabase`, `CatalogsDao`, `MovementsDao` y `ReportsDao`. |
 | `service_points_table.dart` | Tabla Drift `ServicePoints` con auto-referencia `originPointId`. | En `AppDatabase`, `ServicePointsDao` y operaciones de continuidad. |
 | `point_stocks_table.dart` | Tabla Drift `PointStocks` con clave única `(servicePointId, productId)`. | En `AppDatabase`, `ServicePointsDao` y `MovementsDao`. |

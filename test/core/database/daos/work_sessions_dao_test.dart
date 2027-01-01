@@ -17,7 +17,7 @@ void main() {
   setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     final cat = await db.catalogsDao.insertCategory(
-      const CreateCategoryDaoParams(code: 'BEB-001', name: 'Bebidas'),
+      const CreateCategoryDaoParams(code: 'BEB-900', name: 'Bebidas Propias'),
     );
     final prod = await db.catalogsDao.insertProduct(
       CreateProductDaoParams(

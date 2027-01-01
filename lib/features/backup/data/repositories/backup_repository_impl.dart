@@ -36,6 +36,7 @@ const List<int> _sqliteMagicHeader = [
 const Set<String> _requiredStokoTables = {
   'categories',
   'products',
+  'packages',
   'product_packages',
   'people',
   'service_points',

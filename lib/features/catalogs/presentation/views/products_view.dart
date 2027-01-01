@@ -15,6 +15,7 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/extensions/notification_utils.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../domain/entities/category.dart';
+import '../../domain/entities/package.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/repositories/catalogs_repository.dart';
 import '../../domain/utils/product_sku_generator.dart';
@@ -23,6 +24,7 @@ import '../cubit/catalogs_state.dart';
 import '../widgets/catalog_cards.dart';
 import '../widgets/product_detail_sheet.dart';
 import '../widgets/product_form_dialog.dart';
+import '../widgets/product_actions.dart';
 import '../widgets/products_table.dart';
 
 /// Vista del catálogo global de productos con búsqueda, panel de filtros y alta/edición.
@@ -30,10 +32,12 @@ class ProductsView extends StatefulWidget {
   const ProductsView({
     super.key,
     required this.onGoToCategories,
+    this.onGoToPresentations,
     this.onGoToServicePoints,
   });
 
   final VoidCallback onGoToCategories;
+  final VoidCallback? onGoToPresentations;
   final VoidCallback? onGoToServicePoints;
 
   @override
@@ -85,8 +89,6 @@ class _ProductsViewState extends State<ProductsView> {
               name: payload.name,
               baseUnit: payload.baseUnit,
               allowDecimals: payload.allowDecimals,
-              salePrice: payload.salePrice,
-              packages: payload.packages,
               isActive: payload.isActive,
             ),
           );
@@ -99,8 +101,6 @@ class _ProductsViewState extends State<ProductsView> {
             name: payload.name,
             baseUnit: payload.baseUnit,
             allowDecimals: payload.allowDecimals,
-            salePrice: payload.salePrice,
-            packages: payload.packages,
             isActive: payload.isActive,
           ),
         );
@@ -144,12 +144,21 @@ class _ProductsViewState extends State<ProductsView> {
     Product product,
     String categoryName,
     List<Category> formCategories,
+    List<Package> catalogPackages,
   ) {
     showProductDetailSheet(
       context: context,
       product: product,
       categoryName: categoryName,
       onEdit: () => _openForm(context, formCategories, product: product),
+      onEditSalePrice: () =>
+          openProductSalePriceAction(context: context, product: product),
+      onEditPackages: () => openProductPackagesAction(
+        context: context,
+        product: product,
+        catalogPackages: catalogPackages,
+        onManagePresentations: widget.onGoToPresentations,
+      ),
       onToggleActive: () => _toggleActive(context, product),
     );
   }
@@ -355,7 +364,7 @@ class _ProductsViewState extends State<ProductsView> {
       emptyState = GenericEmptyState(
         icon: Icons.inventory_2_outlined,
         title: 'Aún no hay productos registrados',
-        subtitle: 'Registra aquí tus productos una sola vez (con su unidad, precio y empaque opcional) para controlar existencias en todos tus puntos de servicio.',
+        subtitle: 'Registra aquí tus productos una sola vez con su unidad y categoría; después puedes asignarles precio de venta y presentaciones.',
         actionLabel: selectableCategories.isEmpty ? null : 'Crear producto',
         onAction: selectableCategories.isEmpty
             ? null
@@ -397,6 +406,7 @@ class _ProductsViewState extends State<ProductsView> {
                     categoryById,
                     selectableCategories,
                   ),
+                  state.packages,
                 ),
                 onEditProduct: (product) => _openForm(
                   context,
@@ -406,6 +416,16 @@ class _ProductsViewState extends State<ProductsView> {
                     selectableCategories,
                   ),
                   product: product,
+                ),
+                onEditSalePrice: (product) => openProductSalePriceAction(
+                  context: context,
+                  product: product,
+                ),
+                onEditPackages: (product) => openProductPackagesAction(
+                  context: context,
+                  product: product,
+                  catalogPackages: state.packages,
+                  onManagePresentations: widget.onGoToPresentations,
                 ),
                 onToggleActive: (product) => _toggleActive(context, product),
               ),
@@ -426,9 +446,22 @@ class _ProductsViewState extends State<ProductsView> {
         product: product,
         categoryName: categoryName,
         isBusy: state.isSubmitting,
-        onTap: () =>
-            _openDetail(context, product, categoryName, formCategories),
+        onTap: () => _openDetail(
+          context,
+          product,
+          categoryName,
+          formCategories,
+          state.packages,
+        ),
         onEdit: () => _openForm(context, formCategories, product: product),
+        onEditSalePrice: () =>
+            openProductSalePriceAction(context: context, product: product),
+        onEditPackages: () => openProductPackagesAction(
+          context: context,
+          product: product,
+          catalogPackages: state.packages,
+          onManagePresentations: widget.onGoToPresentations,
+        ),
         onToggleActive: () => _toggleActive(context, product),
       );
     }

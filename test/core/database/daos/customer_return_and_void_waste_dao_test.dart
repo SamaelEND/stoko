@@ -127,17 +127,8 @@ void main() {
       final created = await db.catalogsDao.getProductById(productId);
       expect(created!.salePriceCents, isNull);
 
-      final updated = await db.catalogsDao.updateProduct(
-        UpdateProductDaoParams(
-          id: created.id,
-          categoryId: created.categoryId,
-          sku: created.sku,
-          name: created.name,
-          baseUnit: created.baseUnit,
-          allowDecimals: created.allowDecimals,
-          salePriceCents: 15050,
-          isActive: created.isActive,
-        ),
+      final updated = await db.catalogsDao.updateProductSalePrice(
+        UpdateProductSalePriceDaoParams(id: created.id, salePriceCents: 15050),
       );
       expect(updated, isTrue);
 

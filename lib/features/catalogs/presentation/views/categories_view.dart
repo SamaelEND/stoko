@@ -21,6 +21,7 @@ import '../cubit/catalogs_cubit.dart';
 import '../cubit/catalogs_state.dart';
 import '../widgets/catalog_cards.dart';
 import '../widgets/category_form_dialog.dart';
+import '../widgets/category_widgets.dart';
 
 /// Vista CRUD de categorías con conteo de productos y panel adaptativo de filtros.
 class CategoriesView extends StatefulWidget {
@@ -55,10 +56,15 @@ class _CategoriesViewState extends State<CategoriesView> {
       context: context,
       initialCategory: category,
       existingCodes: existingCodes,
-      onSave: (name, code, isActive) {
+      onSave: (name, description, code, isActive) {
         if (category == null) {
           return cubit.createCategory(
-            CreateCategoryParams(name: name, code: code, isActive: isActive),
+            CreateCategoryParams(
+              name: name,
+              description: description,
+              code: code,
+              isActive: isActive,
+            ),
           );
         }
         return cubit.updateCategory(
@@ -66,6 +72,7 @@ class _CategoriesViewState extends State<CategoriesView> {
             id: category.id,
             code: code,
             name: name,
+            description: description,
             isActive: isActive,
           ),
         );
@@ -139,7 +146,9 @@ class _CategoriesViewState extends State<CategoriesView> {
               if (!_showInactive && !category.isActive) return false;
               if (query.isNotEmpty) {
                 return category.name.toLowerCase().contains(query) ||
-                    category.code.toLowerCase().contains(query);
+                    category.code.toLowerCase().contains(query) ||
+                    (category.description?.toLowerCase().contains(query) ??
+                        false);
               }
               return true;
             })
@@ -331,6 +340,7 @@ class _CategoriesViewState extends State<CategoriesView> {
       columns: const [
         DataColumn(label: Text('Código')),
         DataColumn(label: Text('Categoría')),
+        DataColumn(label: Text('Descripción')),
         DataColumn(label: Text('Productos'), numeric: true),
         DataColumn(label: Text('Estado')),
         DataColumn(label: Text('Acciones')),
@@ -360,6 +370,21 @@ class _CategoriesViewState extends State<CategoriesView> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                    ),
+                  ),
+                ),
+                DataCell(
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 240),
+                    child: Text(
+                      category.hasDescription ? category.description! : '—',
+                      style: category.hasDescription
+                          ? null
+                          : theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),

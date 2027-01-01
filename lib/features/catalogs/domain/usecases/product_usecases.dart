@@ -1,8 +1,6 @@
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/utils/text_normalizer.dart';
-import '../../../../core/value_objects/money.dart';
-import '../../../../core/value_objects/quantity.dart';
 import '../entities/product.dart';
 import '../entities/product_package.dart';
 import '../repositories/catalogs_repository.dart';
@@ -55,28 +53,15 @@ class CreateProductUseCase {
   final CatalogsRepository _repository;
 
   Future<Result<Product>> call(CreateProductParams params) async {
-    final normalizedPackages = _resolvePackages(
-      packages: params.packages,
-      packageName: params.packageName,
-      quantityPerPackage: params.quantityPerPackage,
-    );
     final validation = _validateProduct(
       categoryId: params.categoryId,
       name: params.name,
       baseUnit: params.baseUnit,
-      allowDecimals: params.allowDecimals,
-      packageName: params.packageName,
-      quantityPerPackage: params.quantityPerPackage,
-      salePrice: params.salePrice,
-      packages: normalizedPackages,
     );
     if (validation != null) {
       return FailureResult(validation);
     }
 
-    final firstPkg = normalizedPackages.isEmpty
-        ? null
-        : normalizedPackages.first;
     final normalizedSku = _normalizeOptional(params.sku);
     return _repository.createProduct(
       CreateProductParams(
@@ -87,10 +72,6 @@ class CreateProductUseCase {
         name: TextNormalizer.toTitleCase(params.name),
         baseUnit: params.baseUnit.trim(),
         allowDecimals: params.allowDecimals,
-        packageName: firstPkg?.name,
-        quantityPerPackage: firstPkg?.quantityPerPackage,
-        salePrice: params.salePrice,
-        packages: normalizedPackages,
         isActive: params.isActive,
       ),
     );
@@ -103,28 +84,15 @@ class UpdateProductUseCase {
   final CatalogsRepository _repository;
 
   Future<Result<Product>> call(UpdateProductParams params) async {
-    final normalizedPackages = _resolvePackages(
-      packages: params.packages,
-      packageName: params.packageName,
-      quantityPerPackage: params.quantityPerPackage,
-    );
     final validation = _validateProduct(
       categoryId: params.categoryId,
       name: params.name,
       baseUnit: params.baseUnit,
-      allowDecimals: params.allowDecimals,
-      packageName: params.packageName,
-      quantityPerPackage: params.quantityPerPackage,
-      salePrice: params.salePrice,
-      packages: normalizedPackages,
     );
     if (validation != null) {
       return FailureResult(validation);
     }
 
-    final firstPkg = normalizedPackages.isEmpty
-        ? null
-        : normalizedPackages.first;
     final normalizedSku = ProductSkuGenerator.normalize(params.sku);
     return _repository.updateProduct(
       UpdateProductParams(
@@ -134,11 +102,81 @@ class UpdateProductUseCase {
         name: TextNormalizer.toTitleCase(params.name),
         baseUnit: params.baseUnit.trim(),
         allowDecimals: params.allowDecimals,
-        packageName: firstPkg?.name,
-        quantityPerPackage: firstPkg?.quantityPerPackage,
-        salePrice: params.salePrice,
-        packages: normalizedPackages,
         isActive: params.isActive,
+      ),
+    );
+  }
+}
+
+class UpdateProductSalePriceUseCase {
+  const UpdateProductSalePriceUseCase(this._repository);
+
+  final CatalogsRepository _repository;
+
+  Future<Result<Product>> call(UpdateProductSalePriceParams params) async {
+    if (params.salePrice != null && params.salePrice!.isNegative) {
+      return const FailureResult(
+        ValidationFailure('El precio de venta no puede ser negativo.'),
+      );
+    }
+    return _repository.updateProductSalePrice(params);
+  }
+}
+
+class UpdateProductPackagesUseCase {
+  const UpdateProductPackagesUseCase(this._repository);
+
+  final CatalogsRepository _repository;
+
+  Future<Result<Product>> call(UpdateProductPackagesParams params) async {
+    if (params.productId <= 0) {
+      return const FailureResult(
+        ValidationFailure('Selecciona un producto válido.'),
+      );
+    }
+
+    final seenPackageIds = <int>{};
+    final normalizedPackages = <ProductPackage>[];
+    for (final pkg in params.packages) {
+      if (pkg.packageId <= 0) {
+        return const FailureResult(
+          ValidationFailure('Selecciona una presentación válida.'),
+        );
+      }
+      if (!seenPackageIds.add(pkg.packageId)) {
+        return const FailureResult(
+          ValidationFailure('No puedes repetir la misma presentación.'),
+        );
+      }
+      if (!pkg.quantityPerPackage.isPositive) {
+        return const FailureResult(
+          ValidationFailure(
+            'La cantidad por presentación debe ser mayor a cero.',
+          ),
+        );
+      }
+      if (!params.allowDecimals && !pkg.quantityPerPackage.value.isInteger) {
+        return const FailureResult(
+          ValidationFailure(
+            'Si el producto no permite decimales, la presentación debe ser un número entero.',
+          ),
+        );
+      }
+      normalizedPackages.add(
+        ProductPackage(
+          productId: params.productId,
+          packageId: pkg.packageId,
+          name: pkg.name.trim(),
+          quantityPerPackage: pkg.quantityPerPackage,
+        ),
+      );
+    }
+
+    return _repository.updateProductPackages(
+      UpdateProductPackagesParams(
+        productId: params.productId,
+        allowDecimals: params.allowDecimals,
+        packages: normalizedPackages,
       ),
     );
   }
@@ -149,44 +187,10 @@ String? _normalizeOptional(String? value) {
   return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
 }
 
-List<ProductPackage> _resolvePackages({
-  required List<ProductPackage> packages,
-  required String? packageName,
-  required Quantity? quantityPerPackage,
-}) {
-  if (packages.isNotEmpty) {
-    return packages
-        .map(
-          (p) => ProductPackage(
-            id: p.id,
-            productId: p.productId,
-            name: TextNormalizer.toTitleCase(p.name),
-            quantityPerPackage: p.quantityPerPackage,
-          ),
-        )
-        .toList(growable: false);
-  }
-  final normalizedName = TextNormalizer.toTitleCaseOrNull(packageName);
-  if (normalizedName != null && quantityPerPackage != null) {
-    return [
-      ProductPackage(
-        name: normalizedName,
-        quantityPerPackage: quantityPerPackage,
-      ),
-    ];
-  }
-  return const [];
-}
-
 ValidationFailure? _validateProduct({
   required int categoryId,
   required String name,
   required String baseUnit,
-  required bool allowDecimals,
-  required String? packageName,
-  required Quantity? quantityPerPackage,
-  required Money? salePrice,
-  required List<ProductPackage> packages,
 }) {
   if (categoryId <= 0) {
     return const ValidationFailure('Selecciona una categoría válida.');
@@ -196,38 +200,6 @@ ValidationFailure? _validateProduct({
   }
   if (baseUnit.trim().isEmpty) {
     return const ValidationFailure('La unidad base es obligatoria.');
-  }
-  if (salePrice != null && salePrice.isNegative) {
-    return const ValidationFailure('El precio de venta no puede ser negativo.');
-  }
-
-  // Compatibilidad: si no pasó lista `packages`, valida que no venga empaque incompleto.
-  if (packages.isEmpty) {
-    final hasLegacyName = _normalizeOptional(packageName) != null;
-    final hasLegacyQty = quantityPerPackage != null;
-    if (hasLegacyName != hasLegacyQty) {
-      return const ValidationFailure(
-        'Completa tanto el nombre del empaque como la cantidad por empaque.',
-      );
-    }
-  }
-
-  for (final pkg in packages) {
-    if (pkg.name.trim().isEmpty) {
-      return const ValidationFailure(
-        'Cada presentación debe tener un nombre (ej. Caja, Paquete).',
-      );
-    }
-    if (!pkg.quantityPerPackage.isPositive) {
-      return const ValidationFailure(
-        'La cantidad por empaque debe ser mayor a cero.',
-      );
-    }
-    if (!allowDecimals && !pkg.quantityPerPackage.value.isInteger) {
-      return const ValidationFailure(
-        'Si el producto no permite decimales, el empaque debe ser un número entero.',
-      );
-    }
   }
   return null;
 }

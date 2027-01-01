@@ -27,8 +27,13 @@ void main() {
     name: 'Coca-Cola 600ml',
     baseUnit: 'pza',
     allowDecimals: false,
-    packageName: 'Caja',
-    quantityPerPackage: Quantity.fromInt(24),
+    packages: [
+      ProductPackage(
+        packageId: 1,
+        name: 'Caja',
+        quantityPerPackage: Quantity.fromInt(24),
+      ),
+    ],
   );
   final tortillas = Product(
     id: 2,
@@ -116,11 +121,13 @@ void main() {
         packages: [
           ProductPackage(
             id: 1,
+            packageId: 1,
             name: 'Caja 24',
             quantityPerPackage: Quantity.fromInt(24),
           ),
           ProductPackage(
             id: 2,
+            packageId: 2,
             name: 'Reja 8',
             quantityPerPackage: Quantity.fromInt(8),
           ),

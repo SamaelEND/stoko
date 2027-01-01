@@ -11,7 +11,12 @@ Future<bool?> showCategoryFormDialog({
   required BuildContext context,
   Category? initialCategory,
   List<String> existingCodes = const [],
-  required Future<String?> Function(String name, String code, bool isActive)
+  required Future<String?> Function(
+    String name,
+    String description,
+    String code,
+    bool isActive,
+  )
   onSave,
 }) {
   return showAppBottomSheet<bool>(
@@ -33,7 +38,12 @@ class _CategoryFormDialog extends StatefulWidget {
 
   final Category? initialCategory;
   final List<String> existingCodes;
-  final Future<String?> Function(String name, String code, bool isActive)
+  final Future<String?> Function(
+    String name,
+    String description,
+    String code,
+    bool isActive,
+  )
   onSave;
 
   @override
@@ -43,6 +53,7 @@ class _CategoryFormDialog extends StatefulWidget {
 class _CategoryFormDialogState extends State<_CategoryFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  late final TextEditingController _descriptionController;
   late final TextEditingController _codeController;
   late final int _sequenceNumber;
   late bool _isActive;
@@ -62,6 +73,9 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
     _nameController = TextEditingController(
       text: widget.initialCategory?.name ?? '',
     );
+    _descriptionController = TextEditingController(
+      text: widget.initialCategory?.description ?? '',
+    );
     _codeController = TextEditingController(
       text: _isEditing
           ? widget.initialCategory!.code
@@ -80,6 +94,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
       _nameController.removeListener(_syncCodeFromName);
     }
     _nameController.dispose();
+    _descriptionController.dispose();
     _codeController.dispose();
     super.dispose();
   }
@@ -110,6 +125,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
     });
     final error = await widget.onSave(
       _nameController.text,
+      _descriptionController.text,
       _codeController.text,
       _isActive,
     );
@@ -158,6 +174,22 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
                 }
                 return null;
               },
+            ),
+            const SizedBox(height: AppInsets.lg),
+            TextFormField(
+              controller: _descriptionController,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.next,
+              maxLength: 120,
+              maxLines: 2,
+              minLines: 1,
+              enabled: !_isSubmitting,
+              decoration: const InputDecoration(
+                labelText: 'Descripción (opcional)',
+                hintText: 'Ej. Bebidas frías y refrescos',
+                helperText: 'Ayuda a identificar qué productos incluir en esta categoría.',
+                helperMaxLines: 2,
+              ),
             ),
             const SizedBox(height: AppInsets.lg),
             TextFormField(

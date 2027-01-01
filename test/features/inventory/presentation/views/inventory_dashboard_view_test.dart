@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stoko/core/database/app_database.dart';
+import 'package:stoko/core/database/daos/catalogs_dao.dart';
 import 'package:stoko/core/presentation/widgets/app_data_table_card.dart';
 import 'package:stoko/core/theme/app_theme.dart';
 import 'package:stoko/core/value_objects/quantity.dart';
@@ -11,6 +12,7 @@ import 'package:stoko/features/catalogs/domain/entities/product_package.dart';
 import 'package:stoko/features/catalogs/domain/repositories/catalogs_repository.dart';
 import 'package:stoko/features/catalogs/domain/usecases/category_usecases.dart';
 import 'package:stoko/features/catalogs/domain/usecases/person_usecases.dart';
+import 'package:stoko/features/catalogs/domain/usecases/package_usecases.dart';
 import 'package:stoko/features/catalogs/domain/usecases/product_usecases.dart';
 import 'package:stoko/features/catalogs/presentation/cubit/catalogs_cubit.dart';
 import 'package:stoko/features/inventory/data/repositories/inventory_repository_impl.dart';
@@ -79,9 +81,14 @@ _seedEnv({bool withInitialPurchase = false}) async {
     getCategoryCodes: GetCategoryCodesUseCase(catRepo),
     createCategory: CreateCategoryUseCase(catRepo),
     updateCategory: UpdateCategoryUseCase(catRepo),
+    getPackages: GetPackagesUseCase(catRepo),
+    createPackage: CreatePackageUseCase(catRepo),
+    updatePackage: UpdatePackageUseCase(catRepo),
     getProducts: GetProductsUseCase(catRepo),
     createProduct: CreateProductUseCase(catRepo),
     updateProduct: UpdateProductUseCase(catRepo),
+    updateProductSalePrice: UpdateProductSalePriceUseCase(catRepo),
+    updateProductPackages: UpdateProductPackagesUseCase(catRepo),
     getPeople: GetPeopleUseCase(catRepo),
     createPerson: CreatePersonUseCase(catRepo),
     updatePerson: UpdatePersonUseCase(catRepo),
@@ -110,12 +117,30 @@ _seedEnv({bool withInitialPurchase = false}) async {
       name: 'Coca-Cola 600ml Retornable',
       baseUnit: 'pza',
       allowDecimals: false,
+    ),
+  );
+  final productId = catCubit.state.products.first.id;
+  final caja = await db.catalogsDao.insertPackage(
+    const CreatePackageDaoParams(name: 'Caja 24'),
+  );
+  final reja = await db.catalogsDao.insertPackage(
+    const CreatePackageDaoParams(name: 'Reja 8'),
+  );
+  await catCubit.updateProductPackages(
+    UpdateProductPackagesParams(
+      productId: productId,
+      allowDecimals: false,
       packages: [
         ProductPackage(
+          packageId: caja.id,
           name: 'Caja 24',
           quantityPerPackage: Quantity.fromInt(24),
         ),
-        ProductPackage(name: 'Reja 8', quantityPerPackage: Quantity.fromInt(8)),
+        ProductPackage(
+          packageId: reja.id,
+          name: 'Reja 8',
+          quantityPerPackage: Quantity.fromInt(8),
+        ),
       ],
     ),
   );

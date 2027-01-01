@@ -10,6 +10,7 @@ import 'package:stoko/features/catalogs/data/repositories/catalogs_repository_im
 import 'package:stoko/features/catalogs/domain/repositories/catalogs_repository.dart';
 import 'package:stoko/features/catalogs/domain/usecases/category_usecases.dart';
 import 'package:stoko/features/catalogs/domain/usecases/person_usecases.dart';
+import 'package:stoko/features/catalogs/domain/usecases/package_usecases.dart';
 import 'package:stoko/features/catalogs/domain/usecases/product_usecases.dart';
 import 'package:stoko/features/catalogs/presentation/cubit/catalogs_cubit.dart';
 import 'package:stoko/features/inventory/data/repositories/inventory_repository_impl.dart';
@@ -62,9 +63,14 @@ _seedEnv({bool openSession = true}) async {
     getCategoryCodes: GetCategoryCodesUseCase(catRepo),
     createCategory: CreateCategoryUseCase(catRepo),
     updateCategory: UpdateCategoryUseCase(catRepo),
+    getPackages: GetPackagesUseCase(catRepo),
+    createPackage: CreatePackageUseCase(catRepo),
+    updatePackage: UpdatePackageUseCase(catRepo),
     getProducts: GetProductsUseCase(catRepo),
     createProduct: CreateProductUseCase(catRepo),
     updateProduct: UpdateProductUseCase(catRepo),
+    updateProductSalePrice: UpdateProductSalePriceUseCase(catRepo),
+    updateProductPackages: UpdateProductPackagesUseCase(catRepo),
     getPeople: GetPeopleUseCase(catRepo),
     createPerson: CreatePersonUseCase(catRepo),
     updatePerson: UpdatePersonUseCase(catRepo),
@@ -100,7 +106,6 @@ _seedEnv({bool openSession = true}) async {
       categoryId: catCubit.state.categories.first.id,
       name: 'Coca-Cola 600ml',
       baseUnit: 'pza',
-      salePrice: Money.parse('30.00'),
     ),
   );
   await catCubit.createProduct(
@@ -108,6 +113,20 @@ _seedEnv({bool openSession = true}) async {
       categoryId: catCubit.state.categories.first.id,
       name: 'Galletas',
       baseUnit: 'pza',
+    ),
+  );
+  final sodaId = catCubit.state.products
+      .firstWhere((p) => p.name == 'Coca-Cola 600ml')
+      .id;
+  final cookiesId = catCubit.state.products
+      .firstWhere((p) => p.name == 'Galletas')
+      .id;
+  await catCubit.updateProductSalePrice(
+    UpdateProductSalePriceParams(id: sodaId, salePrice: Money.parse('30.00')),
+  );
+  await catCubit.updateProductSalePrice(
+    UpdateProductSalePriceParams(
+      id: cookiesId,
       salePrice: Money.parse('15.00'),
     ),
   );

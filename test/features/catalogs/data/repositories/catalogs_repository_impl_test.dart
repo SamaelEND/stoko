@@ -4,9 +4,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stoko/core/database/app_database.dart';
 import 'package:stoko/core/error/failures.dart';
 import 'package:stoko/core/error/result.dart';
+import 'package:stoko/core/value_objects/money.dart';
 import 'package:stoko/core/value_objects/quantity.dart';
 import 'package:stoko/features/catalogs/data/repositories/catalogs_repository_impl.dart';
 import 'package:stoko/features/catalogs/domain/entities/category.dart';
+import 'package:stoko/features/catalogs/domain/entities/package.dart';
 import 'package:stoko/features/catalogs/domain/entities/person.dart';
 import 'package:stoko/features/catalogs/domain/entities/product.dart';
 import 'package:stoko/features/catalogs/domain/entities/product_package.dart';
@@ -27,18 +29,22 @@ void main() {
 
   test('crea categorías con código autogenerado incremental, normaliza y valida unicidad', () async {
     final createdResult = await repository.createCategory(
-      const CreateCategoryParams(name: 'Refrescos'),
+      const CreateCategoryParams(
+        name: 'Refrescos',
+        description: 'Bebidas frías',
+      ),
     );
     expect(createdResult, isA<Success<Category>>());
     final created = (createdResult as Success<Category>).value;
     expect(created.name, 'Refrescos');
-    expect(created.code, 'REF-001');
+    expect(created.code, 'REF-002');
+    expect(created.description, 'Bebidas frías');
     expect(created.isActive, isTrue);
 
     final secondAuto = await repository.createCategory(
       const CreateCategoryParams(name: 'Refrescos Light'),
     );
-    expect((secondAuto as Success<Category>).value.code, 'REF-002');
+    expect((secondAuto as Success<Category>).value.code, 'REF-003');
 
     final manualLower = await repository.createCategory(
       const CreateCategoryParams(name: 'Jugos', code: '  jug-99 '),
@@ -56,15 +62,15 @@ void main() {
       ),
     );
 
-    // Si choca el prefijo de 3 letras (REF-001), hace fallback automático a 4 letras (REFR-001).
+    // Si choca el prefijo de 3 letras (REF-002), hace fallback automático a 4 letras (REFR-002).
     final fallbackFour = await repository.createCategory(
-      const CreateCategoryParams(name: 'Refrescos Sin Azúcar', code: 'REF-001'),
+      const CreateCategoryParams(name: 'Refrescos Sin Azúcar', code: 'REF-002'),
     );
-    expect((fallbackFour as Success<Category>).value.code, 'REFR-001');
+    expect((fallbackFour as Success<Category>).value.code, 'REFR-002');
 
     // Si el usuario ingresa solo letras en el código, se anexa el siguiente número incremental.
     final lettersOnly = await repository.createCategory(
-      const CreateCategoryParams(name: 'Botanas', code: 'bot'),
+      const CreateCategoryParams(name: 'Galletas', code: 'bot'),
     );
     expect((lettersOnly as Success<Category>).value.code, 'BOT-100');
 
@@ -81,96 +87,184 @@ void main() {
     final updatedResult = await repository.updateCategory(
       UpdateCategoryParams(
         id: created.id,
-        code: 'BEB-001',
-        name: 'Bebidas',
+        code: 'BEB-900',
+        name: 'Bebidas Propias',
+        description: 'Bebidas frías y calientes',
         isActive: false,
       ),
     );
     expect(updatedResult, isA<Success<Category>>());
     final updated = (updatedResult as Success<Category>).value;
-    expect(updated.code, 'BEB-001');
-    expect(updated.name, 'Bebidas');
+    expect(updated.code, 'BEB-900');
+    expect(updated.name, 'Bebidas Propias');
+    expect(updated.description, 'Bebidas frías y calientes');
     expect(updated.isActive, isFalse);
   });
 
   test(
-    'persiste y recupera cantidad por empaque con precisión exacta',
+    'crea, valida unicidad y actualiza presentaciones del catálogo global',
     () async {
-      final category = (await repository.createCategory(
-        const CreateCategoryParams(name: 'Granel'),
-      ) as Success<Category>).value;
-
-      final createdResult = await repository.createProduct(
-        CreateProductParams(
-          categoryId: category.id,
-          name: 'Tortillas',
-          baseUnit: 'kg',
-          allowDecimals: true,
-          packageName: 'Bolsa',
-          quantityPerPackage: Quantity.parse('2.75'),
+      final costalResult = await repository.createPackage(
+        const CreatePackageParams(
+          name: 'Costal',
+          description: 'Contenedor con varias unidades',
         ),
       );
+      expect(costalResult, isA<Success<Package>>());
+      final costal = (costalResult as Success<Package>).value;
+      expect(costal.name, 'Costal');
+      expect(costal.description, 'Contenedor con varias unidades');
 
-      expect(createdResult, isA<Success<Product>>());
-      final product = (createdResult as Success<Product>).value;
-      expect(product.quantityPerPackage, Quantity.parse('2.75'));
-      expect(product.hasPackage, isTrue);
+      final duplicated = await repository.createPackage(
+        const CreatePackageParams(name: 'costal'),
+      );
+      expect(duplicated, isA<FailureResult<Package>>());
+      expect(
+        (duplicated as FailureResult).failure,
+        const ValidationFailure('Ya existe una presentación con ese nombre.'),
+      );
+      final seededDuplicate = await repository.createPackage(
+        const CreatePackageParams(name: 'caja'),
+      );
+      expect(seededDuplicate, isA<FailureResult<Package>>());
 
-      final fetched = await repository.getProducts(categoryId: category.id);
-      expect(fetched, isA<Success<List<Product>>>());
-      expect((fetched as Success<List<Product>>).value.single, product);
+      final six = await repository.createPackage(
+        const CreatePackageParams(name: 'Six', description: '6 unidades'),
+      );
+      expect(six, isA<Success<Package>>());
+
+      final updated = await repository.updatePackage(
+        UpdatePackageParams(
+          id: costal.id,
+          name: 'Costal Grande',
+          description: 'Contenedor grande',
+          isActive: false,
+        ),
+      );
+      final updatedPackage = (updated as Success<Package>).value;
+      expect(updatedPackage.name, 'Costal Grande');
+      expect(updatedPackage.description, 'Contenedor grande');
+      expect(updatedPackage.isActive, isFalse);
+
+      final all = await repository.getPackages();
+      final names = (all as Success<List<Package>>).value
+          .map((p) => p.name)
+          .toSet();
+      expect(names, containsAll({'Costal Grande', 'Six', 'Caja', 'Docena'}));
+      final active = await repository.getPackages(onlyActive: true);
+      final activeNames = (active as Success<List<Package>>).value
+          .map((p) => p.name)
+          .toSet();
+      expect(activeNames, isNot(contains('Costal Grande')));
     },
   );
 
-  test('persiste y actualiza múltiples presentaciones por producto', () async {
+  test('persiste precio de venta y presentaciones compartidas con precisión exacta', () async {
     final category = (await repository.createCategory(
       const CreateCategoryParams(name: 'Refrescos'),
     ) as Success<Category>).value;
+    final seededPackages =
+        (await repository.getPackages() as Success<List<Package>>).value;
+    final caja = seededPackages.firstWhere((p) => p.name == 'Caja');
+    final reja = seededPackages.firstWhere((p) => p.name == 'Reja');
 
     final created = (await repository.createProduct(
       CreateProductParams(
         categoryId: category.id,
         name: 'Coca-Cola 600ml',
         baseUnit: 'pza',
+      ),
+    ) as Success<Product>).value;
+    expect(created.packages, isEmpty);
+    expect(created.salePrice, isNull);
+
+    final withPrice = (await repository.updateProductSalePrice(
+      UpdateProductSalePriceParams(
+        id: created.id,
+        salePrice: Money.parse('15.50'),
+      ),
+    ) as Success<Product>).value;
+    expect(withPrice.salePrice, Money.parse('15.50'));
+
+    final withPackages = (await repository.updateProductPackages(
+      UpdateProductPackagesParams(
+        productId: created.id,
+        allowDecimals: false,
         packages: [
           ProductPackage(
-            name: 'Caja 24',
+            packageId: caja.id,
+            name: 'Caja',
             quantityPerPackage: Quantity.fromInt(24),
           ),
           ProductPackage(
-            name: 'Caja 12',
+            packageId: reja.id,
+            name: 'Reja',
+            quantityPerPackage: Quantity.fromInt(8),
+          ),
+        ],
+      ),
+    ) as Success<Product>).value;
+    expect(withPackages.packages, hasLength(2));
+    expect(withPackages.packages.first.name, 'Caja');
+    expect(
+      withPackages.packages.first.quantityPerPackage,
+      Quantity.fromInt(24),
+    );
+    expect(withPackages.salePrice, Money.parse('15.50'));
+
+    // Editar la identidad conserva precio y presentaciones.
+    final identityUpdated = (await repository.updateProduct(
+      UpdateProductParams(
+        id: created.id,
+        categoryId: category.id,
+        sku: created.sku,
+        name: 'Coca-Cola 600ml Fría',
+        baseUnit: 'pza',
+        allowDecimals: false,
+        isActive: true,
+      ),
+    ) as Success<Product>).value;
+    expect(identityUpdated.salePrice, Money.parse('15.50'));
+    expect(identityUpdated.packages, hasLength(2));
+
+    // Otro producto reutiliza la misma presentación con distinta equivalencia.
+    final water = (await repository.createProduct(
+      CreateProductParams(
+        categoryId: category.id,
+        name: 'Agua 600ml',
+        baseUnit: 'pza',
+      ),
+    ) as Success<Product>).value;
+    final waterWithPackages = (await repository.updateProductPackages(
+      UpdateProductPackagesParams(
+        productId: water.id,
+        allowDecimals: false,
+        packages: [
+          ProductPackage(
+            packageId: caja.id,
+            name: 'Caja',
             quantityPerPackage: Quantity.fromInt(12),
           ),
         ],
       ),
     ) as Success<Product>).value;
+    expect(
+      waterWithPackages.packages.single.quantityPerPackage,
+      Quantity.fromInt(12),
+    );
 
-    expect(created.effectivePackages, hasLength(2));
-    expect(created.effectivePackages[0].name, 'Caja 24');
-    expect(created.effectivePackages[1].name, 'Caja 12');
-    expect(created.packageName, 'Caja 24');
-    expect(created.quantityPerPackage, Quantity.fromInt(24));
+    final fetched = await repository.getProducts();
+    final products = (fetched as Success<List<Product>>).value;
+    final soda = products.firstWhere((p) => p.id == created.id);
+    final mineral = products.firstWhere((p) => p.id == water.id);
+    expect(soda.packages.first.packageId, caja.id);
+    expect(mineral.packages.first.packageId, caja.id);
+    expect(mineral.packages.first.quantityPerPackage, Quantity.fromInt(12));
 
-    final updated = (await repository.updateProduct(
-      UpdateProductParams(
-        id: created.id,
-        categoryId: category.id,
-        name: created.name,
-        baseUnit: 'pza',
-        allowDecimals: false,
-        packages: [
-          ProductPackage(
-            name: 'Reja 8',
-            quantityPerPackage: Quantity.fromInt(8),
-          ),
-        ],
-        isActive: true,
-      ),
+    final cleared = (await repository.updateProductSalePrice(
+      UpdateProductSalePriceParams(id: created.id),
     ) as Success<Product>).value;
-
-    expect(updated.effectivePackages, hasLength(1));
-    expect(updated.effectivePackages.single.name, 'Reja 8');
-    expect(updated.quantityPerPackage, Quantity.fromInt(8));
+    expect(cleared.salePrice, isNull);
   });
 
   test('crea personas con alias opcional y rechaza duplicados con ValidationFailure', () async {

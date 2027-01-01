@@ -6,6 +6,8 @@ abstract final class AppNavigationRoutes {
   static const String inventorySectionParam = 'section';
   static const String inventoryStock = '/inventory?section=stock';
   static const String inventoryCatalog = '/inventory?section=catalog';
+  static const String inventoryPresentations =
+      '/inventory?section=presentations';
   static const String inventoryCategories = '/inventory?section=categories';
 
   static const String expenses = '/expenses';

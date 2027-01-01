@@ -49,10 +49,10 @@ Consulta [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) como fuente de verdad ante
    - Los formatos numéricos se reservan exclusivamente para SQLite y sellos de nombres de archivo (`Formatters.formatFileTimestamp`, `yyyyMMdd_HHmm`).
    - **Fecha operativa por sesión:** al filtrar por día (`DayFilter`) en `Historial de ventas` o `Bitácora`, todo movimiento ligado a una sesión usa `session.openedAt` (en la zona horaria del punto) para que jornadas que cruzan medianoche se agrupen en el día de apertura; sin sesión, usa `createdAt`.
    - **Sesiones de trabajo y turnos (`work_sessions` → `work_shifts`):** una sesión representa la jornada completa y puede contener múltiples turnos/relevos (`work_shifts`). Al iniciar sesión o cambiar de turno es obligatorio elegir a una persona activa con `canAttend == true` (default `true` al crear personal; si no existe ninguna, guiar a Personal). `work_shifts.personId` identifica **quién atiende el turno** y **no afecta** a `movements.personId`, que permanece independiente para el cliente en ventas (por defecto **Cliente general**) o para uso interno. En filtros de Reportes, al seleccionar una sesión se despliegan debajo sus turnos para filtrar la jornada completa o turnos específicos.
-   - **Normalización Title Case:** al guardar Categorías, Productos/empaques, Personal/alias y Puntos de servicio, normalizar nombres con `TextNormalizer.toTitleCase` en el `UseCase`.
+   - **Normalización Title Case:** al guardar Categorías, Productos, Presentaciones, Personal/alias y Puntos de servicio, normalizar nombres con `TextNormalizer.toTitleCase` en el `UseCase`.
 5. **Respaldo y restauración segura (`.db`):**
    - Antes de exportar el archivo `.db`, ejecutar `await customStatement('PRAGMA wal_checkpoint(TRUNCATE);');`.
-   - Al restaurar, validar cabecera SQLite, `PRAGMA integrity_check`, `PRAGMA user_version == 2` y las 12 tablas del esquema de Stoko antes de reemplazar la base activa y reiniciar `AppDatabase`.
+   - Al restaurar, validar cabecera SQLite, `PRAGMA integrity_check`, `PRAGMA user_version == 2` y las 13 tablas del esquema de Stoko antes de reemplazar la base activa y reiniciar `AppDatabase`.
 
 ---
 

@@ -32,12 +32,22 @@ class InventoryRepositoryImpl implements InventoryRepository {
     int servicePointId,
   ) async {
     try {
-      final (products, categories, stocks, allPackages) = await (
+      final (
+        products,
+        categories,
+        stocks,
+        allPackages,
+        catalogPackages,
+      ) = await (
         _catalogsDao.getProducts(),
         _catalogsDao.getCategories(),
         _servicePointsDao.getStocksByServicePoint(servicePointId),
         _catalogsDao.getAllProductPackages(),
+        _catalogsDao.getPackages(),
       ).wait;
+      final packageNamesById = <int, String>{
+        for (final pkg in catalogPackages) pkg.id: pkg.name,
+      };
 
       final categoryNames = <int, String>{
         for (final category in categories) category.id: category.name,
@@ -63,6 +73,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
               product: CatalogMappers.productFromData(
                 productData,
                 packageRows: packagesByProduct[productData.id] ?? const [],
+                packageNamesById: packageNamesById,
               ),
               categoryName:
                   categoryNames[productData.categoryId] ?? 'Sin categoría',

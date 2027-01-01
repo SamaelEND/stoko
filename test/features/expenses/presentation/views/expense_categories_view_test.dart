@@ -9,6 +9,10 @@ import 'package:stoko/features/expenses/domain/usecases/expense_category_usecase
 import 'package:stoko/features/expenses/domain/usecases/expense_usecases.dart';
 import 'package:stoko/features/expenses/presentation/cubit/expenses_cubit.dart';
 import 'package:stoko/features/expenses/presentation/views/expense_categories_view.dart';
+import 'package:stoko/features/expenses/presentation/views/expenses_hub_view.dart';
+import 'package:stoko/features/service_points/data/repositories/service_points_repository_impl.dart';
+import 'package:stoko/features/service_points/domain/usecases/service_point_usecases.dart';
+import 'package:stoko/features/service_points/presentation/cubit/service_points_cubit.dart';
 
 Future<({AppDatabase db, ExpensesCubit cubit})> _seedEnv() async {
   final db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -69,6 +73,75 @@ void main() {
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'sin punto de servicio activo muestra las categorías globales sin quedarse cargando',
+    (tester) async {
+      tester.view.physicalSize = const Size(1366, 768);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final expensesRepo = ExpensesRepositoryImpl(db.expensesDao);
+      final expensesCubit = ExpensesCubit(
+        getExpenses: GetExpensesUseCase(expensesRepo),
+        getExpenseSummary: GetExpenseSummaryUseCase(expensesRepo),
+        createExpense: CreateExpenseUseCase(expensesRepo),
+        updateExpense: UpdateExpenseUseCase(expensesRepo),
+        deleteExpense: DeleteExpenseUseCase(expensesRepo),
+        getExpenseCategories: GetExpenseCategoriesUseCase(expensesRepo),
+        getExpenseCategoryCodes: GetExpenseCategoryCodesUseCase(expensesRepo),
+        createExpenseCategory: CreateExpenseCategoryUseCase(expensesRepo),
+        updateExpenseCategory: UpdateExpenseCategoryUseCase(expensesRepo),
+      );
+      addTearDown(expensesCubit.close);
+      final servicePointsRepo = ServicePointsRepositoryImpl(
+        servicePointsDao: db.servicePointsDao,
+        catalogsDao: db.catalogsDao,
+      );
+      final servicePointsCubit = ServicePointsCubit(
+        getServicePoints: GetServicePointsUseCase(servicePointsRepo),
+        getCarryOverCandidates: GetCarryOverCandidatesUseCase(
+          servicePointsRepo,
+        ),
+        createServicePoint: CreateServicePointUseCase(servicePointsRepo),
+        closeServicePoint: CloseServicePointUseCase(servicePointsRepo),
+        getActiveServicePointId: GetActiveServicePointIdUseCase(
+          servicePointsRepo,
+        ),
+        setActiveServicePointId: SetActiveServicePointIdUseCase(
+          servicePointsRepo,
+        ),
+      );
+      addTearDown(servicePointsCubit.close);
+      await servicePointsCubit.loadAll();
+      expect(servicePointsCubit.state.activePoint, isNull);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          home: MultiBlocProvider(
+            providers: [
+              BlocProvider<ServicePointsCubit>.value(value: servicePointsCubit),
+              BlocProvider<ExpensesCubit>.value(value: expensesCubit),
+            ],
+            child: ExpensesHubView(
+              initialSection: ExpenseSection.categories,
+              onGoToServicePoints: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Insumos'), findsOneWidget);
+      expect(find.text('Transporte'), findsOneWidget);
     },
   );
 

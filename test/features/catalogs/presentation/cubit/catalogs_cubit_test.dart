@@ -4,10 +4,12 @@ import 'package:mocktail/mocktail.dart';
 import 'package:stoko/core/error/failures.dart';
 import 'package:stoko/core/error/result.dart';
 import 'package:stoko/features/catalogs/domain/entities/category.dart';
+import 'package:stoko/features/catalogs/domain/entities/package.dart';
 import 'package:stoko/features/catalogs/domain/entities/person.dart';
 import 'package:stoko/features/catalogs/domain/entities/product.dart';
 import 'package:stoko/features/catalogs/domain/repositories/catalogs_repository.dart';
 import 'package:stoko/features/catalogs/domain/usecases/category_usecases.dart';
+import 'package:stoko/features/catalogs/domain/usecases/package_usecases.dart';
 import 'package:stoko/features/catalogs/domain/usecases/person_usecases.dart';
 import 'package:stoko/features/catalogs/domain/usecases/product_usecases.dart';
 import 'package:stoko/features/catalogs/presentation/cubit/catalogs_cubit.dart';
@@ -15,11 +17,40 @@ import 'package:stoko/features/catalogs/presentation/cubit/catalogs_state.dart';
 
 class _MockCatalogsRepository extends Mock implements CatalogsRepository {}
 
+CatalogsCubit _buildCubit(
+  CatalogsRepository repository, {
+  bool withCategoryTracking = false,
+}) {
+  return CatalogsCubit(
+    getCategories: GetCategoriesUseCase(repository),
+    createCategory: CreateCategoryUseCase(repository),
+    updateCategory: UpdateCategoryUseCase(repository),
+    getPackages: GetPackagesUseCase(repository),
+    createPackage: CreatePackageUseCase(repository),
+    updatePackage: UpdatePackageUseCase(repository),
+    getProducts: GetProductsUseCase(repository),
+    getLastSelectedProductCategory: withCategoryTracking
+        ? GetLastSelectedProductCategoryUseCase(repository)
+        : null,
+    setLastSelectedProductCategory: withCategoryTracking
+        ? SetLastSelectedProductCategoryUseCase(repository)
+        : null,
+    createProduct: CreateProductUseCase(repository),
+    updateProduct: UpdateProductUseCase(repository),
+    updateProductSalePrice: UpdateProductSalePriceUseCase(repository),
+    updateProductPackages: UpdateProductPackagesUseCase(repository),
+    getPeople: GetPeopleUseCase(repository),
+    createPerson: CreatePersonUseCase(repository),
+    updatePerson: UpdatePersonUseCase(repository),
+  );
+}
+
 void main() {
   late _MockCatalogsRepository repository;
   late CatalogsCubit cubit;
 
   const sampleCategory = Category(id: 1, code: 'REF-001', name: 'Refrescos');
+  const samplePackage = Package(id: 5, name: 'Caja');
   const sampleProduct = Product(
     id: 10,
     categoryId: 1,
@@ -38,6 +69,10 @@ void main() {
         isActive: true,
       ),
     );
+    registerFallbackValue(const CreatePackageParams(name: 'Fallback'));
+    registerFallbackValue(
+      const UpdatePackageParams(id: 1, name: 'Fallback', isActive: true),
+    );
     registerFallbackValue(
       const CreateProductParams(
         categoryId: 1,
@@ -55,6 +90,14 @@ void main() {
         isActive: true,
       ),
     );
+    registerFallbackValue(const UpdateProductSalePriceParams(id: 1));
+    registerFallbackValue(
+      const UpdateProductPackagesParams(
+        productId: 1,
+        allowDecimals: false,
+        packages: [],
+      ),
+    );
     registerFallbackValue(const CreatePersonParams(name: 'Fallback'));
     registerFallbackValue(
       const UpdatePersonParams(id: 1, name: 'Fallback', isActive: true),
@@ -63,17 +106,7 @@ void main() {
 
   setUp(() {
     repository = _MockCatalogsRepository();
-    cubit = CatalogsCubit(
-      getCategories: GetCategoriesUseCase(repository),
-      createCategory: CreateCategoryUseCase(repository),
-      updateCategory: UpdateCategoryUseCase(repository),
-      getProducts: GetProductsUseCase(repository),
-      createProduct: CreateProductUseCase(repository),
-      updateProduct: UpdateProductUseCase(repository),
-      getPeople: GetPeopleUseCase(repository),
-      createPerson: CreatePersonUseCase(repository),
-      updatePerson: UpdatePersonUseCase(repository),
-    );
+    cubit = _buildCubit(repository);
   });
 
   tearDown(() async {
@@ -81,10 +114,12 @@ void main() {
   });
 
   blocTest<CatalogsCubit, CatalogsState>(
-    'loadAll emite loading y luego loaded con las 3 colecciones',
+    'loadAll emite loading y luego loaded con las 4 colecciones',
     setUp: () {
       when(() => repository.getCategories())
           .thenAnswer((_) async => const Success([sampleCategory]));
+      when(() => repository.getPackages())
+          .thenAnswer((_) async => const Success([samplePackage]));
       when(() => repository.getProducts())
           .thenAnswer((_) async => const Success([sampleProduct]));
       when(() => repository.getPeople())
@@ -97,6 +132,7 @@ void main() {
       CatalogsState(
         status: CatalogsStatus.loaded,
         categories: [sampleCategory],
+        packages: [samplePackage],
         products: [sampleProduct],
         people: [samplePerson],
       ),
@@ -109,6 +145,8 @@ void main() {
       when(() => repository.getCategories()).thenAnswer(
         (_) async => const FailureResult(DatabaseFailure('Error SQLite')),
       );
+      when(() => repository.getPackages())
+          .thenAnswer((_) async => const Success([]));
       when(() => repository.getProducts())
           .thenAnswer((_) async => const Success([]));
       when(() => repository.getPeople())
@@ -130,6 +168,8 @@ void main() {
     setUp: () {
       when(() => repository.getCategories())
           .thenAnswer((_) async => const Success([sampleCategory]));
+      when(() => repository.getPackages())
+          .thenAnswer((_) async => const Success([]));
       when(() => repository.getProducts())
           .thenAnswer((_) async => const Success([]));
       when(() => repository.getPeople())
@@ -137,23 +177,7 @@ void main() {
       when(() => repository.getLastSelectedProductCategoryId())
           .thenAnswer((_) async => 1);
     },
-    build: () => CatalogsCubit(
-      getCategories: GetCategoriesUseCase(repository),
-      createCategory: CreateCategoryUseCase(repository),
-      updateCategory: UpdateCategoryUseCase(repository),
-      getProducts: GetProductsUseCase(repository),
-      getLastSelectedProductCategory: GetLastSelectedProductCategoryUseCase(
-        repository,
-      ),
-      setLastSelectedProductCategory: SetLastSelectedProductCategoryUseCase(
-        repository,
-      ),
-      createProduct: CreateProductUseCase(repository),
-      updateProduct: UpdateProductUseCase(repository),
-      getPeople: GetPeopleUseCase(repository),
-      createPerson: CreatePersonUseCase(repository),
-      updatePerson: UpdatePersonUseCase(repository),
-    ),
+    build: () => _buildCubit(repository, withCategoryTracking: true),
     act: (c) => c.loadAll(),
     expect: () => const [
       CatalogsState(status: CatalogsStatus.loading),
@@ -170,6 +194,8 @@ void main() {
     () async {
       when(() => repository.getCategories())
           .thenAnswer((_) async => const Success([sampleCategory]));
+      when(() => repository.getPackages())
+          .thenAnswer((_) async => const Success([]));
       when(() => repository.getProducts())
           .thenAnswer((_) async => const Success([sampleProduct]));
       when(() => repository.getPeople())
@@ -190,29 +216,38 @@ void main() {
       expect(cubit.state.categories, [sampleCategory]);
     },
   );
+
+  test('togglePackageActive invierte el estado activo', () async {
+    var packages = const [samplePackage];
+    when(() => repository.getCategories())
+        .thenAnswer((_) async => const Success([]));
+    when(() => repository.getPackages())
+        .thenAnswer((_) async => Success(packages));
+    when(() => repository.getProducts())
+        .thenAnswer((_) async => const Success([]));
+    when(() => repository.getPeople())
+        .thenAnswer((_) async => const Success([]));
+    when(() => repository.updatePackage(any())).thenAnswer((_) async {
+      packages = const [Package(id: 5, name: 'Caja', isActive: false)];
+      return Success(packages.single);
+    });
+
+    await cubit.loadAll();
+    final error = await cubit.togglePackageActive(samplePackage);
+
+    expect(error, isNull);
+    expect(cubit.state.packages.single.isActive, isFalse);
+  });
+
   test(
     'rememberProductCategory persiste la última categoría elegida',
     () async {
-      final trackingCubit = CatalogsCubit(
-        getCategories: GetCategoriesUseCase(repository),
-        createCategory: CreateCategoryUseCase(repository),
-        updateCategory: UpdateCategoryUseCase(repository),
-        getProducts: GetProductsUseCase(repository),
-        getLastSelectedProductCategory: GetLastSelectedProductCategoryUseCase(
-          repository,
-        ),
-        setLastSelectedProductCategory: SetLastSelectedProductCategoryUseCase(
-          repository,
-        ),
-        createProduct: CreateProductUseCase(repository),
-        updateProduct: UpdateProductUseCase(repository),
-        getPeople: GetPeopleUseCase(repository),
-        createPerson: CreatePersonUseCase(repository),
-        updatePerson: UpdatePersonUseCase(repository),
-      );
+      final trackingCubit = _buildCubit(repository, withCategoryTracking: true);
       addTearDown(trackingCubit.close);
       when(() => repository.getCategories())
           .thenAnswer((_) async => const Success([sampleCategory]));
+      when(() => repository.getPackages())
+          .thenAnswer((_) async => const Success([]));
       when(() => repository.getProducts())
           .thenAnswer((_) async => const Success([]));
       when(() => repository.getPeople())

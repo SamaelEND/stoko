@@ -1,109 +1,74 @@
 import 'package:drift/native.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stoko/core/database/app_database.dart';
 import 'package:stoko/core/presentation/popovers/app_filter_panel_components.dart';
 import 'package:stoko/core/presentation/sheets/app_detail_sheet.dart';
 import 'package:stoko/core/presentation/widgets/app_data_table_card.dart';
-import 'package:stoko/core/theme/app_theme.dart';
 import 'package:stoko/core/value_objects/quantity.dart';
 import 'package:stoko/features/catalogs/data/repositories/catalogs_repository_impl.dart';
 import 'package:stoko/features/catalogs/domain/entities/product_package.dart';
 import 'package:stoko/features/catalogs/domain/repositories/catalogs_repository.dart';
-import 'package:stoko/features/catalogs/domain/usecases/category_usecases.dart';
-import 'package:stoko/features/catalogs/domain/usecases/person_usecases.dart';
-import 'package:stoko/features/catalogs/domain/usecases/product_usecases.dart';
-import 'package:stoko/features/catalogs/presentation/cubit/catalogs_cubit.dart';
 import 'package:stoko/features/catalogs/presentation/views/categories_view.dart';
+import 'package:stoko/features/catalogs/presentation/views/packages_view.dart';
 import 'package:stoko/features/catalogs/presentation/views/people_view.dart';
 import 'package:stoko/features/catalogs/presentation/views/products_view.dart';
 import 'package:stoko/features/catalogs/presentation/widgets/catalog_cards.dart';
+import 'package:stoko/features/catalogs/presentation/widgets/category_widgets.dart';
 
-CatalogsCubit _buildCubit(CatalogsRepository repository) {
-  return CatalogsCubit(
-    getCategories: GetCategoriesUseCase(repository),
-    createCategory: CreateCategoryUseCase(repository),
-    updateCategory: UpdateCategoryUseCase(repository),
-    getProducts: GetProductsUseCase(repository),
-    getLastSelectedProductCategory: GetLastSelectedProductCategoryUseCase(
-      repository,
-    ),
-    setLastSelectedProductCategory: SetLastSelectedProductCategoryUseCase(
-      repository,
-    ),
-    createProduct: CreateProductUseCase(repository),
-    updateProduct: UpdateProductUseCase(repository),
-    getPeople: GetPeopleUseCase(repository),
-    createPerson: CreatePersonUseCase(repository),
-    updatePerson: UpdatePersonUseCase(repository),
-  );
-}
-
-Widget _wrapApp(CatalogsCubit cubit, Widget child) {
-  return MaterialApp(
-    theme: AppTheme.lightTheme,
-    darkTheme: AppTheme.darkTheme,
-    builder: (context, inner) => MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 2.0,
-      child: inner ?? const SizedBox.shrink(),
-    ),
-    home: BlocProvider<CatalogsCubit>.value(
-      value: cubit,
-      child: Scaffold(body: child),
-    ),
-  );
-}
+import 'catalogs_test_helpers.dart';
 
 void main() {
   testWidgets(
-    'muestra empty state guiado y permite crear categoría, producto y persona',
+    'muestra empty state de productos con semillas y permite crear categoría y persona',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
       final repository = CatalogsRepositoryImpl(db.catalogsDao);
-      final cubit = _buildCubit(repository);
+      final cubit = buildCatalogsCubit(repository);
       addTearDown(cubit.close);
       await cubit.loadAll();
 
-      var navigatedToCategories = false;
       await tester.pumpWidget(
-        _wrapApp(
-          cubit,
-          ProductsView(onGoToCategories: () => navigatedToCategories = true),
-        ),
+        wrapCatalogsApp(cubit, ProductsView(onGoToCategories: () {})),
       );
       await tester.pumpAndSettle();
 
-      // Sin categorías, Productos guía al usuario a crear una categoría primero.
-      expect(find.text('Primero crea una categoría'), findsOneWidget);
-      await tester.tap(find.text('Ir a categorías'));
-      await tester.pumpAndSettle();
-      expect(navigatedToCategories, isTrue);
+      // Las categorías base ya existen, pero aún no hay productos.
+      expect(find.text('Aún no hay productos registrados'), findsOneWidget);
+      expect(find.text('Crear producto'), findsOneWidget);
 
-      // Crear categoría y verificar que el código se arma en vivo (001 -> REF-001).
-      await tester.pumpWidget(_wrapApp(cubit, const CategoriesView()));
+      // Crear categoría y verificar que el código se arma en vivo (002 -> REF-002).
+      await tester.pumpWidget(wrapCatalogsApp(cubit, const CategoriesView()));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Crear categoría'));
+      expect(find.text('Abarrotes'), findsOneWidget);
+      expect(find.text('Bebidas'), findsOneWidget);
+      await tester.tap(find.text('Nueva categoría'));
       await tester.pumpAndSettle();
       final codeFieldFinder = find.widgetWithText(TextFormField, 'Código');
       expect(
         tester.widget<TextFormField>(codeFieldFinder).controller?.text,
-        '001',
+        '002',
       );
       await tester.enterText(find.byType(TextFormField).first, 'Refrescos');
       await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        'Bebidas frías y refrescos',
+      );
+      await tester.pumpAndSettle();
       expect(
         tester.widget<TextFormField>(codeFieldFinder).controller?.text,
-        'REF-001',
+        'REF-002',
       );
       await tester.tap(find.text('Crear categoría').last);
       await tester.pumpAndSettle();
       expect(find.text('Refrescos'), findsWidgets);
-      expect(find.text('REF-001'), findsOneWidget);
+      expect(find.text('REF-002'), findsOneWidget);
+      expect(find.text('Bebidas frías y refrescos'), findsOneWidget);
 
       // Ir a Personal y agregar una persona desde el botón del header.
-      await tester.pumpWidget(_wrapApp(cubit, const PeopleView()));
+      await tester.pumpWidget(wrapCatalogsApp(cubit, const PeopleView()));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Nueva persona'));
       await tester.pumpAndSettle();
@@ -120,10 +85,10 @@ void main() {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
       final repository = CatalogsRepositoryImpl(db.catalogsDao);
-      final cubit = _buildCubit(repository);
+      final cubit = buildCatalogsCubit(repository);
       addTearDown(cubit.close);
 
-      await cubit.createCategory(const CreateCategoryParams(name: 'Bebidas'));
+      await cubit.createCategory(const CreateCategoryParams(name: 'Lácteos'));
       final categoryId = cubit.state.categories.first.id;
       await cubit.createProduct(
         CreateProductParams(
@@ -131,8 +96,6 @@ void main() {
           name: 'Agua Mineral 600ml',
           baseUnit: 'pza',
           allowDecimals: false,
-          packageName: 'Caja',
-          quantityPerPackage: Quantity.fromInt(24),
         ),
       );
 
@@ -142,31 +105,31 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        _wrapApp(cubit, ProductsView(onGoToCategories: () {})),
+        wrapCatalogsApp(cubit, ProductsView(onGoToCategories: () {})),
       );
       await tester.pumpAndSettle();
       expect(find.byType(AppDataTableCard), findsOneWidget);
       expect(find.byType(ProductCard), findsNothing);
       expect(find.text('Agua Mineral 600ml'), findsOneWidget);
 
-      await tester.pumpWidget(_wrapApp(cubit, const CategoriesView()));
+      await tester.pumpWidget(wrapCatalogsApp(cubit, const CategoriesView()));
       await tester.pumpAndSettle();
       expect(find.byType(AppDataTableCard), findsOneWidget);
       expect(find.byType(CategoryCard), findsNothing);
-      expect(find.text('Bebidas'), findsOneWidget);
+      expect(find.text('Lácteos'), findsOneWidget);
 
       // Móvil: conserva tarjetas en Catálogo y Categorías.
       tester.view.physicalSize = const Size(360, 640);
       await tester.pumpWidget(
-        _wrapApp(cubit, ProductsView(onGoToCategories: () {})),
+        wrapCatalogsApp(cubit, ProductsView(onGoToCategories: () {})),
       );
       await tester.pumpAndSettle();
       expect(find.byType(ProductCard), findsOneWidget);
       expect(find.byType(AppDataTableCard), findsNothing);
 
-      await tester.pumpWidget(_wrapApp(cubit, const CategoriesView()));
+      await tester.pumpWidget(wrapCatalogsApp(cubit, const CategoriesView()));
       await tester.pumpAndSettle();
-      expect(find.byType(CategoryCard), findsOneWidget);
+      expect(find.byType(CategoryCard), findsWidgets);
       expect(find.byType(AppDataTableCard), findsNothing);
     },
   );
@@ -177,30 +140,43 @@ void main() {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
       final repository = CatalogsRepositoryImpl(db.catalogsDao);
-      final cubit = _buildCubit(repository);
+      final cubit = buildCatalogsCubit(repository);
       addTearDown(cubit.close);
 
       await cubit.createCategory(const CreateCategoryParams(name: 'Refrescos'));
       final categoryId = cubit.state.categories.first.id;
+      await cubit.createPackage(const CreatePackageParams(name: 'Six'));
+      await cubit.createPackage(const CreatePackageParams(name: 'Caja'));
+      await cubit.createPackage(const CreatePackageParams(name: 'Tarima'));
+      final packages = cubit.state.packages;
+      int packageId(String name) =>
+          packages.firstWhere((p) => p.name == name).id;
       await cubit.createProduct(
         CreateProductParams(
           categoryId: categoryId,
           name: 'Cola 600ml',
           baseUnit: 'pza',
           allowDecimals: false,
+        ),
+      );
+      final colaId = cubit.state.products.first.id;
+      await cubit.updateProductPackages(
+        UpdateProductPackagesParams(
+          productId: colaId,
+          allowDecimals: false,
           packages: [
             ProductPackage(
-              productId: 0,
+              packageId: packageId('Six'),
               name: 'Six',
               quantityPerPackage: Quantity.fromInt(6),
             ),
             ProductPackage(
-              productId: 0,
+              packageId: packageId('Caja'),
               name: 'Caja',
               quantityPerPackage: Quantity.fromInt(24),
             ),
             ProductPackage(
-              productId: 0,
+              packageId: packageId('Tarima'),
               name: 'Tarima',
               quantityPerPackage: Quantity.fromInt(120),
             ),
@@ -214,7 +190,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        _wrapApp(cubit, ProductsView(onGoToCategories: () {})),
+        wrapCatalogsApp(cubit, ProductsView(onGoToCategories: () {})),
       );
       await tester.pumpAndSettle();
       expect(find.text('Six (6 pza) · Caja (24 pza) +1'), findsOneWidget);
@@ -223,7 +199,7 @@ void main() {
       await tester.tap(find.text('Cola 600ml'));
       await tester.pumpAndSettle();
       expect(find.byType(AppDetailLayout), findsOneWidget);
-      expect(find.text('EMPAQUES (3)'), findsOneWidget);
+      expect(find.text('PRESENTACIONES (3)'), findsOneWidget);
       expect(find.text('Tarima'), findsOneWidget);
 
       // Pulsar Editar cierra el detalle y abre el formulario de edición.
@@ -249,9 +225,9 @@ void main() {
       expect(cubit.state.products.first.isActive, isFalse);
 
       // Categorías: confirmar desactivar y luego reactivar.
-      await tester.pumpWidget(_wrapApp(cubit, const CategoriesView()));
+      await tester.pumpWidget(wrapCatalogsApp(cubit, const CategoriesView()));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Desactivar categoría'));
+      await tester.tap(find.byTooltip('Desactivar categoría').first);
       await tester.pumpAndSettle();
       expect(find.text('Desactivar categoría'), findsOneWidget);
       await tester.tap(find.text('Desactivar'));
@@ -262,7 +238,7 @@ void main() {
       await cubit.toggleProductActive(cubit.state.products.first);
       tester.view.physicalSize = const Size(360, 640);
       await tester.pumpWidget(
-        _wrapApp(cubit, ProductsView(onGoToCategories: () {})),
+        wrapCatalogsApp(cubit, ProductsView(onGoToCategories: () {})),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byType(ProductCard));
@@ -273,64 +249,16 @@ void main() {
   );
 
   testWidgets(
-    'PeopleView usa AppDataTableCard en escritorio, PersonCard en móvil y confirma al desactivar',
-    (tester) async {
-      final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
-      final repository = CatalogsRepositoryImpl(db.catalogsDao);
-      final cubit = _buildCubit(repository);
-      addTearDown(cubit.close);
-
-      await cubit.createPerson(
-        const CreatePersonParams(name: 'María López', alias: 'Mari'),
-      );
-
-      // Escritorio: tabla con confirmar desactivar.
-      tester.view.physicalSize = const Size(1366, 768);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-
-      await tester.pumpWidget(_wrapApp(cubit, const PeopleView()));
-      await tester.pumpAndSettle();
-      expect(find.byType(AppDataTableCard), findsOneWidget);
-      expect(find.byType(PersonCard), findsNothing);
-      expect(find.text('María López'), findsOneWidget);
-      expect(find.text('Mari'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Desactivar persona'));
-      await tester.pumpAndSettle();
-      expect(find.text('Desactivar persona'), findsOneWidget);
-      await tester.tap(find.text('Cancelar'));
-      await tester.pumpAndSettle();
-      expect(cubit.state.people.first.isActive, isTrue);
-
-      await tester.tap(find.byTooltip('Desactivar persona'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Desactivar'));
-      await tester.pumpAndSettle();
-      expect(cubit.state.people.first.isActive, isFalse);
-
-      // Móvil: conserva PersonCard.
-      await cubit.togglePersonActive(cubit.state.people.first);
-      tester.view.physicalSize = const Size(360, 640);
-      await tester.pumpWidget(_wrapApp(cubit, const PeopleView()));
-      await tester.pumpAndSettle();
-      expect(find.byType(PersonCard), findsOneWidget);
-      expect(find.byType(AppDataTableCard), findsNothing);
-    },
-  );
-
-  testWidgets(
     'permite seleccionar múltiples categorías en el filtro de Catálogo',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
       final repository = CatalogsRepositoryImpl(db.catalogsDao);
-      final cubit = _buildCubit(repository);
+      final cubit = buildCatalogsCubit(repository);
       addTearDown(cubit.close);
 
       await cubit.createCategory(const CreateCategoryParams(name: 'Refrescos'));
-      await cubit.createCategory(const CreateCategoryParams(name: 'Botanas'));
+      await cubit.createCategory(const CreateCategoryParams(name: 'Galletas'));
       await cubit.createCategory(const CreateCategoryParams(name: 'Postres'));
       final cats = cubit.state.categories;
       int catId(String name) => cats.firstWhere((c) => c.name == name).id;
@@ -343,7 +271,7 @@ void main() {
       );
       await cubit.createProduct(
         CreateProductParams(
-          categoryId: catId('Botanas'),
+          categoryId: catId('Galletas'),
           name: 'Papas Sal',
           baseUnit: 'pza',
         ),
@@ -361,15 +289,21 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        _wrapApp(cubit, ProductsView(onGoToCategories: () {})),
+        wrapCatalogsApp(cubit, ProductsView(onGoToCategories: () {})),
       );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Filtros'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(AppFilterCheckRow, 'Refrescos'));
+      final refrescosRow = find.widgetWithText(AppFilterCheckRow, 'Refrescos');
+      await tester.ensureVisible(refrescosRow);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(AppFilterCheckRow, 'Botanas'));
+      await tester.tap(refrescosRow);
+      await tester.pumpAndSettle();
+      final galletasRow = find.widgetWithText(AppFilterCheckRow, 'Galletas');
+      await tester.ensureVisible(galletasRow);
+      await tester.pumpAndSettle();
+      await tester.tap(galletasRow);
       await tester.pumpAndSettle();
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
@@ -386,18 +320,20 @@ void main() {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     final repository = CatalogsRepositoryImpl(db.catalogsDao);
-    final cubit = _buildCubit(repository);
+    final cubit = buildCatalogsCubit(repository);
     addTearDown(cubit.close);
 
-    await cubit.createCategory(const CreateCategoryParams(name: 'Abarrotes'));
-    await cubit.createCategory(const CreateCategoryParams(name: 'Bebidas'));
+    await cubit.createCategory(const CreateCategoryParams(name: 'Lácteos'));
+    await cubit.createCategory(
+      const CreateCategoryParams(name: 'Bebidas Frías'),
+    );
     final bebidas = cubit.state.categories.firstWhere(
-      (c) => c.name == 'Bebidas',
+      (c) => c.name == 'Bebidas Frías',
     );
     await cubit.rememberProductCategory(bebidas.id);
 
     await tester.pumpWidget(
-      _wrapApp(cubit, ProductsView(onGoToCategories: () {})),
+      wrapCatalogsApp(cubit, ProductsView(onGoToCategories: () {})),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Nuevo producto'));
@@ -435,7 +371,7 @@ void main() {
           final db = AppDatabase.forTesting(NativeDatabase.memory());
           addTearDown(db.close);
           final repository = CatalogsRepositoryImpl(db.catalogsDao);
-          final cubit = _buildCubit(repository);
+          final cubit = buildCatalogsCubit(repository);
           addTearDown(cubit.close);
 
           await cubit.createCategory(
@@ -450,18 +386,22 @@ void main() {
               name: 'Refresco Cola Retornable Familiar Edición Especial 2.5L',
               baseUnit: 'pza',
               allowDecimals: false,
-              packageName: 'Caja',
-              quantityPerPackage: Quantity.fromInt(24),
             ),
           );
 
           await tester.pumpWidget(
-            _wrapApp(cubit, ProductsView(onGoToCategories: () {})),
+            wrapCatalogsApp(cubit, ProductsView(onGoToCategories: () {})),
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
 
-          await tester.pumpWidget(_wrapApp(cubit, const CategoriesView()));
+          await tester.pumpWidget(
+            wrapCatalogsApp(cubit, const CategoriesView()),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+
+          await tester.pumpWidget(wrapCatalogsApp(cubit, const PackagesView()));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
         },

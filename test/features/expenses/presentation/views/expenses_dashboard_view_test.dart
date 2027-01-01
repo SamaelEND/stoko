@@ -13,6 +13,7 @@ import 'package:stoko/features/catalogs/data/repositories/catalogs_repository_im
 import 'package:stoko/features/catalogs/domain/repositories/catalogs_repository.dart';
 import 'package:stoko/features/catalogs/domain/usecases/category_usecases.dart';
 import 'package:stoko/features/catalogs/domain/usecases/person_usecases.dart';
+import 'package:stoko/features/catalogs/domain/usecases/package_usecases.dart';
 import 'package:stoko/features/catalogs/domain/usecases/product_usecases.dart';
 import 'package:stoko/features/catalogs/presentation/cubit/catalogs_cubit.dart';
 import 'package:stoko/features/expenses/data/repositories/expenses_repository_impl.dart';
@@ -77,9 +78,14 @@ _seedEnv({bool withExpense = true}) async {
     getCategoryCodes: GetCategoryCodesUseCase(catRepo),
     createCategory: CreateCategoryUseCase(catRepo),
     updateCategory: UpdateCategoryUseCase(catRepo),
+    getPackages: GetPackagesUseCase(catRepo),
+    createPackage: CreatePackageUseCase(catRepo),
+    updatePackage: UpdatePackageUseCase(catRepo),
     getProducts: GetProductsUseCase(catRepo),
     createProduct: CreateProductUseCase(catRepo),
     updateProduct: UpdateProductUseCase(catRepo),
+    updateProductSalePrice: UpdateProductSalePriceUseCase(catRepo),
+    updateProductPackages: UpdateProductPackagesUseCase(catRepo),
     getPeople: GetPeopleUseCase(catRepo),
     createPerson: CreatePersonUseCase(catRepo),
     updatePerson: UpdatePersonUseCase(catRepo),

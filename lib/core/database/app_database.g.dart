@@ -42,6 +42,17 @@ class $CategoriesTable extends Categories
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _isActiveMeta = const VerificationMeta(
     'isActive',
   );
@@ -58,7 +69,7 @@ class $CategoriesTable extends Categories
     defaultValue: const Constant(true),
   );
   @override
-  List<GeneratedColumn> get $columns => [id, code, name, isActive];
+  List<GeneratedColumn> get $columns => [id, code, name, description, isActive];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -90,6 +101,15 @@ class $CategoriesTable extends Categories
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_active')) {
       context.handle(
         _isActiveMeta,
@@ -117,6 +137,10 @@ class $CategoriesTable extends Categories
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
       isActive: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_active'],
@@ -134,11 +158,13 @@ class CategoryData extends DataClass implements Insertable<CategoryData> {
   final int id;
   final String code;
   final String name;
+  final String? description;
   final bool isActive;
   const CategoryData({
     required this.id,
     required this.code,
     required this.name,
+    this.description,
     required this.isActive,
   });
   @override
@@ -147,6 +173,9 @@ class CategoryData extends DataClass implements Insertable<CategoryData> {
     map['id'] = Variable<int>(id);
     map['code'] = Variable<String>(code);
     map['name'] = Variable<String>(name);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
     map['is_active'] = Variable<bool>(isActive);
     return map;
   }
@@ -156,6 +185,9 @@ class CategoryData extends DataClass implements Insertable<CategoryData> {
       id: Value(id),
       code: Value(code),
       name: Value(name),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
       isActive: Value(isActive),
     );
   }
@@ -169,6 +201,7 @@ class CategoryData extends DataClass implements Insertable<CategoryData> {
       id: serializer.fromJson<int>(json['id']),
       code: serializer.fromJson<String>(json['code']),
       name: serializer.fromJson<String>(json['name']),
+      description: serializer.fromJson<String?>(json['description']),
       isActive: serializer.fromJson<bool>(json['isActive']),
     );
   }
@@ -179,6 +212,7 @@ class CategoryData extends DataClass implements Insertable<CategoryData> {
       'id': serializer.toJson<int>(id),
       'code': serializer.toJson<String>(code),
       'name': serializer.toJson<String>(name),
+      'description': serializer.toJson<String?>(description),
       'isActive': serializer.toJson<bool>(isActive),
     };
   }
@@ -187,11 +221,13 @@ class CategoryData extends DataClass implements Insertable<CategoryData> {
     int? id,
     String? code,
     String? name,
+    Value<String?> description = const Value.absent(),
     bool? isActive,
   }) => CategoryData(
     id: id ?? this.id,
     code: code ?? this.code,
     name: name ?? this.name,
+    description: description.present ? description.value : this.description,
     isActive: isActive ?? this.isActive,
   );
   CategoryData copyWithCompanion(CategoriesCompanion data) {
@@ -199,6 +235,9 @@ class CategoryData extends DataClass implements Insertable<CategoryData> {
       id: data.id.present ? data.id.value : this.id,
       code: data.code.present ? data.code.value : this.code,
       name: data.name.present ? data.name.value : this.name,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
     );
   }
@@ -209,13 +248,14 @@ class CategoryData extends DataClass implements Insertable<CategoryData> {
           ..write('id: $id, ')
           ..write('code: $code, ')
           ..write('name: $name, ')
+          ..write('description: $description, ')
           ..write('isActive: $isActive')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, code, name, isActive);
+  int get hashCode => Object.hash(id, code, name, description, isActive);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -223,6 +263,7 @@ class CategoryData extends DataClass implements Insertable<CategoryData> {
           other.id == this.id &&
           other.code == this.code &&
           other.name == this.name &&
+          other.description == this.description &&
           other.isActive == this.isActive);
 }
 
@@ -230,17 +271,20 @@ class CategoriesCompanion extends UpdateCompanion<CategoryData> {
   final Value<int> id;
   final Value<String> code;
   final Value<String> name;
+  final Value<String?> description;
   final Value<bool> isActive;
   const CategoriesCompanion({
     this.id = const Value.absent(),
     this.code = const Value.absent(),
     this.name = const Value.absent(),
+    this.description = const Value.absent(),
     this.isActive = const Value.absent(),
   });
   CategoriesCompanion.insert({
     this.id = const Value.absent(),
     required String code,
     required String name,
+    this.description = const Value.absent(),
     this.isActive = const Value.absent(),
   }) : code = Value(code),
        name = Value(name);
@@ -248,12 +292,14 @@ class CategoriesCompanion extends UpdateCompanion<CategoryData> {
     Expression<int>? id,
     Expression<String>? code,
     Expression<String>? name,
+    Expression<String>? description,
     Expression<bool>? isActive,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (code != null) 'code': code,
       if (name != null) 'name': name,
+      if (description != null) 'description': description,
       if (isActive != null) 'is_active': isActive,
     });
   }
@@ -262,12 +308,14 @@ class CategoriesCompanion extends UpdateCompanion<CategoryData> {
     Value<int>? id,
     Value<String>? code,
     Value<String>? name,
+    Value<String?>? description,
     Value<bool>? isActive,
   }) {
     return CategoriesCompanion(
       id: id ?? this.id,
       code: code ?? this.code,
       name: name ?? this.name,
+      description: description ?? this.description,
       isActive: isActive ?? this.isActive,
     );
   }
@@ -284,6 +332,9 @@ class CategoriesCompanion extends UpdateCompanion<CategoryData> {
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
@@ -296,6 +347,7 @@ class CategoriesCompanion extends UpdateCompanion<CategoryData> {
           ..write('id: $id, ')
           ..write('code: $code, ')
           ..write('name: $name, ')
+          ..write('description: $description, ')
           ..write('isActive: $isActive')
           ..write(')'))
         .toString();
@@ -380,28 +432,6 @@ class $ProductsTable extends Products
     ),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _packageNameMeta = const VerificationMeta(
-    'packageName',
-  );
-  @override
-  late final GeneratedColumn<String> packageName = GeneratedColumn<String>(
-    'package_name',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _quantityPerPackageThousandthsMeta =
-      const VerificationMeta('quantityPerPackageThousandths');
-  @override
-  late final GeneratedColumn<int> quantityPerPackageThousandths =
-      GeneratedColumn<int>(
-        'quantity_per_package_thousandths',
-        aliasedName,
-        true,
-        type: DriftSqlType.int,
-        requiredDuringInsert: false,
-      );
   static const VerificationMeta _salePriceCentsMeta = const VerificationMeta(
     'salePriceCents',
   );
@@ -436,8 +466,6 @@ class $ProductsTable extends Products
     name,
     baseUnit,
     allowDecimals,
-    packageName,
-    quantityPerPackageThousandths,
     salePriceCents,
     isActive,
   ];
@@ -497,24 +525,6 @@ class $ProductsTable extends Products
         ),
       );
     }
-    if (data.containsKey('package_name')) {
-      context.handle(
-        _packageNameMeta,
-        packageName.isAcceptableOrUnknown(
-          data['package_name']!,
-          _packageNameMeta,
-        ),
-      );
-    }
-    if (data.containsKey('quantity_per_package_thousandths')) {
-      context.handle(
-        _quantityPerPackageThousandthsMeta,
-        quantityPerPackageThousandths.isAcceptableOrUnknown(
-          data['quantity_per_package_thousandths']!,
-          _quantityPerPackageThousandthsMeta,
-        ),
-      );
-    }
     if (data.containsKey('sale_price_cents')) {
       context.handle(
         _salePriceCentsMeta,
@@ -563,14 +573,6 @@ class $ProductsTable extends Products
         DriftSqlType.bool,
         data['${effectivePrefix}allow_decimals'],
       )!,
-      packageName: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}package_name'],
-      ),
-      quantityPerPackageThousandths: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}quantity_per_package_thousandths'],
-      ),
       salePriceCents: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sale_price_cents'],
@@ -595,8 +597,6 @@ class ProductData extends DataClass implements Insertable<ProductData> {
   final String name;
   final String baseUnit;
   final bool allowDecimals;
-  final String? packageName;
-  final int? quantityPerPackageThousandths;
   final int? salePriceCents;
   final bool isActive;
   const ProductData({
@@ -606,8 +606,6 @@ class ProductData extends DataClass implements Insertable<ProductData> {
     required this.name,
     required this.baseUnit,
     required this.allowDecimals,
-    this.packageName,
-    this.quantityPerPackageThousandths,
     this.salePriceCents,
     required this.isActive,
   });
@@ -620,14 +618,6 @@ class ProductData extends DataClass implements Insertable<ProductData> {
     map['name'] = Variable<String>(name);
     map['base_unit'] = Variable<String>(baseUnit);
     map['allow_decimals'] = Variable<bool>(allowDecimals);
-    if (!nullToAbsent || packageName != null) {
-      map['package_name'] = Variable<String>(packageName);
-    }
-    if (!nullToAbsent || quantityPerPackageThousandths != null) {
-      map['quantity_per_package_thousandths'] = Variable<int>(
-        quantityPerPackageThousandths,
-      );
-    }
     if (!nullToAbsent || salePriceCents != null) {
       map['sale_price_cents'] = Variable<int>(salePriceCents);
     }
@@ -643,13 +633,6 @@ class ProductData extends DataClass implements Insertable<ProductData> {
       name: Value(name),
       baseUnit: Value(baseUnit),
       allowDecimals: Value(allowDecimals),
-      packageName: packageName == null && nullToAbsent
-          ? const Value.absent()
-          : Value(packageName),
-      quantityPerPackageThousandths:
-          quantityPerPackageThousandths == null && nullToAbsent
-          ? const Value.absent()
-          : Value(quantityPerPackageThousandths),
       salePriceCents: salePriceCents == null && nullToAbsent
           ? const Value.absent()
           : Value(salePriceCents),
@@ -669,10 +652,6 @@ class ProductData extends DataClass implements Insertable<ProductData> {
       name: serializer.fromJson<String>(json['name']),
       baseUnit: serializer.fromJson<String>(json['baseUnit']),
       allowDecimals: serializer.fromJson<bool>(json['allowDecimals']),
-      packageName: serializer.fromJson<String?>(json['packageName']),
-      quantityPerPackageThousandths: serializer.fromJson<int?>(
-        json['quantityPerPackageThousandths'],
-      ),
       salePriceCents: serializer.fromJson<int?>(json['salePriceCents']),
       isActive: serializer.fromJson<bool>(json['isActive']),
     );
@@ -687,10 +666,6 @@ class ProductData extends DataClass implements Insertable<ProductData> {
       'name': serializer.toJson<String>(name),
       'baseUnit': serializer.toJson<String>(baseUnit),
       'allowDecimals': serializer.toJson<bool>(allowDecimals),
-      'packageName': serializer.toJson<String?>(packageName),
-      'quantityPerPackageThousandths': serializer.toJson<int?>(
-        quantityPerPackageThousandths,
-      ),
       'salePriceCents': serializer.toJson<int?>(salePriceCents),
       'isActive': serializer.toJson<bool>(isActive),
     };
@@ -703,8 +678,6 @@ class ProductData extends DataClass implements Insertable<ProductData> {
     String? name,
     String? baseUnit,
     bool? allowDecimals,
-    Value<String?> packageName = const Value.absent(),
-    Value<int?> quantityPerPackageThousandths = const Value.absent(),
     Value<int?> salePriceCents = const Value.absent(),
     bool? isActive,
   }) => ProductData(
@@ -714,10 +687,6 @@ class ProductData extends DataClass implements Insertable<ProductData> {
     name: name ?? this.name,
     baseUnit: baseUnit ?? this.baseUnit,
     allowDecimals: allowDecimals ?? this.allowDecimals,
-    packageName: packageName.present ? packageName.value : this.packageName,
-    quantityPerPackageThousandths: quantityPerPackageThousandths.present
-        ? quantityPerPackageThousandths.value
-        : this.quantityPerPackageThousandths,
     salePriceCents: salePriceCents.present
         ? salePriceCents.value
         : this.salePriceCents,
@@ -735,12 +704,6 @@ class ProductData extends DataClass implements Insertable<ProductData> {
       allowDecimals: data.allowDecimals.present
           ? data.allowDecimals.value
           : this.allowDecimals,
-      packageName: data.packageName.present
-          ? data.packageName.value
-          : this.packageName,
-      quantityPerPackageThousandths: data.quantityPerPackageThousandths.present
-          ? data.quantityPerPackageThousandths.value
-          : this.quantityPerPackageThousandths,
       salePriceCents: data.salePriceCents.present
           ? data.salePriceCents.value
           : this.salePriceCents,
@@ -757,10 +720,6 @@ class ProductData extends DataClass implements Insertable<ProductData> {
           ..write('name: $name, ')
           ..write('baseUnit: $baseUnit, ')
           ..write('allowDecimals: $allowDecimals, ')
-          ..write('packageName: $packageName, ')
-          ..write(
-            'quantityPerPackageThousandths: $quantityPerPackageThousandths, ',
-          )
           ..write('salePriceCents: $salePriceCents, ')
           ..write('isActive: $isActive')
           ..write(')'))
@@ -775,8 +734,6 @@ class ProductData extends DataClass implements Insertable<ProductData> {
     name,
     baseUnit,
     allowDecimals,
-    packageName,
-    quantityPerPackageThousandths,
     salePriceCents,
     isActive,
   );
@@ -790,9 +747,6 @@ class ProductData extends DataClass implements Insertable<ProductData> {
           other.name == this.name &&
           other.baseUnit == this.baseUnit &&
           other.allowDecimals == this.allowDecimals &&
-          other.packageName == this.packageName &&
-          other.quantityPerPackageThousandths ==
-              this.quantityPerPackageThousandths &&
           other.salePriceCents == this.salePriceCents &&
           other.isActive == this.isActive);
 }
@@ -804,8 +758,6 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
   final Value<String> name;
   final Value<String> baseUnit;
   final Value<bool> allowDecimals;
-  final Value<String?> packageName;
-  final Value<int?> quantityPerPackageThousandths;
   final Value<int?> salePriceCents;
   final Value<bool> isActive;
   const ProductsCompanion({
@@ -815,8 +767,6 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
     this.name = const Value.absent(),
     this.baseUnit = const Value.absent(),
     this.allowDecimals = const Value.absent(),
-    this.packageName = const Value.absent(),
-    this.quantityPerPackageThousandths = const Value.absent(),
     this.salePriceCents = const Value.absent(),
     this.isActive = const Value.absent(),
   });
@@ -827,8 +777,6 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
     required String name,
     required String baseUnit,
     this.allowDecimals = const Value.absent(),
-    this.packageName = const Value.absent(),
-    this.quantityPerPackageThousandths = const Value.absent(),
     this.salePriceCents = const Value.absent(),
     this.isActive = const Value.absent(),
   }) : categoryId = Value(categoryId),
@@ -842,8 +790,6 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
     Expression<String>? name,
     Expression<String>? baseUnit,
     Expression<bool>? allowDecimals,
-    Expression<String>? packageName,
-    Expression<int>? quantityPerPackageThousandths,
     Expression<int>? salePriceCents,
     Expression<bool>? isActive,
   }) {
@@ -854,9 +800,6 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
       if (name != null) 'name': name,
       if (baseUnit != null) 'base_unit': baseUnit,
       if (allowDecimals != null) 'allow_decimals': allowDecimals,
-      if (packageName != null) 'package_name': packageName,
-      if (quantityPerPackageThousandths != null)
-        'quantity_per_package_thousandths': quantityPerPackageThousandths,
       if (salePriceCents != null) 'sale_price_cents': salePriceCents,
       if (isActive != null) 'is_active': isActive,
     });
@@ -869,8 +812,6 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
     Value<String>? name,
     Value<String>? baseUnit,
     Value<bool>? allowDecimals,
-    Value<String?>? packageName,
-    Value<int?>? quantityPerPackageThousandths,
     Value<int?>? salePriceCents,
     Value<bool>? isActive,
   }) {
@@ -881,9 +822,6 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
       name: name ?? this.name,
       baseUnit: baseUnit ?? this.baseUnit,
       allowDecimals: allowDecimals ?? this.allowDecimals,
-      packageName: packageName ?? this.packageName,
-      quantityPerPackageThousandths:
-          quantityPerPackageThousandths ?? this.quantityPerPackageThousandths,
       salePriceCents: salePriceCents ?? this.salePriceCents,
       isActive: isActive ?? this.isActive,
     );
@@ -910,14 +848,6 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
     if (allowDecimals.present) {
       map['allow_decimals'] = Variable<bool>(allowDecimals.value);
     }
-    if (packageName.present) {
-      map['package_name'] = Variable<String>(packageName.value);
-    }
-    if (quantityPerPackageThousandths.present) {
-      map['quantity_per_package_thousandths'] = Variable<int>(
-        quantityPerPackageThousandths.value,
-      );
-    }
     if (salePriceCents.present) {
       map['sale_price_cents'] = Variable<int>(salePriceCents.value);
     }
@@ -936,11 +866,313 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
           ..write('name: $name, ')
           ..write('baseUnit: $baseUnit, ')
           ..write('allowDecimals: $allowDecimals, ')
-          ..write('packageName: $packageName, ')
-          ..write(
-            'quantityPerPackageThousandths: $quantityPerPackageThousandths, ',
-          )
           ..write('salePriceCents: $salePriceCents, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PackagesTable extends Packages
+    with TableInfo<$PackagesTable, PackageData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PackagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, description, isActive];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'packages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PackageData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PackageData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PackageData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      isActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active'],
+      )!,
+    );
+  }
+
+  @override
+  $PackagesTable createAlias(String alias) {
+    return $PackagesTable(attachedDatabase, alias);
+  }
+}
+
+class PackageData extends DataClass implements Insertable<PackageData> {
+  final int id;
+  final String name;
+  final String? description;
+  final bool isActive;
+  const PackageData({
+    required this.id,
+    required this.name,
+    this.description,
+    required this.isActive,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    map['is_active'] = Variable<bool>(isActive);
+    return map;
+  }
+
+  PackagesCompanion toCompanion(bool nullToAbsent) {
+    return PackagesCompanion(
+      id: Value(id),
+      name: Value(name),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      isActive: Value(isActive),
+    );
+  }
+
+  factory PackageData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PackageData(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      description: serializer.fromJson<String?>(json['description']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'description': serializer.toJson<String?>(description),
+      'isActive': serializer.toJson<bool>(isActive),
+    };
+  }
+
+  PackageData copyWith({
+    int? id,
+    String? name,
+    Value<String?> description = const Value.absent(),
+    bool? isActive,
+  }) => PackageData(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    description: description.present ? description.value : this.description,
+    isActive: isActive ?? this.isActive,
+  );
+  PackageData copyWithCompanion(PackagesCompanion data) {
+    return PackageData(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PackageData(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, description, isActive);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PackageData &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.description == this.description &&
+          other.isActive == this.isActive);
+}
+
+class PackagesCompanion extends UpdateCompanion<PackageData> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<String?> description;
+  final Value<bool> isActive;
+  const PackagesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.description = const Value.absent(),
+    this.isActive = const Value.absent(),
+  });
+  PackagesCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    this.description = const Value.absent(),
+    this.isActive = const Value.absent(),
+  }) : name = Value(name);
+  static Insertable<PackageData> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<String>? description,
+    Expression<bool>? isActive,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (description != null) 'description': description,
+      if (isActive != null) 'is_active': isActive,
+    });
+  }
+
+  PackagesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<String?>? description,
+    Value<bool>? isActive,
+  }) {
+    return PackagesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      isActive: isActive ?? this.isActive,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PackagesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
           ..write('isActive: $isActive')
           ..write(')'))
         .toString();
@@ -980,14 +1212,19 @@ class $ProductPackagesTable extends ProductPackages
       'REFERENCES products (id) ON DELETE CASCADE',
     ),
   );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  static const VerificationMeta _packageIdMeta = const VerificationMeta(
+    'packageId',
+  );
   @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
+  late final GeneratedColumn<int> packageId = GeneratedColumn<int>(
+    'package_id',
     aliasedName,
     false,
-    type: DriftSqlType.string,
+    type: DriftSqlType.int,
     requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES packages (id) ON DELETE RESTRICT',
+    ),
   );
   static const VerificationMeta _quantityPerPackageThousandthsMeta =
       const VerificationMeta('quantityPerPackageThousandths');
@@ -1004,7 +1241,7 @@ class $ProductPackagesTable extends ProductPackages
   List<GeneratedColumn> get $columns => [
     id,
     productId,
-    name,
+    packageId,
     quantityPerPackageThousandths,
   ];
   @override
@@ -1030,13 +1267,13 @@ class $ProductPackagesTable extends ProductPackages
     } else if (isInserting) {
       context.missing(_productIdMeta);
     }
-    if (data.containsKey('name')) {
+    if (data.containsKey('package_id')) {
       context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+        _packageIdMeta,
+        packageId.isAcceptableOrUnknown(data['package_id']!, _packageIdMeta),
       );
     } else if (isInserting) {
-      context.missing(_nameMeta);
+      context.missing(_packageIdMeta);
     }
     if (data.containsKey('quantity_per_package_thousandths')) {
       context.handle(
@@ -1055,6 +1292,10 @@ class $ProductPackagesTable extends ProductPackages
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {productId, packageId},
+  ];
+  @override
   ProductPackageData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return ProductPackageData(
@@ -1066,9 +1307,9 @@ class $ProductPackagesTable extends ProductPackages
         DriftSqlType.int,
         data['${effectivePrefix}product_id'],
       )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
+      packageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}package_id'],
       )!,
       quantityPerPackageThousandths: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -1087,12 +1328,12 @@ class ProductPackageData extends DataClass
     implements Insertable<ProductPackageData> {
   final int id;
   final int productId;
-  final String name;
+  final int packageId;
   final int quantityPerPackageThousandths;
   const ProductPackageData({
     required this.id,
     required this.productId,
-    required this.name,
+    required this.packageId,
     required this.quantityPerPackageThousandths,
   });
   @override
@@ -1100,7 +1341,7 @@ class ProductPackageData extends DataClass
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['product_id'] = Variable<int>(productId);
-    map['name'] = Variable<String>(name);
+    map['package_id'] = Variable<int>(packageId);
     map['quantity_per_package_thousandths'] = Variable<int>(
       quantityPerPackageThousandths,
     );
@@ -1111,7 +1352,7 @@ class ProductPackageData extends DataClass
     return ProductPackagesCompanion(
       id: Value(id),
       productId: Value(productId),
-      name: Value(name),
+      packageId: Value(packageId),
       quantityPerPackageThousandths: Value(quantityPerPackageThousandths),
     );
   }
@@ -1124,7 +1365,7 @@ class ProductPackageData extends DataClass
     return ProductPackageData(
       id: serializer.fromJson<int>(json['id']),
       productId: serializer.fromJson<int>(json['productId']),
-      name: serializer.fromJson<String>(json['name']),
+      packageId: serializer.fromJson<int>(json['packageId']),
       quantityPerPackageThousandths: serializer.fromJson<int>(
         json['quantityPerPackageThousandths'],
       ),
@@ -1136,7 +1377,7 @@ class ProductPackageData extends DataClass
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'productId': serializer.toJson<int>(productId),
-      'name': serializer.toJson<String>(name),
+      'packageId': serializer.toJson<int>(packageId),
       'quantityPerPackageThousandths': serializer.toJson<int>(
         quantityPerPackageThousandths,
       ),
@@ -1146,12 +1387,12 @@ class ProductPackageData extends DataClass
   ProductPackageData copyWith({
     int? id,
     int? productId,
-    String? name,
+    int? packageId,
     int? quantityPerPackageThousandths,
   }) => ProductPackageData(
     id: id ?? this.id,
     productId: productId ?? this.productId,
-    name: name ?? this.name,
+    packageId: packageId ?? this.packageId,
     quantityPerPackageThousandths:
         quantityPerPackageThousandths ?? this.quantityPerPackageThousandths,
   );
@@ -1159,7 +1400,7 @@ class ProductPackageData extends DataClass
     return ProductPackageData(
       id: data.id.present ? data.id.value : this.id,
       productId: data.productId.present ? data.productId.value : this.productId,
-      name: data.name.present ? data.name.value : this.name,
+      packageId: data.packageId.present ? data.packageId.value : this.packageId,
       quantityPerPackageThousandths: data.quantityPerPackageThousandths.present
           ? data.quantityPerPackageThousandths.value
           : this.quantityPerPackageThousandths,
@@ -1171,7 +1412,7 @@ class ProductPackageData extends DataClass
     return (StringBuffer('ProductPackageData(')
           ..write('id: $id, ')
           ..write('productId: $productId, ')
-          ..write('name: $name, ')
+          ..write('packageId: $packageId, ')
           ..write(
             'quantityPerPackageThousandths: $quantityPerPackageThousandths',
           )
@@ -1181,14 +1422,14 @@ class ProductPackageData extends DataClass
 
   @override
   int get hashCode =>
-      Object.hash(id, productId, name, quantityPerPackageThousandths);
+      Object.hash(id, productId, packageId, quantityPerPackageThousandths);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ProductPackageData &&
           other.id == this.id &&
           other.productId == this.productId &&
-          other.name == this.name &&
+          other.packageId == this.packageId &&
           other.quantityPerPackageThousandths ==
               this.quantityPerPackageThousandths);
 }
@@ -1196,32 +1437,32 @@ class ProductPackageData extends DataClass
 class ProductPackagesCompanion extends UpdateCompanion<ProductPackageData> {
   final Value<int> id;
   final Value<int> productId;
-  final Value<String> name;
+  final Value<int> packageId;
   final Value<int> quantityPerPackageThousandths;
   const ProductPackagesCompanion({
     this.id = const Value.absent(),
     this.productId = const Value.absent(),
-    this.name = const Value.absent(),
+    this.packageId = const Value.absent(),
     this.quantityPerPackageThousandths = const Value.absent(),
   });
   ProductPackagesCompanion.insert({
     this.id = const Value.absent(),
     required int productId,
-    required String name,
+    required int packageId,
     required int quantityPerPackageThousandths,
   }) : productId = Value(productId),
-       name = Value(name),
+       packageId = Value(packageId),
        quantityPerPackageThousandths = Value(quantityPerPackageThousandths);
   static Insertable<ProductPackageData> custom({
     Expression<int>? id,
     Expression<int>? productId,
-    Expression<String>? name,
+    Expression<int>? packageId,
     Expression<int>? quantityPerPackageThousandths,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (productId != null) 'product_id': productId,
-      if (name != null) 'name': name,
+      if (packageId != null) 'package_id': packageId,
       if (quantityPerPackageThousandths != null)
         'quantity_per_package_thousandths': quantityPerPackageThousandths,
     });
@@ -1230,13 +1471,13 @@ class ProductPackagesCompanion extends UpdateCompanion<ProductPackageData> {
   ProductPackagesCompanion copyWith({
     Value<int>? id,
     Value<int>? productId,
-    Value<String>? name,
+    Value<int>? packageId,
     Value<int>? quantityPerPackageThousandths,
   }) {
     return ProductPackagesCompanion(
       id: id ?? this.id,
       productId: productId ?? this.productId,
-      name: name ?? this.name,
+      packageId: packageId ?? this.packageId,
       quantityPerPackageThousandths:
           quantityPerPackageThousandths ?? this.quantityPerPackageThousandths,
     );
@@ -1251,8 +1492,8 @@ class ProductPackagesCompanion extends UpdateCompanion<ProductPackageData> {
     if (productId.present) {
       map['product_id'] = Variable<int>(productId.value);
     }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
+    if (packageId.present) {
+      map['package_id'] = Variable<int>(packageId.value);
     }
     if (quantityPerPackageThousandths.present) {
       map['quantity_per_package_thousandths'] = Variable<int>(
@@ -1267,7 +1508,7 @@ class ProductPackagesCompanion extends UpdateCompanion<ProductPackageData> {
     return (StringBuffer('ProductPackagesCompanion(')
           ..write('id: $id, ')
           ..write('productId: $productId, ')
-          ..write('name: $name, ')
+          ..write('packageId: $packageId, ')
           ..write(
             'quantityPerPackageThousandths: $quantityPerPackageThousandths',
           )
@@ -6114,6 +6355,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $CategoriesTable categories = $CategoriesTable(this);
   late final $ProductsTable products = $ProductsTable(this);
+  late final $PackagesTable packages = $PackagesTable(this);
   late final $ProductPackagesTable productPackages = $ProductPackagesTable(
     this,
   );
@@ -6193,6 +6435,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     categories,
     products,
+    packages,
     productPackages,
     people,
     servicePoints,
@@ -6274,12 +6517,14 @@ typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
   Value<int> id,
   required String code,
   required String name,
+  Value<String?> description,
   Value<bool> isActive,
 });
 typedef $$CategoriesTableUpdateCompanionBuilder = CategoriesCompanion Function({
   Value<int> id,
   Value<String> code,
   Value<String> name,
+  Value<String?> description,
   Value<bool> isActive,
 });
 
@@ -6352,6 +6597,11 @@ class $$CategoriesTableFilterComposer
 
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6436,6 +6686,11 @@ class $$CategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isActive => $composableBuilder(
     column: $table.isActive,
     builder: (column) => ColumnOrderings(column),
@@ -6459,6 +6714,11 @@ class $$CategoriesTableAnnotationComposer
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get isActive =>
       $composableBuilder(column: $table.isActive, builder: (column) => column);
@@ -6550,11 +6810,13 @@ class $$CategoriesTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> code = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<String?> description = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
               }) => CategoriesCompanion(
                 id: id,
                 code: code,
                 name: name,
+                description: description,
                 isActive: isActive,
               ),
           createCompanionCallback:
@@ -6562,11 +6824,13 @@ class $$CategoriesTableTableManager
                 Value<int> id = const Value.absent(),
                 required String code,
                 required String name,
+                Value<String?> description = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
               }) => CategoriesCompanion.insert(
                 id: id,
                 code: code,
                 name: name,
+                description: description,
                 isActive: isActive,
               ),
           withReferenceMapper: (p0) => p0
@@ -6660,8 +6924,6 @@ typedef $$ProductsTableCreateCompanionBuilder = ProductsCompanion Function({
   required String name,
   required String baseUnit,
   Value<bool> allowDecimals,
-  Value<String?> packageName,
-  Value<int?> quantityPerPackageThousandths,
   Value<int?> salePriceCents,
   Value<bool> isActive,
 });
@@ -6672,8 +6934,6 @@ typedef $$ProductsTableUpdateCompanionBuilder = ProductsCompanion Function({
   Value<String> name,
   Value<String> baseUnit,
   Value<bool> allowDecimals,
-  Value<String?> packageName,
-  Value<int?> quantityPerPackageThousandths,
   Value<int?> salePriceCents,
   Value<bool> isActive,
 });
@@ -6812,16 +7072,6 @@ class $$ProductsTableFilterComposer
 
   ColumnFilters<bool> get allowDecimals => $composableBuilder(
     column: $table.allowDecimals,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get packageName => $composableBuilder(
-    column: $table.packageName,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get quantityPerPackageThousandths => $composableBuilder(
-    column: $table.quantityPerPackageThousandths,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6994,16 +7244,6 @@ class $$ProductsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get packageName => $composableBuilder(
-    column: $table.packageName,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get quantityPerPackageThousandths => $composableBuilder(
-    column: $table.quantityPerPackageThousandths,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<int> get salePriceCents => $composableBuilder(
     column: $table.salePriceCents,
     builder: (column) => ColumnOrderings(column),
@@ -7061,16 +7301,6 @@ class $$ProductsTableAnnotationComposer
 
   GeneratedColumn<bool> get allowDecimals => $composableBuilder(
     column: $table.allowDecimals,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get packageName => $composableBuilder(
-    column: $table.packageName,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get quantityPerPackageThousandths => $composableBuilder(
-    column: $table.quantityPerPackageThousandths,
     builder: (column) => column,
   );
 
@@ -7248,9 +7478,6 @@ class $$ProductsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> baseUnit = const Value.absent(),
                 Value<bool> allowDecimals = const Value.absent(),
-                Value<String?> packageName = const Value.absent(),
-                Value<int?> quantityPerPackageThousandths =
-                    const Value.absent(),
                 Value<int?> salePriceCents = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
               }) => ProductsCompanion(
@@ -7260,8 +7487,6 @@ class $$ProductsTableTableManager
                 name: name,
                 baseUnit: baseUnit,
                 allowDecimals: allowDecimals,
-                packageName: packageName,
-                quantityPerPackageThousandths: quantityPerPackageThousandths,
                 salePriceCents: salePriceCents,
                 isActive: isActive,
               ),
@@ -7273,9 +7498,6 @@ class $$ProductsTableTableManager
                 required String name,
                 required String baseUnit,
                 Value<bool> allowDecimals = const Value.absent(),
-                Value<String?> packageName = const Value.absent(),
-                Value<int?> quantityPerPackageThousandths =
-                    const Value.absent(),
                 Value<int?> salePriceCents = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
               }) => ProductsCompanion.insert(
@@ -7285,8 +7507,6 @@ class $$ProductsTableTableManager
                 name: name,
                 baseUnit: baseUnit,
                 allowDecimals: allowDecimals,
-                packageName: packageName,
-                quantityPerPackageThousandths: quantityPerPackageThousandths,
                 salePriceCents: salePriceCents,
                 isActive: isActive,
               ),
@@ -7454,18 +7674,298 @@ typedef $$ProductsTableProcessedTableManager =
         bool reconciliationSnapshotsRefs,
       })
     >;
+typedef $$PackagesTableCreateCompanionBuilder = PackagesCompanion Function({
+  Value<int> id,
+  required String name,
+  Value<String?> description,
+  Value<bool> isActive,
+});
+typedef $$PackagesTableUpdateCompanionBuilder = PackagesCompanion Function({
+  Value<int> id,
+  Value<String> name,
+  Value<String?> description,
+  Value<bool> isActive,
+});
+
+final class $$PackagesTableReferences
+    extends BaseReferences<_$AppDatabase, $PackagesTable, PackageData> {
+  $$PackagesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$ProductPackagesTable, List<ProductPackageData>>
+  _productPackagesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.productPackages,
+    aliasName: 'packages__id__product_packages__package_id',
+  );
+
+  $$ProductPackagesTableProcessedTableManager get productPackagesRefs {
+    final manager = $$ProductPackagesTableTableManager(
+      $_db,
+      $_db.productPackages,
+    ).filter((f) => f.packageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _productPackagesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$PackagesTableFilterComposer
+    extends Composer<_$AppDatabase, $PackagesTable> {
+  $$PackagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> productPackagesRefs(
+    Expression<bool> Function($$ProductPackagesTableFilterComposer f) f,
+  ) {
+    final $$ProductPackagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.productPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductPackagesTableFilterComposer(
+            $db: $db,
+            $table: $db.productPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$PackagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PackagesTable> {
+  $$PackagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PackagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PackagesTable> {
+  $$PackagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  Expression<T> productPackagesRefs<T extends Object>(
+    Expression<T> Function($$ProductPackagesTableAnnotationComposer a) f,
+  ) {
+    final $$ProductPackagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.productPackages,
+      getReferencedColumn: (t) => t.packageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductPackagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.productPackages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$PackagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PackagesTable,
+          PackageData,
+          $$PackagesTableFilterComposer,
+          $$PackagesTableOrderingComposer,
+          $$PackagesTableAnnotationComposer,
+          $$PackagesTableCreateCompanionBuilder,
+          $$PackagesTableUpdateCompanionBuilder,
+          (PackageData, $$PackagesTableReferences),
+          PackageData,
+          PrefetchHooks Function({bool productPackagesRefs})
+        > {
+  $$PackagesTableTableManager(_$AppDatabase db, $PackagesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PackagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PackagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PackagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+              }) => PackagesCompanion(
+                id: id,
+                name: name,
+                description: description,
+                isActive: isActive,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<String?> description = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+              }) => PackagesCompanion.insert(
+                id: id,
+                name: name,
+                description: description,
+                isActive: isActive,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PackagesTable, PackageData>(table),
+                  $$PackagesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({productPackagesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (productPackagesRefs) db.productPackages,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (productPackagesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      PackageData,
+                      $PackagesTable,
+                      ProductPackageData,
+                      $ProductPackagesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$PackagesTableReferences
+                          ._productPackagesRefsTable(db),
+                      managerFromTypedResult: (p0) => $$PackagesTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).productPackagesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'package_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PackagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PackagesTable,
+      PackageData,
+      $$PackagesTableFilterComposer,
+      $$PackagesTableOrderingComposer,
+      $$PackagesTableAnnotationComposer,
+      $$PackagesTableCreateCompanionBuilder,
+      $$PackagesTableUpdateCompanionBuilder,
+      (PackageData, $$PackagesTableReferences),
+      PackageData,
+      PrefetchHooks Function({bool productPackagesRefs})
+    >;
 typedef $$ProductPackagesTableCreateCompanionBuilder =
     ProductPackagesCompanion Function({
       Value<int> id,
       required int productId,
-      required String name,
+      required int packageId,
       required int quantityPerPackageThousandths,
     });
 typedef $$ProductPackagesTableUpdateCompanionBuilder =
     ProductPackagesCompanion Function({
       Value<int> id,
       Value<int> productId,
-      Value<String> name,
+      Value<int> packageId,
       Value<int> quantityPerPackageThousandths,
     });
 
@@ -7498,6 +7998,23 @@ final class $$ProductPackagesTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static $PackagesTable _packageIdTable(_$AppDatabase db) =>
+      db.packages.createAlias('product_packages__package_id__packages__id');
+
+  $$PackagesTableProcessedTableManager get packageId {
+    final $_column = $_itemColumn<int>('package_id')!;
+
+    final manager = $$PackagesTableTableManager(
+      $_db,
+      $_db.packages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_packageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 }
 
 class $$ProductPackagesTableFilterComposer
@@ -7511,11 +8028,6 @@ class $$ProductPackagesTableFilterComposer
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7546,6 +8058,29 @@ class $$ProductPackagesTableFilterComposer
     );
     return composer;
   }
+
+  $$PackagesTableFilterComposer get packageId {
+    final $$PackagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.packages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PackagesTableFilterComposer(
+            $db: $db,
+            $table: $db.packages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ProductPackagesTableOrderingComposer
@@ -7559,11 +8094,6 @@ class $$ProductPackagesTableOrderingComposer
   });
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -7594,6 +8124,29 @@ class $$ProductPackagesTableOrderingComposer
     );
     return composer;
   }
+
+  $$PackagesTableOrderingComposer get packageId {
+    final $$PackagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.packages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PackagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.packages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ProductPackagesTableAnnotationComposer
@@ -7607,9 +8160,6 @@ class $$ProductPackagesTableAnnotationComposer
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
 
   GeneratedColumn<int> get quantityPerPackageThousandths => $composableBuilder(
     column: $table.quantityPerPackageThousandths,
@@ -7638,6 +8188,29 @@ class $$ProductPackagesTableAnnotationComposer
     );
     return composer;
   }
+
+  $$PackagesTableAnnotationComposer get packageId {
+    final $$PackagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.packageId,
+      referencedTable: $db.packages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PackagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.packages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ProductPackagesTableTableManager
@@ -7653,7 +8226,7 @@ class $$ProductPackagesTableTableManager
           $$ProductPackagesTableUpdateCompanionBuilder,
           (ProductPackageData, $$ProductPackagesTableReferences),
           ProductPackageData,
-          PrefetchHooks Function({bool productId})
+          PrefetchHooks Function({bool productId, bool packageId})
         > {
   $$ProductPackagesTableTableManager(
     _$AppDatabase db,
@@ -7672,24 +8245,24 @@ class $$ProductPackagesTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<int> productId = const Value.absent(),
-                Value<String> name = const Value.absent(),
+                Value<int> packageId = const Value.absent(),
                 Value<int> quantityPerPackageThousandths = const Value.absent(),
               }) => ProductPackagesCompanion(
                 id: id,
                 productId: productId,
-                name: name,
+                packageId: packageId,
                 quantityPerPackageThousandths: quantityPerPackageThousandths,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required int productId,
-                required String name,
+                required int packageId,
                 required int quantityPerPackageThousandths,
               }) => ProductPackagesCompanion.insert(
                 id: id,
                 productId: productId,
-                name: name,
+                packageId: packageId,
                 quantityPerPackageThousandths: quantityPerPackageThousandths,
               ),
           withReferenceMapper: (p0) => p0
@@ -7700,7 +8273,7 @@ class $$ProductPackagesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({productId = false}) {
+          prefetchHooksCallback: ({productId = false, packageId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -7731,6 +8304,17 @@ class $$ProductPackagesTableTableManager
                             .id,
                       ) as T;
                     }
+                    if (packageId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.packageId,
+                        referencedTable: $$ProductPackagesTableReferences
+                            ._packageIdTable(db),
+                        referencedColumn: $$ProductPackagesTableReferences
+                            ._packageIdTable(db)
+                            .id,
+                      ) as T;
+                    }
 
                     return state;
                   },
@@ -7755,7 +8339,7 @@ typedef $$ProductPackagesTableProcessedTableManager =
       $$ProductPackagesTableUpdateCompanionBuilder,
       (ProductPackageData, $$ProductPackagesTableReferences),
       ProductPackageData,
-      PrefetchHooks Function({bool productId})
+      PrefetchHooks Function({bool productId, bool packageId})
     >;
 typedef $$PeopleTableCreateCompanionBuilder = PeopleCompanion Function({
   Value<int> id,
@@ -13371,6 +13955,8 @@ class $AppDatabaseManager {
       $$CategoriesTableTableManager(_db, _db.categories);
   $$ProductsTableTableManager get products =>
       $$ProductsTableTableManager(_db, _db.products);
+  $$PackagesTableTableManager get packages =>
+      $$PackagesTableTableManager(_db, _db.packages);
   $$ProductPackagesTableTableManager get productPackages =>
       $$ProductPackagesTableTableManager(_db, _db.productPackages);
   $$PeopleTableTableManager get people =>

@@ -5,6 +5,20 @@ import '../entities/category.dart';
 import '../repositories/catalogs_repository.dart';
 import '../utils/category_code_generator.dart';
 
+String? _normalizeDescription(String? value) {
+  final trimmed = value?.trim();
+  return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+}
+
+ValidationFailure? _validateDescription(String? description) {
+  if (description != null && description.length > 120) {
+    return const ValidationFailure(
+      'La descripción no puede superar los 120 caracteres.',
+    );
+  }
+  return null;
+}
+
 class GetCategoriesUseCase {
   const GetCategoriesUseCase(this._repository);
 
@@ -37,6 +51,11 @@ class CreateCategoryUseCase {
         ValidationFailure('El nombre de la categoría es obligatorio.'),
       );
     }
+    final description = _normalizeDescription(params.description);
+    final descriptionError = _validateDescription(description);
+    if (descriptionError != null) {
+      return FailureResult(descriptionError);
+    }
     final normalizedCode = params.code == null
         ? null
         : CategoryCodeGenerator.normalize(params.code!);
@@ -46,6 +65,7 @@ class CreateCategoryUseCase {
         code: (normalizedCode == null || normalizedCode.isEmpty)
             ? null
             : normalizedCode,
+        description: description,
         isActive: params.isActive,
       ),
     );
@@ -64,6 +84,11 @@ class UpdateCategoryUseCase {
         ValidationFailure('El nombre de la categoría es obligatorio.'),
       );
     }
+    final description = _normalizeDescription(params.description);
+    final descriptionError = _validateDescription(description);
+    if (descriptionError != null) {
+      return FailureResult(descriptionError);
+    }
     final normalizedCode = CategoryCodeGenerator.normalize(params.code);
     if (normalizedCode.isEmpty) {
       return const FailureResult(
@@ -75,6 +100,7 @@ class UpdateCategoryUseCase {
         id: params.id,
         code: normalizedCode,
         name: normalizedName,
+        description: description,
         isActive: params.isActive,
       ),
     );

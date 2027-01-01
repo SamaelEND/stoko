@@ -39,15 +39,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Existencias'), findsOneWidget);
       expect(find.text('Productos'), findsOneWidget);
+      expect(find.text('Presentaciones'), findsOneWidget);
       expect(find.text('Categorías'), findsOneWidget);
 
       await tester.tap(find.text('Productos'));
       await tester.pumpAndSettle();
-      expect(find.text('Primero crea una categoría'), findsOneWidget);
+      expect(find.text('Aún no hay productos registrados'), findsOneWidget);
+
+      await tester.tap(find.text('Presentaciones'));
+      await tester.pumpAndSettle();
+      expect(find.text('Caja'), findsOneWidget);
 
       await tester.tap(find.text('Categorías'));
       await tester.pumpAndSettle();
-      expect(find.text('Aún no hay categorías'), findsOneWidget);
+      expect(find.text('Abarrotes'), findsOneWidget);
+      expect(find.text('Bebidas'), findsOneWidget);
 
       await tester.tap(find.text('Personal'));
       await tester.pumpAndSettle();
@@ -105,10 +111,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Existencias'), findsOneWidget);
       expect(find.text('Productos'), findsOneWidget);
+      expect(find.text('Presentaciones'), findsOneWidget);
       expect(find.text('Categorías'), findsOneWidget);
       await tester.tap(find.text('Productos'));
       await tester.pumpAndSettle();
-      expect(find.text('Primero crea una categoría'), findsOneWidget);
+      expect(find.text('Aún no hay productos registrados'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Expandir menú'));
       for (var i = 0; i < 8; i++) {
@@ -145,11 +152,16 @@ void main() {
       await tester.tap(find.text('Existencias'));
       await tester.pumpAndSettle();
 
-      // En Inventario móvil hay NavigationBar con Existencias, Productos y Categorías.
+      // En Inventario móvil hay NavigationBar con Existencias, Productos, Presentaciones y Categorías.
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.text('Existencias'), findsOneWidget);
       expect(find.text('Productos'), findsOneWidget);
+      expect(find.text('Presentaciones'), findsOneWidget);
       expect(find.text('Categorías'), findsOneWidget);
+
+      await tester.tap(find.text('Presentaciones'));
+      await tester.pumpAndSettle();
+      expect(find.text('Caja'), findsWidgets);
 
       // Cambiar a Productos y abrir Nuevo producto desde el FAB móvil: cubre toda la pantalla sin NavigationBar.
       await tester.tap(find.text('Productos'));

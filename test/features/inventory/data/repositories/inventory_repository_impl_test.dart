@@ -9,7 +9,6 @@ import 'package:stoko/core/value_objects/money.dart';
 import 'package:stoko/core/value_objects/quantity.dart';
 import 'package:stoko/features/catalogs/data/models/catalog_mappers.dart';
 import 'package:stoko/features/catalogs/domain/entities/product.dart';
-import 'package:stoko/features/catalogs/domain/entities/product_package.dart';
 import 'package:stoko/features/inventory/data/repositories/inventory_repository_impl.dart';
 import 'package:stoko/features/inventory/domain/entities/inventory_item.dart';
 import 'package:stoko/features/inventory/domain/entities/movement.dart';
@@ -41,28 +40,44 @@ void main() {
     final category = await db.catalogsDao.insertCategory(
       const CreateCategoryDaoParams(code: 'REF-001', name: 'Refrescos'),
     );
+    final caja = await db.catalogsDao.insertPackage(
+      const CreatePackageDaoParams(name: 'Caja 24'),
+    );
+    final reja = await db.catalogsDao.insertPackage(
+      const CreatePackageDaoParams(name: 'Reja 8'),
+    );
     final productRow = await db.catalogsDao.insertProduct(
       CreateProductDaoParams(
         categoryId: category.id,
         name: 'Coca-Cola 600ml',
         baseUnit: 'pza',
         allowDecimals: false,
-        packageName: 'Caja 24',
-        quantityPerPackageThousandths: 24000,
-        packages: const [
+      ),
+    );
+    await db.catalogsDao.updateProductPackages(
+      UpdateProductPackagesDaoParams(
+        productId: productRow.id,
+        packages: [
           ProductPackageDaoItem(
-            name: 'Caja 24',
+            packageId: caja.id,
             quantityPerPackageThousandths: 24000,
           ),
           ProductPackageDaoItem(
-            name: 'Reja 8',
+            packageId: reja.id,
             quantityPerPackageThousandths: 8000,
           ),
         ],
       ),
     );
     final packageRows = await db.catalogsDao.getProductPackages(productRow.id);
-    soda = CatalogMappers.productFromData(productRow, packageRows: packageRows);
+    final catalogPackages = await db.catalogsDao.getPackages();
+    soda = CatalogMappers.productFromData(
+      productRow,
+      packageRows: packageRows,
+      packageNamesById: {
+        for (final package in catalogPackages) package.id: package.name,
+      },
+    );
 
     final point = await db.servicePointsDao.insertServicePoint(
       CreateServicePointDaoParams(
@@ -102,10 +117,7 @@ void main() {
         zone: StockZone.sales,
         inputQuantity: Quantity.fromInt(2),
         usePackage: true,
-        selectedPackage: ProductPackage(
-          name: 'Reja 8',
-          quantityPerPackage: Quantity.fromInt(8),
-        ),
+        selectedPackage: soda.packages[1],
         createdAt: DateTime(2026, 12, 10, 10),
       ),
     );
@@ -166,10 +178,14 @@ void main() {
         categoryId: soda.categoryId,
         name: 'Agua 1L',
         baseUnit: 'pza',
-        salePriceCents: 1000,
       ),
     );
-    final water = CatalogMappers.productFromData(waterRow);
+    await db.catalogsDao.updateProductSalePrice(
+      UpdateProductSalePriceDaoParams(id: waterRow.id, salePriceCents: 1000),
+    );
+    final water = CatalogMappers.productFromData(
+      (await db.catalogsDao.getProductById(waterRow.id))!,
+    );
 
     await registerMovement(
       RegisterMovementRequest(

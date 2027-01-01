@@ -2,7 +2,7 @@
 
 | Archivo | Qué hace | Dónde/cuándo se utiliza |
 | :--- | :--- | :--- |
-| `catalogs_dao.dart` | DAO y `*DaoParams` para CRUD de categorías, productos y personal. | En repositorios de catálogos y pruebas de integridad. |
+| `catalogs_dao.dart` | DAO y `*DaoParams` para CRUD de categorías (con descripción), presentaciones, productos (identidad), precio de venta independiente, asignaciones de presentaciones por producto y personal. | En repositorios de catálogos y pruebas de integridad. |
 | `service_points_dao.dart` | DAO y `*DaoParams` para puntos de servicio y consulta de saldos. | En repositorios de puntos de servicio e inventario. |
 | `movements_dao.dart` | DAO transaccional para registrar movimientos y ventas multi-línea (`recordSale`), consultar movimientos y actualizar `point_stocks` de forma atómica. | En repositorios de inventario, bitácora y Punto de Venta. |
 | `reports_dao.dart` | DAO con agregaciones SQL exactas en milésimas y centavos (totales por producto y consumo por personal). | En repositorios de reportes y cuadrante de cuadre. |

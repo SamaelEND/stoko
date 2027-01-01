@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/router/app_navigation_routes.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../catalogs/presentation/views/categories_view.dart';
+import '../../../catalogs/presentation/views/packages_view.dart';
 import '../../../catalogs/presentation/views/products_view.dart';
 import 'inventory_dashboard_view.dart';
 
@@ -12,24 +13,29 @@ import 'inventory_dashboard_view.dart';
 enum InventorySection {
   stock,
   catalog,
+  presentations,
   categories;
 
   String get route => switch (this) {
     InventorySection.stock => AppNavigationRoutes.inventoryStock,
     InventorySection.catalog => AppNavigationRoutes.inventoryCatalog,
+    InventorySection.presentations =>
+      AppNavigationRoutes.inventoryPresentations,
     InventorySection.categories => AppNavigationRoutes.inventoryCategories,
   };
 
   static InventorySection fromQuery(String? value) => switch (value) {
     'catalog' => InventorySection.catalog,
+    'presentations' => InventorySection.presentations,
     'categories' => InventorySection.categories,
     _ => InventorySection.stock,
   };
 }
 
-/// Contenedor del módulo Inventario (Existencias, Productos y Categorías):
+/// Contenedor del módulo Inventario (Existencias, Productos, Presentaciones y
+/// Categorías):
 /// - En escritorio/tablet: muestra solo la sección activa (navegada desde el sidebar).
-/// - En móvil/compacto: agrega `NavigationBar` inferior con las 3 sub-secciones.
+/// - En móvil/compacto: agrega `NavigationBar` inferior con las 4 sub-secciones.
 class InventoryHubView extends StatefulWidget {
   const InventoryHubView({
     super.key,
@@ -59,6 +65,11 @@ class _InventoryHubViewState extends State<InventoryHubView> {
       icon: Icon(Icons.inventory_2_outlined),
       selectedIcon: Icon(Icons.inventory_2_rounded),
       label: 'Productos',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.view_module_outlined),
+      selectedIcon: Icon(Icons.view_module_rounded),
+      label: 'Presentaciones',
     ),
     NavigationDestination(
       icon: Icon(Icons.category_outlined),
@@ -97,8 +108,11 @@ class _InventoryHubViewState extends State<InventoryHubView> {
         ),
         ProductsView(
           onGoToCategories: () => _selectSection(InventorySection.categories),
+          onGoToPresentations: () =>
+              _selectSection(InventorySection.presentations),
           onGoToServicePoints: widget.onGoToServicePoints,
         ),
+        PackagesView(onGoToServicePoints: widget.onGoToServicePoints),
         CategoriesView(onGoToServicePoints: widget.onGoToServicePoints),
       ],
     );

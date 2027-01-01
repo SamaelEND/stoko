@@ -8,12 +8,6 @@ import '../../features/backup/data/repositories/backup_repository_impl.dart';
 import '../../features/backup/domain/repositories/backup_repository.dart';
 import '../../features/backup/domain/usecases/backup_usecases.dart';
 import '../../features/backup/presentation/cubit/backup_cubit.dart';
-import '../../features/catalogs/data/repositories/catalogs_repository_impl.dart';
-import '../../features/catalogs/domain/repositories/catalogs_repository.dart';
-import '../../features/catalogs/domain/usecases/category_usecases.dart';
-import '../../features/catalogs/domain/usecases/person_usecases.dart';
-import '../../features/catalogs/domain/usecases/product_usecases.dart';
-import '../../features/catalogs/presentation/cubit/catalogs_cubit.dart';
 import '../../features/expenses/data/repositories/expenses_repository_impl.dart';
 import '../../features/expenses/domain/repositories/expenses_repository.dart';
 import '../../features/expenses/domain/usecases/expense_category_usecases.dart';
@@ -40,6 +34,7 @@ import '../database/daos/reports_dao.dart';
 import '../database/daos/service_points_dao.dart';
 import '../database/daos/work_sessions_dao.dart';
 import '../theme/theme_controller.dart';
+import 'catalog_dependencies.dart';
 import '../utils/timezone_controller.dart';
 
 final GetIt getIt = GetIt.instance;
@@ -109,100 +104,7 @@ Future<void> configureDependencies({
   }
 
   // Feature: Catalogs
-  if (!getIt.isRegistered<CatalogsRepository>()) {
-    getIt.registerLazySingleton<CatalogsRepository>(
-      () => CatalogsRepositoryImpl(
-        getIt<CatalogsDao>(),
-        preferences: _configuredPreferences,
-      ),
-    );
-  }
-  if (!getIt.isRegistered<GetCategoriesUseCase>()) {
-    getIt.registerLazySingleton<GetCategoriesUseCase>(
-      () => GetCategoriesUseCase(getIt<CatalogsRepository>()),
-    );
-  }
-  if (!getIt.isRegistered<GetCategoryCodesUseCase>()) {
-    getIt.registerLazySingleton<GetCategoryCodesUseCase>(
-      () => GetCategoryCodesUseCase(getIt<CatalogsRepository>()),
-    );
-  }
-  if (!getIt.isRegistered<CreateCategoryUseCase>()) {
-    getIt.registerLazySingleton<CreateCategoryUseCase>(
-      () => CreateCategoryUseCase(getIt<CatalogsRepository>()),
-    );
-  }
-  if (!getIt.isRegistered<UpdateCategoryUseCase>()) {
-    getIt.registerLazySingleton<UpdateCategoryUseCase>(
-      () => UpdateCategoryUseCase(getIt<CatalogsRepository>()),
-    );
-  }
-  if (!getIt.isRegistered<GetProductsUseCase>()) {
-    getIt.registerLazySingleton<GetProductsUseCase>(
-      () => GetProductsUseCase(getIt<CatalogsRepository>()),
-    );
-  }
-  if (!getIt.isRegistered<GetProductSkusUseCase>()) {
-    getIt.registerLazySingleton<GetProductSkusUseCase>(
-      () => GetProductSkusUseCase(getIt<CatalogsRepository>()),
-    );
-  }
-  if (!getIt.isRegistered<GetLastSelectedProductCategoryUseCase>()) {
-    getIt.registerLazySingleton<GetLastSelectedProductCategoryUseCase>(
-      () => GetLastSelectedProductCategoryUseCase(getIt<CatalogsRepository>()),
-    );
-  }
-  if (!getIt.isRegistered<SetLastSelectedProductCategoryUseCase>()) {
-    getIt.registerLazySingleton<SetLastSelectedProductCategoryUseCase>(
-      () => SetLastSelectedProductCategoryUseCase(getIt<CatalogsRepository>()),
-    );
-  }
-  if (!getIt.isRegistered<CreateProductUseCase>()) {
-    getIt.registerLazySingleton<CreateProductUseCase>(
-      () => CreateProductUseCase(getIt<CatalogsRepository>()),
-    );
-  }
-  if (!getIt.isRegistered<UpdateProductUseCase>()) {
-    getIt.registerLazySingleton<UpdateProductUseCase>(
-      () => UpdateProductUseCase(getIt<CatalogsRepository>()),
-    );
-  }
-  if (!getIt.isRegistered<GetPeopleUseCase>()) {
-    getIt.registerLazySingleton<GetPeopleUseCase>(
-      () => GetPeopleUseCase(getIt<CatalogsRepository>()),
-    );
-  }
-  if (!getIt.isRegistered<CreatePersonUseCase>()) {
-    getIt.registerLazySingleton<CreatePersonUseCase>(
-      () => CreatePersonUseCase(getIt<CatalogsRepository>()),
-    );
-  }
-  if (!getIt.isRegistered<UpdatePersonUseCase>()) {
-    getIt.registerLazySingleton<UpdatePersonUseCase>(
-      () => UpdatePersonUseCase(getIt<CatalogsRepository>()),
-    );
-  }
-  if (!getIt.isRegistered<CatalogsCubit>()) {
-    getIt.registerFactory<CatalogsCubit>(
-      () => CatalogsCubit(
-        getCategories: getIt<GetCategoriesUseCase>(),
-        getCategoryCodes: getIt<GetCategoryCodesUseCase>(),
-        createCategory: getIt<CreateCategoryUseCase>(),
-        updateCategory: getIt<UpdateCategoryUseCase>(),
-        getProducts: getIt<GetProductsUseCase>(),
-        getProductSkus: getIt<GetProductSkusUseCase>(),
-        getLastSelectedProductCategory:
-            getIt<GetLastSelectedProductCategoryUseCase>(),
-        setLastSelectedProductCategory:
-            getIt<SetLastSelectedProductCategoryUseCase>(),
-        createProduct: getIt<CreateProductUseCase>(),
-        updateProduct: getIt<UpdateProductUseCase>(),
-        getPeople: getIt<GetPeopleUseCase>(),
-        createPerson: getIt<CreatePersonUseCase>(),
-        updatePerson: getIt<UpdatePersonUseCase>(),
-      ),
-    );
-  }
+  registerCatalogDependencies(getIt, _configuredPreferences);
 
   // Feature: Service Points
   if (!getIt.isRegistered<ServicePointsRepository>()) {

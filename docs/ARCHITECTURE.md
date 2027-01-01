@@ -62,6 +62,7 @@ lib/
 │   │   ├── tables/                       # Tablas Drift (@DataClassName('*Data'))
 │   │   │   ├── categories_table.dart
 │   │   │   ├── products_table.dart
+│   │   │   ├── packages_table.dart
 │   │   │   ├── product_packages_table.dart
 │   │   │   ├── people_table.dart
 │   │   │   ├── service_points_table.dart
@@ -107,7 +108,7 @@ lib/
 │       ├── quantity.dart                 # Envuelve Decimal (escala 3)
 │       └── money.dart                    # Envuelve Decimal (escala 2)
 └── features/
-    ├── catalogs/                         # Categorías, Productos y Personal
+    ├── catalogs/                         # Categorías, Presentaciones, Productos y Personal
     │   ├── domain/
     │   │   ├── entities/
     │   │   ├── repositories/
@@ -136,7 +137,9 @@ lib/
 * `id`: `IntColumn` (PK, autoincrement)
 * `code`: `TextColumn` (unique, obligatorio en mayúsculas; autogenerado `<PREFIJO>-NNN` si el usuario no lo captura)
 * `name`: `TextColumn` (unique)
+* `description`: `TextColumn` (nullable, máximo 120 caracteres; guía breve de los productos de la categoría)
 * `isActive`: `BoolColumn` (default `true`)
+* *Semillas:* `Abarrotes` (`ABA-001`), `Accesorios` (`ACC-001`), `Bebidas` (`BEB-001`), `Botanas` (`BOT-001`), `Limpieza` (`LIM-001`) y `Ropa` (`ROP-001`), cada una con descripción breve.
 
 ### `products` (`@DataClassName('ProductData')`)
 
@@ -146,17 +149,24 @@ lib/
 * `name`: `TextColumn` (normalizado en Title Case)
 * `baseUnit`: `TextColumn` (ej. `'pza'`, `'kg'`, `'lt'`, `'paq'`)
 * `allowDecimals`: `BoolColumn` (default `false`)
-* `packageName`: `TextColumn` (nullable, sincronizado con la presentación principal por compatibilidad)
-* `quantityPerPackageThousandths`: `IntColumn` (nullable, ej. `24000` para 24)
-* `salePriceCents`: `IntColumn` (nullable, precio de venta unitario sugerido en centavos $\times 100$)
+* `salePriceCents`: `IntColumn` (nullable, precio de venta por unidad base en centavos $\times 100$; se edita en acción independiente)
 * `isActive`: `BoolColumn` (default `true`)
+
+### `packages` (`@DataClassName('PackageData')`)
+
+* `id`: `IntColumn` (PK, autoincrement)
+* `name`: `TextColumn` (unique, normalizado en Title Case; ej. `'Caja'`, `'Paquete'`, `'Docena'`)
+* `description`: `TextColumn` (nullable, máximo 120 caracteres)
+* `isActive`: `BoolColumn` (default `true`)
+* *Semillas:* Caja, Paquete, Bolsa, Reja y Docena.
 
 ### `product_packages` (`@DataClassName('ProductPackageData')`)
 
 * `id`: `IntColumn` (PK, autoincrement)
 * `productId`: `IntColumn` (FK $\rightarrow$ `products.id`, `ON DELETE CASCADE`)
-* `name`: `TextColumn` (ej. `'Caja 24'`, `'Caja 12'`, `'Reja 8'`)
-* `quantityPerPackageThousandths`: `IntColumn` (escala $\times 1000$, ej. `24000`, `12000`, `8000`)
+* `packageId`: `IntColumn` (FK $\rightarrow$ `packages.id`, `ON DELETE RESTRICT`)
+* `quantityPerPackageThousandths`: `IntColumn` (escala $\times 1000$, equivalencia propia del producto; ej. `24000`, `12000`, `8000`)
+* *Índice único compuesto:* `(productId, packageId)` (varios productos comparten la misma presentación con distinta cantidad)
 
 ### `people` (`@DataClassName('PersonData')`)
 

@@ -11,6 +11,7 @@ import 'package:stoko/core/value_objects/quantity.dart';
 import 'package:stoko/features/backup/data/repositories/backup_repository_impl.dart';
 import 'package:stoko/features/catalogs/data/repositories/catalogs_repository_impl.dart';
 import 'package:stoko/features/catalogs/domain/entities/category.dart';
+import 'package:stoko/features/catalogs/domain/entities/package.dart';
 import 'package:stoko/features/catalogs/domain/entities/person.dart';
 import 'package:stoko/features/catalogs/domain/entities/product.dart';
 import 'package:stoko/features/catalogs/domain/entities/product_package.dart';
@@ -60,7 +61,7 @@ void main() {
 
     // 1. Catálogos: 2 categorías, 2 productos (uno con 2 presentaciones y uno perecedero a granel) y 1 persona.
     final bebidasCat = (await catalogsRepo.createCategory(
-      const CreateCategoryParams(name: 'Bebidas'),
+      const CreateCategoryParams(name: 'Bebidas Frías'),
     ) as Success<Category>).value;
     final cocinaCat = (await catalogsRepo.createCategory(
       const CreateCategoryParams(name: 'Cocina'),
@@ -69,26 +70,40 @@ void main() {
       const CreatePersonParams(name: 'Pedro', alias: 'Pete'),
     ) as Success<Person>).value;
 
-    final soda = (await catalogsRepo.createProduct(
+    final cajaPaquete = (await catalogsRepo.createPackage(
+      const CreatePackageParams(name: 'Caja 24'),
+    ) as Success<Package>).value;
+    final rejaPaquete = (await catalogsRepo.createPackage(
+      const CreatePackageParams(name: 'Reja 8'),
+    ) as Success<Package>).value;
+    final sodaBase = (await catalogsRepo.createProduct(
       CreateProductParams(
         categoryId: bebidasCat.id,
         name: 'Coca-Cola 600ml',
         baseUnit: 'pza',
+      ),
+    ) as Success<Product>).value;
+    final soda = (await catalogsRepo.updateProductPackages(
+      UpdateProductPackagesParams(
+        productId: sodaBase.id,
+        allowDecimals: false,
         packages: [
           ProductPackage(
-            name: 'Caja 24',
+            packageId: cajaPaquete.id,
+            name: cajaPaquete.name,
             quantityPerPackage: Quantity.fromInt(24),
           ),
           ProductPackage(
-            name: 'Reja 8',
+            packageId: rejaPaquete.id,
+            name: rejaPaquete.name,
             quantityPerPackage: Quantity.fromInt(8),
           ),
         ],
       ),
     ) as Success<Product>).value;
     final tortillas = (await catalogsRepo.createProduct(
-      const CreateProductParams(
-        categoryId: 2,
+      CreateProductParams(
+        categoryId: cocinaCat.id,
         name: 'Tortillas',
         baseUnit: 'kg',
         allowDecimals: true,
@@ -238,15 +253,22 @@ void main() {
     expect(exported, isA<Success>());
 
     // Modificar la base después del respaldo.
+    final categoriesBefore = await db.catalogsDao.getCategories();
     await db.catalogsDao.insertCategory(
       const CreateCategoryDaoParams(code: 'TMP-001', name: 'Temporal'),
     );
-    expect(await db.catalogsDao.getCategories(), hasLength(3));
+    expect(
+      await db.catalogsDao.getCategories(),
+      hasLength(categoriesBefore.length + 1),
+    );
 
     // Restaurar respaldo y verificar que vuelve exactamente al estado respaldado.
     final restored = await backupRepo.restoreBackup(backupFile.path);
     expect(restored, isA<Success<void>>());
-    expect(await db.catalogsDao.getCategories(), hasLength(2));
+    expect(
+      await db.catalogsDao.getCategories(),
+      hasLength(categoriesBefore.length),
+    );
     final restoredPoints = await db.servicePointsDao.getServicePoints();
     expect(restoredPoints, hasLength(2));
   });

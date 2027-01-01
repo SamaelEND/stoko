@@ -49,6 +49,7 @@ class _ExpensesDashboardViewState extends State<ExpensesDashboardView> {
   Timer? _searchDebounce;
   int? _localPointId;
   int? _loadedPointId;
+  bool _hasSyncedActivePoint = false;
 
   @override
   void dispose() {
@@ -58,7 +59,10 @@ class _ExpensesDashboardViewState extends State<ExpensesDashboardView> {
   }
 
   void _syncWithActivePoint(int? targetId, String? timezoneId) {
-    if (_loadedPointId == targetId) return;
+    // El primer estado sin punto activo (null == null) también debe disparar
+    // la carga de categorías globales para no dejar la vista en carga infinita.
+    if (_hasSyncedActivePoint && _loadedPointId == targetId) return;
+    _hasSyncedActivePoint = true;
     _loadedPointId = targetId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -314,6 +318,7 @@ class _ExpensesDashboardViewState extends State<ExpensesDashboardView> {
                     setState(() {
                       _localPointId = id;
                       _loadedPointId = id;
+                      _hasSyncedActivePoint = true;
                     });
                     context.read<ExpensesCubit>().loadForServicePoint(
                       id,

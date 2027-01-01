@@ -43,6 +43,7 @@ void main() {
       containsAll({
         'categories',
         'products',
+        'packages',
         'product_packages',
         'people',
         'service_points',
@@ -85,6 +86,56 @@ void main() {
       productCols.map((r) => r.read<String>('name')).toSet(),
       contains('sale_price_cents'),
     );
+    expect(
+      productCols.map((r) => r.read<String>('name')).toSet(),
+      isNot(contains('package_name')),
+    );
+
+    final productCategoryCols = await db
+        .customSelect('PRAGMA table_info(categories);')
+        .get();
+    expect(
+      productCategoryCols.map((r) => r.read<String>('name')).toSet(),
+      contains('description'),
+    );
+
+    // Semillas base de categorías de producto.
+    final seededCategories = await db.catalogsDao.getCategories();
+    expect(seededCategories.map((c) => c.name).toSet(), {
+      'Abarrotes',
+      'Accesorios',
+      'Bebidas',
+      'Botanas',
+      'Limpieza',
+      'Ropa',
+    });
+    expect(seededCategories.map((c) => c.code).toSet(), {
+      'ABA-001',
+      'ACC-001',
+      'BEB-001',
+      'BOT-001',
+      'LIM-001',
+      'ROP-001',
+    });
+    expect(seededCategories.every((c) => c.isActive), isTrue);
+    expect(
+      seededCategories.every(
+        (c) => c.description != null && c.description!.isNotEmpty,
+      ),
+      isTrue,
+    );
+
+    // Semillas base de presentaciones reutilizables.
+    final seededPackages = await db.catalogsDao.getPackages();
+    expect(seededPackages.map((p) => p.name).toSet(), {
+      'Caja',
+      'Paquete',
+      'Bolsa',
+      'Reja',
+      'Docena',
+    });
+    expect(seededPackages.every((p) => p.isActive), isTrue);
+    expect(seededPackages.every((p) => p.description != null), isTrue);
 
     final movementCols = await db
         .customSelect('PRAGMA table_info(movements);')
@@ -152,9 +203,15 @@ void main() {
         sku: 'COCA-001',
         name: 'Coca-Cola 600ml',
         baseUnit: 'pza',
-        packages: const [
+      ),
+    );
+    final caja = seededPackages.firstWhere((p) => p.name == 'Caja');
+    await db.catalogsDao.updateProductPackages(
+      UpdateProductPackagesDaoParams(
+        productId: product.id,
+        packages: [
           ProductPackageDaoItem(
-            name: 'Caja 24',
+            packageId: caja.id,
             quantityPerPackageThousandths: 24000,
           ),
         ],
@@ -216,8 +273,21 @@ void main() {
       final tables = tableRows.map((r) => r.read<String>('name')).toSet();
       expect(
         tables,
-        containsAll({'categories', 'expense_categories', 'expenses'}),
+        containsAll({
+          'categories',
+          'packages',
+          'expense_categories',
+          'expenses',
+        }),
       );
+      final categoryCols = await migrated
+          .customSelect('PRAGMA table_info(categories);')
+          .get();
+      expect(
+        categoryCols.map((r) => r.read<String>('name')).toSet(),
+        contains('description'),
+      );
+      expect(await migrated.catalogsDao.getPackages(), hasLength(5));
 
       final indexRows = await migrated
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'index';")

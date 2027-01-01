@@ -6,6 +6,7 @@ import '../../../../core/database/daos/catalogs_dao.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/result.dart';
 import '../../domain/entities/category.dart';
+import '../../domain/entities/package.dart';
 import '../../domain/entities/person.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/repositories/catalogs_repository.dart';
@@ -13,13 +14,18 @@ import '../../domain/utils/category_code_generator.dart';
 import '../../domain/utils/product_sku_generator.dart';
 import '../models/catalog_mappers.dart';
 
+part 'catalogs_repository_packages_mixin.dart';
+
 /// Implementación local de [CatalogsRepository] respaldada por [CatalogsDao].
-class CatalogsRepositoryImpl implements CatalogsRepository {
+class CatalogsRepositoryImpl
+    with _PackagesCatalogMixin
+    implements CatalogsRepository {
   CatalogsRepositoryImpl(this._dao, {this.preferences});
 
   static const String _lastProductCategoryKey =
       'stoko_last_selected_product_category_id';
 
+  @override
   final CatalogsDao _dao;
   final SharedPreferences? preferences;
 
@@ -174,20 +180,25 @@ class CatalogsRepositoryImpl implements CatalogsRepository {
     int? categoryId,
   }) async {
     try {
-      final (rows, allPackages) = await (
+      final (rows, allPackages, catalogPackages) = await (
         _dao.getProducts(onlyActive: onlyActive, categoryId: categoryId),
         _dao.getAllProductPackages(),
+        _dao.getPackages(),
       ).wait;
       final packagesByProduct = <int, List<ProductPackageData>>{};
       for (final pkg in allPackages) {
         packagesByProduct.putIfAbsent(pkg.productId, () => []).add(pkg);
       }
+      final packageNamesById = <int, String>{
+        for (final pkg in catalogPackages) pkg.id: pkg.name,
+      };
       return Success(
         rows
             .map(
               (row) => CatalogMappers.productFromData(
                 row,
                 packageRows: packagesByProduct[row.id] ?? const [],
+                packageNamesById: packageNamesById,
               ),
             )
             .toList(growable: false),
@@ -243,10 +254,7 @@ class CatalogsRepositoryImpl implements CatalogsRepository {
           resolvedSku: resolvedSku,
         ),
       );
-      final packages = await _dao.getProductPackages(created.id);
-      return Success(
-        CatalogMappers.productFromData(created, packageRows: packages),
-      );
+      return Success(await _mapProduct(created));
     } catch (error) {
       return FailureResult(_mapProductError(error));
     }
@@ -281,13 +289,84 @@ class CatalogsRepositoryImpl implements CatalogsRepository {
           NotFoundFailure('No se encontró el producto seleccionado.'),
         );
       }
-      final packages = await _dao.getProductPackages(row.id);
-      return Success(
-        CatalogMappers.productFromData(row, packageRows: packages),
-      );
+      return Success(await _mapProduct(row));
     } catch (error) {
       return FailureResult(_mapProductError(error));
     }
+  }
+
+  @override
+  Future<Result<Product>> updateProductSalePrice(
+    UpdateProductSalePriceParams params,
+  ) async {
+    try {
+      final existingRow = await _dao.getProductById(params.id);
+      if (existingRow == null) {
+        return const FailureResult(
+          NotFoundFailure('No se encontró el producto seleccionado.'),
+        );
+      }
+      final updated = await _dao.updateProductSalePrice(
+        CatalogMappers.toUpdateProductSalePriceDaoParams(params),
+      );
+      if (!updated) {
+        return const FailureResult(
+          NotFoundFailure('No se encontró el producto seleccionado.'),
+        );
+      }
+      final row = await _dao.getProductById(params.id);
+      if (row == null) {
+        return const FailureResult(
+          NotFoundFailure('No se encontró el producto seleccionado.'),
+        );
+      }
+      return Success(await _mapProduct(row));
+    } catch (error) {
+      return FailureResult(_mapProductError(error));
+    }
+  }
+
+  @override
+  Future<Result<Product>> updateProductPackages(
+    UpdateProductPackagesParams params,
+  ) async {
+    try {
+      final existingRow = await _dao.getProductById(params.productId);
+      if (existingRow == null) {
+        return const FailureResult(
+          NotFoundFailure('No se encontró el producto seleccionado.'),
+        );
+      }
+      await _dao.updateProductPackages(
+        CatalogMappers.toUpdateProductPackagesDaoParams(params),
+      );
+      final row = await _dao.getProductById(params.productId);
+      if (row == null) {
+        return const FailureResult(
+          NotFoundFailure('No se encontró el producto seleccionado.'),
+        );
+      }
+      return Success(await _mapProduct(row));
+    } catch (error) {
+      return FailureResult(
+        _mapError(
+          error,
+          foreignKeyMessage: 'Alguna presentación seleccionada no existe.',
+        ),
+      );
+    }
+  }
+
+  Future<Product> _mapProduct(ProductData data) async {
+    final (packageRows, catalogPackages) = await (
+      _dao.getProductPackages(data.id),
+      _dao.getPackages(),
+    ).wait;
+    return CatalogMappers.productFromData(
+      data,
+      packageRows: packageRows,
+      packageNamesById: {for (final pkg in catalogPackages) pkg.id: pkg.name},
+    );
   }
 
   Failure _mapProductError(Object error) {
@@ -389,6 +468,7 @@ class CatalogsRepositoryImpl implements CatalogsRepository {
     await preferences?.setInt(_lastProductCategoryKey, categoryId);
   }
 
+  @override
   Failure _mapError(
     Object error, {
     String uniqueMessage = 'Ya existe un registro con ese valor.',

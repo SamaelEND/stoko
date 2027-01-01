@@ -51,15 +51,22 @@ class ExpensesCubit extends Cubit<ExpensesState> {
     String? timezoneId,
   }) async {
     if (servicePointId == null) {
+      // Las categorías son globales: deben seguir disponibles sin punto activo.
       emit(
-        const ExpensesState(
-          status: ExpensesStatus.loaded,
-          expenses: [],
-          categories: [],
-          workSessions: [],
-          workShifts: [],
+        state.copyWith(
+          status: ExpensesStatus.loading,
+          clearServicePointId: true,
+          clearTimezoneId: true,
+          selectedSessionIds: const <int>{},
+          expenses: const [],
+          clearSummary: true,
+          categories: const [],
+          workSessions: const [],
+          workShifts: const [],
+          clearError: true,
         ),
       );
+      await _loadCategoriesOnly();
       return;
     }
 
@@ -114,8 +121,15 @@ class ExpensesCubit extends Cubit<ExpensesState> {
     await _reloadEntries();
   }
 
-  /// Re-consulta historial y resumen con los filtros activos.
-  Future<void> reload() => _reloadEntries();
+  /// Re-consulta categorías globales y, si hay punto activo, historial y resumen.
+  Future<void> reload() async {
+    if (state.servicePointId == null) {
+      emit(state.copyWith(status: ExpensesStatus.loading, clearError: true));
+      await _loadCategoriesOnly();
+      return;
+    }
+    await _reloadEntries();
+  }
 
   Future<void> setPeriod(PeriodFilter period) async {
     if (state.period == period) return;
@@ -271,6 +285,27 @@ class ExpensesCubit extends Cubit<ExpensesState> {
         await _reloadEntries();
         return null;
     }
+  }
+
+  Future<void> _loadCategoriesOnly() async {
+    final categoriesRes = await _getExpenseCategories();
+    if (isClosed) return;
+    if (categoriesRes case FailureResult(:final failure)) {
+      emit(
+        state.copyWith(
+          status: ExpensesStatus.failure,
+          errorMessage: failure.message,
+        ),
+      );
+      return;
+    }
+    emit(
+      state.copyWith(
+        status: ExpensesStatus.loaded,
+        categories: (categoriesRes as Success<List<ExpenseCategory>>).value,
+        clearError: true,
+      ),
+    );
   }
 
   Future<void> _reloadEntries() async {

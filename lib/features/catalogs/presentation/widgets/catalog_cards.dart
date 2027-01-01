@@ -4,7 +4,6 @@ import '../../../../core/presentation/popovers/app_action_popover.dart';
 import '../../../../core/presentation/widgets/app_data_list_card.dart';
 import '../../../../core/theme/app_custom_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
-import '../../domain/entities/category.dart';
 import '../../domain/entities/person.dart';
 import '../../domain/entities/product.dart';
 
@@ -16,6 +15,8 @@ class ProductCard extends StatelessWidget {
     required this.categoryName,
     required this.isBusy,
     required this.onEdit,
+    required this.onEditSalePrice,
+    required this.onEditPackages,
     required this.onToggleActive,
     this.onTap,
   });
@@ -24,6 +25,8 @@ class ProductCard extends StatelessWidget {
   final String categoryName;
   final bool isBusy;
   final VoidCallback onEdit;
+  final VoidCallback onEditSalePrice;
+  final VoidCallback onEditPackages;
   final VoidCallback onToggleActive;
   final VoidCallback? onTap;
 
@@ -74,7 +77,7 @@ class ProductCard extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         if (product.sku.isNotEmpty)
-                          _MetaChip(
+                          CatalogMetaChip(
                             icon: Icons.qr_code_2_rounded,
                             label: product.sku,
                             backgroundColor: colors.surfaceContainer,
@@ -100,6 +103,16 @@ class ProductCard extends StatelessWidget {
                     icon: Icons.edit_outlined,
                     title: 'Editar producto',
                     onTap: isBusy ? null : onEdit,
+                  ),
+                  AppPopoverAction(
+                    icon: Icons.sell_outlined,
+                    title: 'Editar precio de venta',
+                    onTap: isBusy ? null : onEditSalePrice,
+                  ),
+                  AppPopoverAction(
+                    icon: Icons.inventory_2_outlined,
+                    title: 'Presentaciones',
+                    onTap: isBusy ? null : onEditPackages,
                   ),
                   AppPopoverAction(
                     icon: product.isActive
@@ -129,14 +142,14 @@ class ProductCard extends StatelessWidget {
             spacing: AppInsets.xs,
             runSpacing: AppInsets.xs,
             children: [
-              _MetaChip(
+              CatalogMetaChip(
                 icon: Icons.straighten_rounded,
                 label: product.baseUnit,
                 backgroundColor: colors.surfaceContainer,
                 foregroundColor: colors.onSurface,
               ),
               for (final pkg in packages)
-                _MetaChip(
+                CatalogMetaChip(
                   icon: Icons.inventory_2_outlined,
                   label: pkg.formatLabel(
                     baseUnit: product.baseUnit,
@@ -146,129 +159,13 @@ class ProductCard extends StatelessWidget {
                   foregroundColor: custom.feedbackInfo,
                 ),
               if (product.allowDecimals)
-                _MetaChip(
+                CatalogMetaChip(
                   icon: Icons.scale_outlined,
                   label: 'Decimales',
                   backgroundColor: custom.feedbackWarningBg,
                   foregroundColor: custom.feedbackWarning,
                 ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Tarjeta compacta de categoría con conteo de productos y acciones rápidas.
-class CategoryCard extends StatelessWidget {
-  const CategoryCard({
-    super.key,
-    required this.category,
-    required this.productCount,
-    required this.isBusy,
-    required this.onEdit,
-    required this.onToggleActive,
-  });
-
-  final Category category;
-  final int productCount;
-  final bool isBusy;
-  final VoidCallback onEdit;
-  final VoidCallback onToggleActive;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final countText = productCount == 1
-        ? '1 producto'
-        : '$productCount productos';
-
-    return AppDataListCard(
-      onTap: isBusy ? null : onEdit,
-      minHeight: 84,
-      padding: const EdgeInsets.all(AppInsets.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        category.name,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (!category.isActive) ...[
-                      const SizedBox(width: AppInsets.xs),
-                      CatalogStatusBadge(
-                        isActive: category.isActive,
-                        activeLabel: 'Activa',
-                        inactiveLabel: 'Inactiva',
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: AppInsets.xs),
-                Wrap(
-                  spacing: AppInsets.xs,
-                  runSpacing: AppInsets.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    _MetaChip(
-                      icon: Icons.tag_rounded,
-                      label: category.code,
-                      backgroundColor: colors.surfaceContainer,
-                      foregroundColor: colors.onSurface,
-                    ),
-                    Text(
-                      countText,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          AppActionPopover(
-            headerLabel: 'Acciones',
-            actions: [
-              AppPopoverAction(
-                icon: Icons.edit_outlined,
-                title: 'Editar categoría',
-                onTap: isBusy ? null : onEdit,
-              ),
-              AppPopoverAction(
-                icon: category.isActive
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
-                title: category.isActive
-                    ? 'Desactivar categoría'
-                    : 'Activar categoría',
-                isDestructive: category.isActive,
-                onTap: isBusy ? null : onToggleActive,
-              ),
-            ],
-            triggerBuilder: (context, controller) => IconButton(
-              tooltip: 'Más opciones',
-              icon: const Icon(Icons.more_vert_rounded),
-              onPressed: isBusy
-                  ? null
-                  : () => controller.isOpen
-                        ? controller.close()
-                        : controller.open(),
-            ),
           ),
         ],
       ),
@@ -434,8 +331,9 @@ class CatalogStatusBadge extends StatelessWidget {
   }
 }
 
-class _MetaChip extends StatelessWidget {
-  const _MetaChip({
+class CatalogMetaChip extends StatelessWidget {
+  const CatalogMetaChip({
+    super.key,
     required this.icon,
     required this.label,
     required this.backgroundColor,

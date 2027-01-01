@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 
 import '../app_database.dart';
 import '../tables/categories_table.dart';
+import '../tables/packages_table.dart';
 import '../tables/people_table.dart';
 import '../tables/product_packages_table.dart';
 import '../tables/products_table.dart';
@@ -14,15 +15,17 @@ final class CreateCategoryDaoParams extends Equatable {
   const CreateCategoryDaoParams({
     required this.code,
     required this.name,
+    this.description,
     this.isActive = true,
   });
 
   final String code;
   final String name;
+  final String? description;
   final bool isActive;
 
   @override
-  List<Object?> get props => [code, name, isActive];
+  List<Object?> get props => [code, name, description, isActive];
 }
 
 final class UpdateCategoryDaoParams extends Equatable {
@@ -30,29 +33,89 @@ final class UpdateCategoryDaoParams extends Equatable {
     required this.id,
     required this.code,
     required this.name,
+    this.description,
     required this.isActive,
   });
 
   final int id;
   final String code;
   final String name;
+  final String? description;
   final bool isActive;
 
   @override
-  List<Object?> get props => [id, code, name, isActive];
+  List<Object?> get props => [id, code, name, description, isActive];
+}
+
+final class CreatePackageDaoParams extends Equatable {
+  const CreatePackageDaoParams({
+    required this.name,
+    this.description,
+    this.isActive = true,
+  });
+
+  final String name;
+  final String? description;
+  final bool isActive;
+
+  @override
+  List<Object?> get props => [name, description, isActive];
+}
+
+final class UpdatePackageDaoParams extends Equatable {
+  const UpdatePackageDaoParams({
+    required this.id,
+    required this.name,
+    this.description,
+    required this.isActive,
+  });
+
+  final int id;
+  final String name;
+  final String? description;
+  final bool isActive;
+
+  @override
+  List<Object?> get props => [id, name, description, isActive];
 }
 
 final class ProductPackageDaoItem extends Equatable {
   const ProductPackageDaoItem({
-    required this.name,
+    required this.packageId,
     required this.quantityPerPackageThousandths,
   });
 
-  final String name;
+  final int packageId;
   final int quantityPerPackageThousandths;
 
   @override
-  List<Object?> get props => [name, quantityPerPackageThousandths];
+  List<Object?> get props => [packageId, quantityPerPackageThousandths];
+}
+
+final class UpdateProductSalePriceDaoParams extends Equatable {
+  const UpdateProductSalePriceDaoParams({
+    required this.id,
+    this.salePriceCents,
+  });
+
+  final int id;
+  final int? salePriceCents;
+
+  @override
+  List<Object?> get props => [id, salePriceCents];
+}
+
+final class UpdateProductPackagesDaoParams extends Equatable {
+  const UpdateProductPackagesDaoParams({
+    required this.productId,
+    required this.packages,
+  });
+
+  final int productId;
+  final List<ProductPackageDaoItem> packages;
+
+  @override
+  List<Object?> get props => [productId, packages];
 }
 
 final class CreateProductDaoParams extends Equatable {
@@ -62,10 +125,6 @@ final class CreateProductDaoParams extends Equatable {
     required this.name,
     required this.baseUnit,
     this.allowDecimals = false,
-    this.packageName,
-    this.quantityPerPackageThousandths,
-    this.salePriceCents,
-    this.packages = const [],
     this.isActive = true,
   });
 
@@ -74,10 +133,6 @@ final class CreateProductDaoParams extends Equatable {
   final String name;
   final String baseUnit;
   final bool allowDecimals;
-  final String? packageName;
-  final int? quantityPerPackageThousandths;
-  final int? salePriceCents;
-  final List<ProductPackageDaoItem> packages;
   final bool isActive;
 
   @override
@@ -87,10 +142,6 @@ final class CreateProductDaoParams extends Equatable {
     name,
     baseUnit,
     allowDecimals,
-    packageName,
-    quantityPerPackageThousandths,
-    salePriceCents,
-    packages,
     isActive,
   ];
 }
@@ -103,10 +154,6 @@ final class UpdateProductDaoParams extends Equatable {
     required this.name,
     required this.baseUnit,
     required this.allowDecimals,
-    this.packageName,
-    this.quantityPerPackageThousandths,
-    this.salePriceCents,
-    this.packages = const [],
     required this.isActive,
   });
 
@@ -116,10 +163,6 @@ final class UpdateProductDaoParams extends Equatable {
   final String name;
   final String baseUnit;
   final bool allowDecimals;
-  final String? packageName;
-  final int? quantityPerPackageThousandths;
-  final int? salePriceCents;
-  final List<ProductPackageDaoItem> packages;
   final bool isActive;
 
   @override
@@ -130,10 +173,6 @@ final class UpdateProductDaoParams extends Equatable {
     name,
     baseUnit,
     allowDecimals,
-    packageName,
-    quantityPerPackageThousandths,
-    salePriceCents,
-    packages,
     isActive,
   ];
 }
@@ -175,7 +214,9 @@ final class UpdatePersonDaoParams extends Equatable {
 }
 
 /// DAO para CRUD de categorías, productos, presentaciones y personal.
-@DriftAccessor(tables: [Categories, Products, ProductPackages, People])
+@DriftAccessor(
+  tables: [Categories, Products, Packages, ProductPackages, People],
+)
 class CatalogsDao extends DatabaseAccessor<AppDatabase>
     with _$CatalogsDaoMixin {
   CatalogsDao(super.db);
@@ -212,6 +253,7 @@ class CatalogsDao extends DatabaseAccessor<AppDatabase>
       CategoriesCompanion.insert(
         code: params.code,
         name: params.name,
+        description: Value(params.description),
         isActive: Value(params.isActive),
       ),
     );
@@ -225,6 +267,46 @@ class CatalogsDao extends DatabaseAccessor<AppDatabase>
           CategoriesCompanion(
             code: Value(params.code),
             name: Value(params.name),
+            description: Value(params.description),
+            isActive: Value(params.isActive),
+          ),
+        );
+    return updatedRows > 0;
+  }
+
+  Future<List<PackageData>> getPackages({bool onlyActive = false}) {
+    final query = select(packages)
+      ..orderBy([(table) => OrderingTerm.asc(table.name)]);
+    if (onlyActive) {
+      query.where((table) => table.isActive.equals(true));
+    }
+    return query.get();
+  }
+
+  Future<PackageData?> getPackageById(int id) {
+    return (select(
+      packages,
+    )..where((table) => table.id.equals(id))).getSingleOrNull();
+  }
+
+  Future<PackageData> insertPackage(CreatePackageDaoParams params) {
+    return into(packages).insertReturning(
+      PackagesCompanion.insert(
+        name: params.name,
+        description: Value(params.description),
+        isActive: Value(params.isActive),
+      ),
+    );
+  }
+
+  Future<bool> updatePackage(UpdatePackageDaoParams params) async {
+    final updatedRows =
+        await (update(
+          packages,
+        )..where((table) => table.id.equals(params.id))).write(
+          PackagesCompanion(
+            name: Value(params.name),
+            description: Value(params.description),
             isActive: Value(params.isActive),
           ),
         );
@@ -272,83 +354,69 @@ class CatalogsDao extends DatabaseAccessor<AppDatabase>
 
   Future<ProductData> insertProduct(CreateProductDaoParams params) {
     return transaction(() async {
-      final firstPkg = params.packages.isNotEmpty
-          ? params.packages.first
-          : null;
       final resolvedSku = params.sku.trim().isNotEmpty
           ? ProductSkuGenerator.normalize(params.sku)
           : ProductSkuGenerator.nextIncrementalSku(
               productName: params.name,
               existingSkus: await getProductSkus(),
             );
-      final created = await into(products).insertReturning(
+      return into(products).insertReturning(
         ProductsCompanion.insert(
           categoryId: params.categoryId,
           sku: resolvedSku,
           name: params.name,
           baseUnit: params.baseUnit,
           allowDecimals: Value(params.allowDecimals),
-          packageName: Value(firstPkg?.name ?? params.packageName),
-          quantityPerPackageThousandths: Value(
-            firstPkg?.quantityPerPackageThousandths ??
-                params.quantityPerPackageThousandths,
-          ),
-          salePriceCents: Value(params.salePriceCents),
           isActive: Value(params.isActive),
         ),
       );
-      await _replaceProductPackages(created.id, params.packages);
-      return created;
     });
   }
 
-  Future<bool> updateProduct(UpdateProductDaoParams params) {
-    return transaction(() async {
-      final firstPkg = params.packages.isNotEmpty
-          ? params.packages.first
-          : null;
-      final updatedRows =
-          await (update(
-            products,
-          )..where((table) => table.id.equals(params.id))).write(
-            ProductsCompanion(
-              categoryId: Value(params.categoryId),
-              sku: Value(params.sku),
-              name: Value(params.name),
-              baseUnit: Value(params.baseUnit),
-              allowDecimals: Value(params.allowDecimals),
-              packageName: Value(firstPkg?.name ?? params.packageName),
-              quantityPerPackageThousandths: Value(
-                firstPkg?.quantityPerPackageThousandths ??
-                    params.quantityPerPackageThousandths,
-              ),
-              salePriceCents: Value(params.salePriceCents),
-              isActive: Value(params.isActive),
-            ),
-          );
-      if (updatedRows > 0) {
-        await _replaceProductPackages(params.id, params.packages);
-      }
-      return updatedRows > 0;
-    });
+  Future<bool> updateProduct(UpdateProductDaoParams params) async {
+    final updatedRows =
+        await (update(
+          products,
+        )..where((table) => table.id.equals(params.id))).write(
+          ProductsCompanion(
+            categoryId: Value(params.categoryId),
+            sku: Value(params.sku),
+            name: Value(params.name),
+            baseUnit: Value(params.baseUnit),
+            allowDecimals: Value(params.allowDecimals),
+            isActive: Value(params.isActive),
+          ),
+        );
+    return updatedRows > 0;
   }
 
-  Future<void> _replaceProductPackages(
-    int productId,
-    List<ProductPackageDaoItem> items,
+  Future<bool> updateProductSalePrice(
+    UpdateProductSalePriceDaoParams params,
   ) async {
-    await (delete(
-      productPackages,
-    )..where((table) => table.productId.equals(productId))).go();
-    for (final item in items) {
-      await into(productPackages).insert(
-        ProductPackagesCompanion.insert(
-          productId: productId,
-          name: item.name,
-          quantityPerPackageThousandths: item.quantityPerPackageThousandths,
-        ),
-      );
-    }
+    final updatedRows =
+        await (update(
+          products,
+        )..where((table) => table.id.equals(params.id))).write(
+          ProductsCompanion(salePriceCents: Value(params.salePriceCents)),
+        );
+    return updatedRows > 0;
+  }
+
+  Future<void> updateProductPackages(UpdateProductPackagesDaoParams params) {
+    return transaction(() async {
+      await (delete(
+        productPackages,
+      )..where((table) => table.productId.equals(params.productId))).go();
+      for (final item in params.packages) {
+        await into(productPackages).insert(
+          ProductPackagesCompanion.insert(
+            productId: params.productId,
+            packageId: item.packageId,
+            quantityPerPackageThousandths: item.quantityPerPackageThousandths,
+          ),
+        );
+      }
+    });
   }
 
   Future<List<PersonData>> getPeople({bool onlyActive = false}) {

@@ -2,8 +2,8 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../core/error/result.dart';
 import '../../../../core/value_objects/money.dart';
-import '../../../../core/value_objects/quantity.dart';
 import '../entities/category.dart';
+import '../entities/package.dart';
 import '../entities/person.dart';
 import '../entities/product.dart';
 import '../entities/product_package.dart';
@@ -12,15 +12,17 @@ final class CreateCategoryParams extends Equatable {
   const CreateCategoryParams({
     required this.name,
     this.code,
+    this.description,
     this.isActive = true,
   });
 
   final String name;
   final String? code;
+  final String? description;
   final bool isActive;
 
   @override
-  List<Object?> get props => [name, code, isActive];
+  List<Object?> get props => [name, code, description, isActive];
 }
 
 final class UpdateCategoryParams extends Equatable {
@@ -28,16 +30,50 @@ final class UpdateCategoryParams extends Equatable {
     required this.id,
     required this.code,
     required this.name,
+    this.description,
     required this.isActive,
   });
 
   final int id;
   final String code;
   final String name;
+  final String? description;
   final bool isActive;
 
   @override
-  List<Object?> get props => [id, code, name, isActive];
+  List<Object?> get props => [id, code, name, description, isActive];
+}
+
+final class CreatePackageParams extends Equatable {
+  const CreatePackageParams({
+    required this.name,
+    this.description,
+    this.isActive = true,
+  });
+
+  final String name;
+  final String? description;
+  final bool isActive;
+
+  @override
+  List<Object?> get props => [name, description, isActive];
+}
+
+final class UpdatePackageParams extends Equatable {
+  const UpdatePackageParams({
+    required this.id,
+    required this.name,
+    this.description,
+    required this.isActive,
+  });
+
+  final int id;
+  final String name;
+  final String? description;
+  final bool isActive;
+
+  @override
+  List<Object?> get props => [id, name, description, isActive];
 }
 
 final class CreateProductParams extends Equatable {
@@ -47,10 +83,6 @@ final class CreateProductParams extends Equatable {
     required this.name,
     required this.baseUnit,
     this.allowDecimals = false,
-    this.packageName,
-    this.quantityPerPackage,
-    this.salePrice,
-    this.packages = const [],
     this.isActive = true,
   });
 
@@ -59,10 +91,6 @@ final class CreateProductParams extends Equatable {
   final String name;
   final String baseUnit;
   final bool allowDecimals;
-  final String? packageName;
-  final Quantity? quantityPerPackage;
-  final Money? salePrice;
-  final List<ProductPackage> packages;
   final bool isActive;
 
   @override
@@ -72,10 +100,6 @@ final class CreateProductParams extends Equatable {
     name,
     baseUnit,
     allowDecimals,
-    packageName,
-    quantityPerPackage,
-    salePrice,
-    packages,
     isActive,
   ];
 }
@@ -88,10 +112,6 @@ final class UpdateProductParams extends Equatable {
     required this.name,
     required this.baseUnit,
     required this.allowDecimals,
-    this.packageName,
-    this.quantityPerPackage,
-    this.salePrice,
-    this.packages = const [],
     required this.isActive,
   });
 
@@ -101,10 +121,6 @@ final class UpdateProductParams extends Equatable {
   final String name;
   final String baseUnit;
   final bool allowDecimals;
-  final String? packageName;
-  final Quantity? quantityPerPackage;
-  final Money? salePrice;
-  final List<ProductPackage> packages;
   final bool isActive;
 
   @override
@@ -115,12 +131,33 @@ final class UpdateProductParams extends Equatable {
     name,
     baseUnit,
     allowDecimals,
-    packageName,
-    quantityPerPackage,
-    salePrice,
-    packages,
     isActive,
   ];
+}
+
+final class UpdateProductSalePriceParams extends Equatable {
+  const UpdateProductSalePriceParams({required this.id, this.salePrice});
+
+  final int id;
+  final Money? salePrice;
+
+  @override
+  List<Object?> get props => [id, salePrice];
+}
+
+final class UpdateProductPackagesParams extends Equatable {
+  const UpdateProductPackagesParams({
+    required this.productId,
+    required this.allowDecimals,
+    required this.packages,
+  });
+
+  final int productId;
+  final bool allowDecimals;
+  final List<ProductPackage> packages;
+
+  @override
+  List<Object?> get props => [productId, allowDecimals, packages];
 }
 
 final class CreatePersonParams extends Equatable {
@@ -159,12 +196,17 @@ final class UpdatePersonParams extends Equatable {
   List<Object?> get props => [id, name, alias, canAttend, isActive];
 }
 
-/// Contrato de repositorio puro del dominio para categorías, productos y personal.
+/// Contrato de repositorio puro del dominio para categorías, productos,
+/// presentaciones y personal.
 abstract interface class CatalogsRepository {
   Future<Result<List<Category>>> getCategories({bool onlyActive = false});
   Future<Result<List<String>>> getAllCategoryCodes();
   Future<Result<Category>> createCategory(CreateCategoryParams params);
   Future<Result<Category>> updateCategory(UpdateCategoryParams params);
+
+  Future<Result<List<Package>>> getPackages({bool onlyActive = false});
+  Future<Result<Package>> createPackage(CreatePackageParams params);
+  Future<Result<Package>> updatePackage(UpdatePackageParams params);
 
   Future<Result<List<Product>>> getProducts({
     bool onlyActive = false,
@@ -173,6 +215,12 @@ abstract interface class CatalogsRepository {
   Future<Result<List<String>>> getAllProductSkus();
   Future<Result<Product>> createProduct(CreateProductParams params);
   Future<Result<Product>> updateProduct(UpdateProductParams params);
+  Future<Result<Product>> updateProductSalePrice(
+    UpdateProductSalePriceParams params,
+  );
+  Future<Result<Product>> updateProductPackages(
+    UpdateProductPackagesParams params,
+  );
 
   /// Última categoría elegida al crear un producto, usada como valor por defecto.
   Future<int?> getLastSelectedProductCategoryId();

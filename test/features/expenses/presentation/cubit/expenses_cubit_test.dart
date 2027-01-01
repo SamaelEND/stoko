@@ -246,6 +246,42 @@ void main() {
     expect(toggled.isActive, isFalse);
   });
 
+  test(
+    'loadForServicePoint(null) carga categorías globales y no consulta gastos',
+    () async {
+      when(() => repository.getExpenseCategories())
+          .thenAnswer((_) async => Success([sampleCategory]));
+
+      await cubit.loadForServicePoint(null);
+
+      expect(cubit.state.status, ExpensesStatus.loaded);
+      expect(cubit.state.servicePointId, isNull);
+      expect(cubit.state.categories, [sampleCategory]);
+      expect(cubit.state.expenses, isEmpty);
+      verifyNever(() => repository.getExpenses(any()));
+      verifyNever(() => repository.getExpenseSummary(any()));
+    },
+  );
+
+  test('reload sin punto activo reintenta categorías globales', () async {
+    var shouldFail = true;
+    when(() => repository.getExpenseCategories()).thenAnswer((_) async {
+      if (shouldFail) {
+        return const FailureResult(DatabaseFailure('Error SQLite'));
+      }
+      return Success([sampleCategory]);
+    });
+
+    await cubit.loadForServicePoint(null);
+    expect(cubit.state.status, ExpensesStatus.failure);
+
+    shouldFail = false;
+    await cubit.reload();
+    expect(cubit.state.status, ExpensesStatus.loaded);
+    expect(cubit.state.categories, [sampleCategory]);
+    verifyNever(() => repository.getExpenses(any()));
+  });
+
   test('loadForServicePoint emite failure cuando falla la consulta', () async {
     when(() => repository.getExpenseCategories())
         .thenAnswer((_) async => Success([sampleCategory]));

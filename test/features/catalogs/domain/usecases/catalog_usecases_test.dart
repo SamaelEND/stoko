@@ -2,12 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:stoko/core/error/failures.dart';
 import 'package:stoko/core/error/result.dart';
+import 'package:stoko/core/value_objects/money.dart';
 import 'package:stoko/core/value_objects/quantity.dart';
 import 'package:stoko/features/catalogs/domain/entities/category.dart';
+import 'package:stoko/features/catalogs/domain/entities/package.dart';
 import 'package:stoko/features/catalogs/domain/entities/person.dart';
 import 'package:stoko/features/catalogs/domain/entities/product.dart';
+import 'package:stoko/features/catalogs/domain/entities/product_package.dart';
 import 'package:stoko/features/catalogs/domain/repositories/catalogs_repository.dart';
 import 'package:stoko/features/catalogs/domain/usecases/category_usecases.dart';
+import 'package:stoko/features/catalogs/domain/usecases/package_usecases.dart';
 import 'package:stoko/features/catalogs/domain/usecases/person_usecases.dart';
 import 'package:stoko/features/catalogs/domain/usecases/product_usecases.dart';
 
@@ -19,10 +23,40 @@ void main() {
   setUpAll(() {
     registerFallbackValue(const CreateCategoryParams(name: 'Fallback'));
     registerFallbackValue(
+      const UpdateCategoryParams(
+        id: 1,
+        code: 'FAL-001',
+        name: 'Fallback',
+        isActive: true,
+      ),
+    );
+    registerFallbackValue(const CreatePackageParams(name: 'Fallback'));
+    registerFallbackValue(
+      const UpdatePackageParams(id: 1, name: 'Fallback', isActive: true),
+    );
+    registerFallbackValue(
       const CreateProductParams(
         categoryId: 1,
         name: 'Fallback',
         baseUnit: 'pza',
+      ),
+    );
+    registerFallbackValue(
+      const UpdateProductParams(
+        id: 1,
+        categoryId: 1,
+        name: 'Fallback',
+        baseUnit: 'pza',
+        allowDecimals: false,
+        isActive: true,
+      ),
+    );
+    registerFallbackValue(const UpdateProductSalePriceParams(id: 1));
+    registerFallbackValue(
+      const UpdateProductPackagesParams(
+        productId: 1,
+        allowDecimals: false,
+        packages: [],
       ),
     );
     registerFallbackValue(const CreatePersonParams(name: 'Fallback'));
@@ -44,10 +78,15 @@ void main() {
     });
 
     test(
-      'recorta espacios y delega al repositorio al crear categoría',
+      'recorta espacios y delega al repositorio con descripción normalizada',
       () async {
         final useCase = CreateCategoryUseCase(repository);
-        const expected = Category(id: 1, code: 'REF-001', name: 'Refrescos');
+        const expected = Category(
+          id: 1,
+          code: 'REF-001',
+          name: 'Refrescos',
+          description: 'Bebidas frías',
+        );
         when(
           () => repository.createCategory(
             const CreateCategoryParams(name: 'Refrescos'),
@@ -60,21 +99,94 @@ void main() {
 
         expect(result, isA<Success<Category>>());
         expect((result as Success<Category>).value, expected);
+
+        when(
+          () => repository.createCategory(
+            const CreateCategoryParams(
+              name: 'Jugos',
+              description: 'Bebidas de fruta',
+            ),
+          ),
+        ).thenAnswer(
+          (_) async => const Success(
+            Category(
+              id: 2,
+              code: 'JUG-001',
+              name: 'Jugos',
+              description: 'Bebidas de fruta',
+            ),
+          ),
+        );
+        final withDescription = await useCase(
+          const CreateCategoryParams(
+            name: ' Jugos ',
+            description: '  Bebidas de fruta  ',
+          ),
+        );
+        expect(withDescription, isA<Success<Category>>());
       },
     );
   });
 
+  group('PackageUseCases', () {
+    test(
+      'rechaza presentación con nombre vacío o descripción muy larga',
+      () async {
+        final useCase = CreatePackageUseCase(repository);
+
+        final emptyResult = await useCase(
+          const CreatePackageParams(name: '  '),
+        );
+        expect(emptyResult, isA<FailureResult<Package>>());
+
+        final longResult = await useCase(
+          CreatePackageParams(name: 'Caja', description: 'x' * 121),
+        );
+        expect(longResult, isA<FailureResult<Package>>());
+        verifyNever(() => repository.createPackage(any()));
+      },
+    );
+
+    test('normaliza nombre a Title Case y recorta descripción', () async {
+      final useCase = CreatePackageUseCase(repository);
+      when(
+        () => repository.createPackage(
+          const CreatePackageParams(
+            name: 'Caja Grande',
+            description: 'Contenedor grande',
+          ),
+        ),
+      ).thenAnswer(
+        (_) async => const Success(
+          Package(id: 1, name: 'Caja Grande', description: 'Contenedor grande'),
+        ),
+      );
+
+      final result = await useCase(
+        const CreatePackageParams(
+          name: '  caja grande ',
+          description: '  Contenedor grande ',
+        ),
+      );
+
+      expect(result, isA<Success<Package>>());
+      verify(
+        () => repository.createPackage(
+          const CreatePackageParams(
+            name: 'Caja Grande',
+            description: 'Contenedor grande',
+          ),
+        ),
+      ).called(1);
+    });
+  });
+
   group('ProductUseCases', () {
-    test('rechaza empaque incompleto (nombre sin cantidad)', () async {
+    test('rechaza producto sin nombre o unidad base', () async {
       final useCase = CreateProductUseCase(repository);
 
       final result = await useCase(
-        const CreateProductParams(
-          categoryId: 1,
-          name: 'Coca-Cola 600ml',
-          baseUnit: 'pza',
-          packageName: 'Caja',
-        ),
+        const CreateProductParams(categoryId: 1, name: '   ', baseUnit: 'pza'),
       );
 
       expect(result, isA<FailureResult<Product>>());
@@ -82,53 +194,99 @@ void main() {
       verifyNever(() => repository.createProduct(any()));
     });
 
-    test('rechaza empaque decimal cuando allowDecimals es false', () async {
+    test('normaliza nombre y unidad al crear producto', () async {
       final useCase = CreateProductUseCase(repository);
-
-      final result = await useCase(
-        CreateProductParams(
-          categoryId: 1,
-          name: 'Refresco',
-          baseUnit: 'pza',
-          allowDecimals: false,
-          packageName: 'Caja',
-          quantityPerPackage: Quantity.parse('24.5'),
-        ),
-      );
-
-      expect(result, isA<FailureResult<Product>>());
-      expect((result as FailureResult).failure, isA<ValidationFailure>());
-      verifyNever(() => repository.createProduct(any()));
-    });
-
-    test('permite empaque decimal cuando allowDecimals es true', () async {
-      final useCase = CreateProductUseCase(repository);
-      final qty = Quantity.parse('2.5');
-      final expected = Product(
+      const expected = Product(
         id: 10,
         categoryId: 2,
         name: 'Tortillas',
         baseUnit: 'kg',
         allowDecimals: true,
-        packageName: 'Paquete',
-        quantityPerPackage: qty,
       );
-      when(() => repository.createProduct(any()))
-          .thenAnswer((_) async => Success(expected));
+      when(
+        () => repository.createProduct(
+          const CreateProductParams(
+            categoryId: 2,
+            name: 'Tortillas',
+            baseUnit: 'kg',
+            allowDecimals: true,
+          ),
+        ),
+      ).thenAnswer((_) async => const Success(expected));
 
       final result = await useCase(
-        CreateProductParams(
+        const CreateProductParams(
           categoryId: 2,
           name: '  Tortillas ',
           baseUnit: ' kg ',
           allowDecimals: true,
-          packageName: ' Paquete ',
-          quantityPerPackage: qty,
         ),
       );
 
       expect(result, isA<Success<Product>>());
       expect((result as Success<Product>).value, expected);
+    });
+
+    test('rechaza precio de venta negativo y permite quitarlo', () async {
+      final useCase = UpdateProductSalePriceUseCase(repository);
+
+      final negative = await useCase(
+        UpdateProductSalePriceParams(id: 1, salePrice: Money.parse('-1')),
+      );
+      expect(negative, isA<FailureResult<Product>>());
+      verifyNever(() => repository.updateProductSalePrice(any()));
+
+      when(
+        () => repository.updateProductSalePrice(
+          const UpdateProductSalePriceParams(id: 1),
+        ),
+      ).thenAnswer(
+        (_) async => const Success(
+          Product(id: 1, categoryId: 1, name: 'Agua', baseUnit: 'pza'),
+        ),
+      );
+      final cleared = await useCase(const UpdateProductSalePriceParams(id: 1));
+      expect(cleared, isA<Success<Product>>());
+    });
+
+    test('valida presentaciones duplicadas, cantidad y decimales', () async {
+      final useCase = UpdateProductPackagesUseCase(repository);
+
+      final duplicate = await useCase(
+        UpdateProductPackagesParams(
+          productId: 1,
+          allowDecimals: false,
+          packages: [
+            ProductPackage(
+              packageId: 1,
+              name: 'Caja',
+              quantityPerPackage: Quantity.fromInt(24),
+            ),
+            ProductPackage(
+              packageId: 1,
+              name: 'Caja',
+              quantityPerPackage: Quantity.fromInt(12),
+            ),
+          ],
+        ),
+      );
+      expect(duplicate, isA<FailureResult<Product>>());
+
+      final decimal = await useCase(
+        UpdateProductPackagesParams(
+          productId: 1,
+          allowDecimals: false,
+          packages: [
+            ProductPackage(
+              packageId: 1,
+              name: 'Caja',
+              quantityPerPackage: Quantity.parse('2.5'),
+            ),
+          ],
+        ),
+      );
+      expect(decimal, isA<FailureResult<Product>>());
+      verifyNever(() => repository.updateProductPackages(any()));
     });
   });
 

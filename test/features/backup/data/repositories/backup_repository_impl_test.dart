@@ -63,18 +63,21 @@ void main() {
 
       // 3. Agregar otro dato en la base activa (que desaparecerá al restaurar).
       await activeDb.catalogsDao.insertCategory(
-        const CreateCategoryDaoParams(code: 'BOT-002', name: 'Botanas'),
+        const CreateCategoryDaoParams(code: 'GAL-001', name: 'Galletas'),
       );
-      expect(await activeDb.catalogsDao.getCategories(), hasLength(2));
+      expect(await activeDb.catalogsDao.getCategories(), hasLength(8));
 
-      // 4. Restaurar el respaldo previo y verificar que solo quede "Refrescos".
+      // 4. Restaurar el respaldo previo y verificar que solo quede "Refrescos" extra.
       final restoreResult = await repository.restoreBackup(exportedFile.path);
       expect(restoreResult, isA<Success<void>>());
 
       final restoredCategories = await activeDb.catalogsDao.getCategories();
-      expect(restoredCategories, hasLength(1));
-      expect(restoredCategories.single.name, 'Refrescos');
-      expect(restoredCategories.single.code, 'REF-001');
+      expect(restoredCategories, hasLength(7));
+      final refrescos = restoredCategories.singleWhere(
+        (c) => c.code == 'REF-001',
+      );
+      expect(refrescos.name, 'Refrescos');
+      expect(restoredCategories.any((c) => c.name == 'Galletas'), isFalse);
     },
   );
 
@@ -113,14 +116,15 @@ void main() {
 
     // La base activa sigue intacta.
     final categories = await activeDb.catalogsDao.getCategories();
-    expect(categories.single.name, 'Aguas');
+    expect(categories.any((c) => c.name == 'Aguas'), isTrue);
+    expect(categories.any((c) => c.name == 'Pendiente'), isFalse);
   });
 
   test(
     'rechaza respaldo con versión de esquema incompatible o tablas faltantes',
     () async {
       await activeDb.catalogsDao.insertCategory(
-        const CreateCategoryDaoParams(code: 'BEB-001', name: 'Bebidas'),
+        const CreateCategoryDaoParams(code: 'BEB-900', name: 'Bebidas Propias'),
       );
 
       // Exportamos un respaldo válido y luego alteramos su user_version a 99.
@@ -226,39 +230,37 @@ void main() {
     },
   );
 
-  test(
-    'en móvil registra el respaldo aunque FilePicker devuelva ruta SAF sin content:// o URI no escribible',
-    () async {
-      await activeDb.catalogsDao.insertCategory(
-        const CreateCategoryDaoParams(code: 'MOV-001', name: 'Móvil'),
-      );
-      SharedPreferences.setMockInitialValues(<String, Object>{});
-      final preferences = await SharedPreferences.getInstance();
+  test('en móvil registra el respaldo aunque FilePicker devuelva ruta SAF sin content:// o URI no escribible', () async {
+    await activeDb.catalogsDao.insertCategory(
+      const CreateCategoryDaoParams(code: 'MOV-001', name: 'Móvil'),
+    );
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final preferences = await SharedPreferences.getInstance();
 
-      // Simula Android SAF: android_file_picker devuelve `uri.path` sin esquema `content://`.
-      final mobileRepo = BackupRepositoryImpl(
-        getDatabase: () => activeDb,
-        resolveDatabaseFile: () async => dbFile,
-        onDatabaseReopen: () async {},
-        preferences: preferences,
-        isDesktopPlatform: false,
-        saveBackupFile: ({required dialogTitle, required fileName, required bytes}) async {
-          expect(bytes.length, greaterThan(0));
-          return Uri.parse('/document/primary:Download/$fileName');
-        },
-      );
+    // Simula Android SAF: android_file_picker devuelve `uri.path` sin esquema `content://`.
+    final mobileRepo = BackupRepositoryImpl(
+      getDatabase: () => activeDb,
+      resolveDatabaseFile: () async => dbFile,
+      onDatabaseReopen: () async {},
+      preferences: preferences,
+      isDesktopPlatform: false,
+      saveBackupFile:
+          ({required dialogTitle, required fileName, required bytes}) async {
+            expect(bytes.length, greaterThan(0));
+            return Uri.parse('/document/primary:Download/$fileName');
+          },
+    );
 
-      final exportResult = await mobileRepo.exportBackup();
-      expect(exportResult, isA<Success<BackupExportResult?>>());
-      final exported = (exportResult as Success<BackupExportResult?>).value;
-      expect(exported, isNotNull);
-      expect(exported!.exportedPath, contains('/document/primary:Download/'));
+    final exportResult = await mobileRepo.exportBackup();
+    expect(exportResult, isA<Success<BackupExportResult?>>());
+    final exported = (exportResult as Success<BackupExportResult?>).value;
+    expect(exported, isNotNull);
+    expect(exported!.exportedPath, contains('/document/primary:Download/'));
 
-      final infoResult = await mobileRepo.getBackupInfo();
-      expect(infoResult, isA<Success<BackupInfo>>());
-      expect((infoResult as Success<BackupInfo>).value.lastBackupAt, isNotNull);
-    },
-  );
+    final infoResult = await mobileRepo.getBackupInfo();
+    expect(infoResult, isA<Success<BackupInfo>>());
+    expect((infoResult as Success<BackupInfo>).value.lastBackupAt, isNotNull);
+  });
 
   test(
     'en móvil cancelar el selector devuelve null sin registrar último respaldo',
@@ -275,9 +277,11 @@ void main() {
         onDatabaseReopen: () async {},
         preferences: preferences,
         isDesktopPlatform: false,
-        saveBackupFile:
-            ({required dialogTitle, required fileName, required bytes}) async =>
-                null,
+        saveBackupFile: ({
+          required dialogTitle,
+          required fileName,
+          required bytes,
+        }) async => null,
       );
 
       final exportResult = await mobileRepo.exportBackup();

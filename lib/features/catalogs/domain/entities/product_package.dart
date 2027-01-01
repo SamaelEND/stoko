@@ -2,17 +2,19 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../core/value_objects/quantity.dart';
 
-/// Presentación o empaque de un producto con su equivalencia exacta en unidad base.
+/// Presentación asignada a un producto con su equivalencia exacta en unidad base.
 final class ProductPackage extends Equatable {
   const ProductPackage({
     this.id = 0,
     this.productId = 0,
+    required this.packageId,
     required this.name,
     required this.quantityPerPackage,
   });
 
   final int id;
   final int productId;
+  final int packageId;
   final String name;
   final Quantity quantityPerPackage;
 
@@ -23,5 +25,11 @@ final class ProductPackage extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, productId, name, quantityPerPackage];
+  List<Object?> get props => [
+    id,
+    productId,
+    packageId,
+    name,
+    quantityPerPackage,
+  ];
 }

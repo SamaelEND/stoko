@@ -15,6 +15,7 @@ import 'tables/categories_table.dart';
 import 'tables/expense_categories_table.dart';
 import 'tables/expenses_table.dart';
 import 'tables/movements_table.dart';
+import 'tables/packages_table.dart';
 import 'tables/people_table.dart';
 import 'tables/point_stocks_table.dart';
 import 'tables/product_packages_table.dart';
@@ -31,6 +32,7 @@ part 'app_database.g.dart';
   tables: [
     Categories,
     Products,
+    Packages,
     ProductPackages,
     People,
     ServicePoints,
@@ -42,14 +44,7 @@ part 'app_database.g.dart';
     ExpenseCategories,
     Expenses,
   ],
-  daos: [
-    CatalogsDao,
-    ServicePointsDao,
-    MovementsDao,
-    ReportsDao,
-    WorkSessionsDao,
-    ExpensesDao,
-  ],
+  daos: [CatalogsDao, ServicePointsDao, MovementsDao, ReportsDao, WorkSessionsDao, ExpensesDao],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
@@ -65,19 +60,25 @@ class AppDatabase extends _$AppDatabase {
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) async {
       await migrator.createAll();
+      await _seedDefaultCategories();
       await _seedDefaultExpenseCategories();
+      await _seedDefaultPackages();
     },
     onUpgrade: (migrator, from, to) async {
-      // v1 -> v2: tablas de gastos operativos (categorías y bitácora).
+      // v1 -> v2: tablas de gastos operativos, descripción de categorías y presentaciones.
       if (from < 2) {
+        await migrator.addColumn(categories, categories.description);
         await migrator.createTable(expenseCategories);
         await migrator.createTable(expenses);
+        await migrator.createTable(packages);
         for (final entity in allSchemaEntities) {
           if (entity is Index && entity.entityName.startsWith('idx_expenses')) {
             await migrator.createIndex(entity);
           }
         }
+        await _seedDefaultCategories();
         await _seedDefaultExpenseCategories();
+        await _seedDefaultPackages();
       }
     },
     beforeOpen: (details) async {
@@ -86,12 +87,53 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 
+  /// Siembra categorías base de productos para capturar el catálogo sin empezar de cero.
+  /// Idempotente: no inserta si ya existe alguna categoría.
+  Future<void> _seedDefaultCategories() async {
+    final existing = await customSelect('SELECT COUNT(*) AS total FROM categories;').getSingle();
+    if (((existing.data['total'] as int?) ?? 0) > 0) return;
+
+    await batch((batch) {
+      batch.insertAll(categories, [
+        CategoriesCompanion.insert(
+          code: 'ABA-001',
+          name: 'Abarrotes',
+          description: const Value('Productos de despensa y consumo básico.'),
+        ),
+        CategoriesCompanion.insert(
+          code: 'BEB-001',
+          name: 'Bebidas',
+          description: const Value('Refrescos, jugos, agua y bebidas en general.'),
+        ),
+        CategoriesCompanion.insert(
+          code: 'BOT-001',
+          name: 'Botanas',
+          description: const Value('Frituras, dulces y snacks.'),
+        ),
+        CategoriesCompanion.insert(
+          code: 'LIM-001',
+          name: 'Limpieza',
+          description: const Value('Artículos de limpieza para el hogar o negocio.'),
+        ),
+        CategoriesCompanion.insert(
+          code: 'ACC-001',
+          name: 'Accesorios',
+          description: const Value('Accesorios para el hogar o negocio.'),
+        ),
+
+        CategoriesCompanion.insert(
+          code: 'ROP-001',
+          name: 'Ropa',
+          description: const Value('Prendas de vestir y accesorios textiles.'),
+        ),
+      ], mode: InsertMode.insertOrIgnore);
+    });
+  }
+
   /// Siembra las categorías de gasto iniciales para operación inmediata.
   /// Idempotente: no inserta si ya existe alguna categoría de gasto.
   Future<void> _seedDefaultExpenseCategories() async {
-    final existing = await customSelect(
-      'SELECT COUNT(*) AS total FROM expense_categories;',
-    ).getSingle();
+    final existing = await customSelect('SELECT COUNT(*) AS total FROM expense_categories;').getSingle();
     if (((existing.data['total'] as int?) ?? 0) > 0) return;
 
     final createdAt = DateTime.now().toUtc();
@@ -100,43 +142,56 @@ class AppDatabase extends _$AppDatabase {
         ExpenseCategoriesCompanion.insert(
           code: 'INS-001',
           name: 'Insumos',
-          description: const Value(
-            'Materiales, empaques y artículos de consumo operativo.',
-          ),
+          description: const Value('Materiales, empaques y artículos de consumo operativo.'),
           createdAt: createdAt,
         ),
         ExpenseCategoriesCompanion.insert(
           code: 'TRA-001',
           name: 'Transporte',
-          description: const Value(
-            'Combustible, fletes, estacionamiento y viáticos de traslado.',
-          ),
+          description: const Value('Combustible, fletes, estacionamiento y viáticos de traslado.'),
           createdAt: createdAt,
         ),
         ExpenseCategoriesCompanion.insert(
           code: 'SER-001',
           name: 'Servicios',
-          description: const Value(
-            'Renta, luz, agua, internet y servicios contratados.',
-          ),
+          description: const Value('Renta, luz, agua, internet y servicios contratados.'),
           createdAt: createdAt,
         ),
         ExpenseCategoriesCompanion.insert(
           code: 'NOM-001',
           name: 'Nómina',
-          description: const Value(
-            'Sueldos, pagos al personal y prestaciones.',
-          ),
+          description: const Value('Sueldos, pagos al personal y prestaciones.'),
           createdAt: createdAt,
         ),
         ExpenseCategoriesCompanion.insert(
           code: 'OTR-001',
           name: 'Otros',
-          description: const Value(
-            'Gastos no incluidos en las demás categorías.',
-          ),
+          description: const Value('Gastos no incluidos en las demás categorías.'),
           createdAt: createdAt,
         ),
+      ], mode: InsertMode.insertOrIgnore);
+    });
+  }
+
+  /// Siembra las presentaciones base para capturar productos sin escribirlas manualmente.
+  /// Idempotente: no inserta si ya existe alguna presentación.
+  Future<void> _seedDefaultPackages() async {
+    final existing = await customSelect('SELECT COUNT(*) AS total FROM packages;').getSingle();
+    if (((existing.data['total'] as int?) ?? 0) > 0) return;
+
+    await batch((batch) {
+      batch.insertAll(packages, [
+        PackagesCompanion.insert(
+          name: 'Caja',
+          description: const Value('Contenedor con varias unidades del producto.'),
+        ),
+        PackagesCompanion.insert(
+          name: 'Paquete',
+          description: const Value('Conjunto pequeño de unidades empaquetadas.'),
+        ),
+        PackagesCompanion.insert(name: 'Bolsa', description: const Value('Contenedor flexible para agrupar unidades.')),
+        PackagesCompanion.insert(name: 'Reja', description: const Value('Charola o reja con unidades agrupadas.')),
+        PackagesCompanion.insert(name: 'Docena', description: const Value('Grupo de doce unidades.')),
       ], mode: InsertMode.insertOrIgnore);
     });
   }

@@ -13,6 +13,8 @@ Future<void> showProductDetailSheet({
   required Product product,
   required String categoryName,
   required VoidCallback onEdit,
+  required VoidCallback onEditSalePrice,
+  required VoidCallback onEditPackages,
   required VoidCallback onToggleActive,
 }) {
   return showAppDetailSheet<void>(
@@ -23,6 +25,14 @@ Future<void> showProductDetailSheet({
       onEdit: () {
         Navigator.of(sheetContext).pop();
         onEdit();
+      },
+      onEditSalePrice: () {
+        Navigator.of(sheetContext).pop();
+        onEditSalePrice();
+      },
+      onEditPackages: () {
+        Navigator.of(sheetContext).pop();
+        onEditPackages();
       },
       onToggleActive: () {
         Navigator.of(sheetContext).pop();
@@ -37,12 +47,16 @@ class _ProductDetailContent extends StatelessWidget {
     required this.product,
     required this.categoryName,
     required this.onEdit,
+    required this.onEditSalePrice,
+    required this.onEditPackages,
     required this.onToggleActive,
   });
 
   final Product product;
   final String categoryName;
   final VoidCallback onEdit;
+  final VoidCallback onEditSalePrice;
+  final VoidCallback onEditPackages;
   final VoidCallback onToggleActive;
 
   @override
@@ -92,13 +106,6 @@ class _ProductDetailContent extends StatelessWidget {
                   _DetailRow(label: 'Unidad base', value: product.baseUnit),
                   const Divider(height: AppInsets.lg),
                   _DetailRow(
-                    label: 'Precio de venta',
-                    value: product.salePrice != null
-                        ? '${Formatters.formatMoney(product.salePrice!)} / ${product.baseUnit}'
-                        : 'Sin definir',
-                  ),
-                  const Divider(height: AppInsets.lg),
-                  _DetailRow(
                     label: 'Permite decimales',
                     value: product.allowDecimals ? 'Sí' : 'No',
                   ),
@@ -107,14 +114,38 @@ class _ProductDetailContent extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppInsets.xl),
-          _SectionTitle(label: 'EMPAQUES (${packages.length})'),
+          _SectionHeader(
+            label: 'PRECIO DE VENTA',
+            actionLabel: product.salePrice != null
+                ? 'Editar precio'
+                : 'Definir precio',
+            onAction: onEditSalePrice,
+          ),
+          const SizedBox(height: AppInsets.sm),
+          Card.outlined(
+            child: Padding(
+              padding: const EdgeInsets.all(AppInsets.md),
+              child: _DetailRow(
+                label: 'Precio por ${product.baseUnit}',
+                value: product.salePrice != null
+                    ? Formatters.formatMoney(product.salePrice!)
+                    : 'Sin definir',
+              ),
+            ),
+          ),
+          const SizedBox(height: AppInsets.xl),
+          _SectionHeader(
+            label: 'PRESENTACIONES (${packages.length})',
+            actionLabel: 'Editar presentaciones',
+            onAction: onEditPackages,
+          ),
           const SizedBox(height: AppInsets.sm),
           if (packages.isEmpty)
             Card.outlined(
               child: Padding(
                 padding: const EdgeInsets.all(AppInsets.md),
                 child: Text(
-                  'Sin empaques configurados. Este producto se opera solo en ${product.baseUnit}.',
+                  'Sin presentaciones asignadas. Este producto se opera solo en ${product.baseUnit}.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
@@ -196,6 +227,28 @@ class _SectionTitle extends StatelessWidget {
         fontWeight: FontWeight.w700,
         letterSpacing: 0.6,
       ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.label,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final String label;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: _SectionTitle(label: label)),
+        TextButton(onPressed: onAction, child: Text(actionLabel)),
+      ],
     );
   }
 }

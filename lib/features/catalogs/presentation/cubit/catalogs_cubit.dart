@@ -2,27 +2,35 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/result.dart';
 import '../../domain/entities/category.dart';
+import '../../domain/entities/package.dart';
 import '../../domain/entities/person.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/repositories/catalogs_repository.dart';
 import '../../domain/usecases/category_usecases.dart';
+import '../../domain/usecases/package_usecases.dart';
 import '../../domain/usecases/person_usecases.dart';
 import '../../domain/usecases/product_usecases.dart';
 import 'catalogs_state.dart';
 
-/// Cubit que coordina los catálogos globales: categorías, productos y personal.
+/// Cubit que coordina los catálogos globales: categorías, presentaciones,
+/// productos y personal.
 class CatalogsCubit extends Cubit<CatalogsState> {
   CatalogsCubit({
     required this._getCategories,
     this._getCategoryCodes,
     required this._createCategory,
     required this._updateCategory,
+    required this._getPackages,
+    required this._createPackage,
+    required this._updatePackage,
     required this._getProducts,
     this._getProductSkus,
     this._getLastSelectedProductCategory,
     this._setLastSelectedProductCategory,
     required this._createProduct,
     required this._updateProduct,
+    required this._updateProductSalePrice,
+    required this._updateProductPackages,
     required this._getPeople,
     required this._createPerson,
     required this._updatePerson,
@@ -32,51 +40,51 @@ class CatalogsCubit extends Cubit<CatalogsState> {
   final GetCategoryCodesUseCase? _getCategoryCodes;
   final CreateCategoryUseCase _createCategory;
   final UpdateCategoryUseCase _updateCategory;
+  final GetPackagesUseCase _getPackages;
+  final CreatePackageUseCase _createPackage;
+  final UpdatePackageUseCase _updatePackage;
   final GetProductsUseCase _getProducts;
   final GetProductSkusUseCase? _getProductSkus;
   final GetLastSelectedProductCategoryUseCase? _getLastSelectedProductCategory;
   final SetLastSelectedProductCategoryUseCase? _setLastSelectedProductCategory;
   final CreateProductUseCase _createProduct;
   final UpdateProductUseCase _updateProduct;
+  final UpdateProductSalePriceUseCase _updateProductSalePrice;
+  final UpdateProductPackagesUseCase _updateProductPackages;
   final GetPeopleUseCase _getPeople;
   final CreatePersonUseCase _createPerson;
   final UpdatePersonUseCase _updatePerson;
 
   Future<void> loadAll() async {
     emit(state.copyWith(status: CatalogsStatus.loading, clearError: true));
-    final (categoriesResult, productsResult, peopleResult) = await (
+    final (
+      categoriesResult,
+      packagesResult,
+      productsResult,
+      peopleResult,
+    ) = await (
       _getCategories(),
+      _getPackages(),
       _getProducts(),
       _getPeople(),
     ).wait;
     if (isClosed) return;
 
-    if (categoriesResult case FailureResult(:final failure)) {
-      emit(
-        state.copyWith(
-          status: CatalogsStatus.failure,
-          errorMessage: failure.message,
-        ),
-      );
-      return;
-    }
-    if (productsResult case FailureResult(:final failure)) {
-      emit(
-        state.copyWith(
-          status: CatalogsStatus.failure,
-          errorMessage: failure.message,
-        ),
-      );
-      return;
-    }
-    if (peopleResult case FailureResult(:final failure)) {
-      emit(
-        state.copyWith(
-          status: CatalogsStatus.failure,
-          errorMessage: failure.message,
-        ),
-      );
-      return;
+    for (final result in [
+      categoriesResult,
+      packagesResult,
+      productsResult,
+      peopleResult,
+    ]) {
+      if (result case FailureResult(:final failure)) {
+        emit(
+          state.copyWith(
+            status: CatalogsStatus.failure,
+            errorMessage: failure.message,
+          ),
+        );
+        return;
+      }
     }
 
     final lastCategoryId =
@@ -87,6 +95,7 @@ class CatalogsCubit extends Cubit<CatalogsState> {
       state.copyWith(
         status: CatalogsStatus.loaded,
         categories: (categoriesResult as Success<List<Category>>).value,
+        packages: (packagesResult as Success<List<Package>>).value,
         products: (productsResult as Success<List<Product>>).value,
         people: (peopleResult as Success<List<Person>>).value,
         lastSelectedProductCategoryId: lastCategoryId,
@@ -140,7 +149,27 @@ class CatalogsCubit extends Cubit<CatalogsState> {
         id: category.id,
         code: category.code,
         name: category.name,
+        description: category.description,
         isActive: !category.isActive,
+      ),
+    );
+  }
+
+  Future<String?> createPackage(CreatePackageParams params) {
+    return _submitAndReload(() => _createPackage(params));
+  }
+
+  Future<String?> updatePackage(UpdatePackageParams params) {
+    return _submitAndReload(() => _updatePackage(params));
+  }
+
+  Future<String?> togglePackageActive(Package package) {
+    return updatePackage(
+      UpdatePackageParams(
+        id: package.id,
+        name: package.name,
+        description: package.description,
+        isActive: !package.isActive,
       ),
     );
   }
@@ -153,6 +182,14 @@ class CatalogsCubit extends Cubit<CatalogsState> {
     return _submitAndReload(() => _updateProduct(params));
   }
 
+  Future<String?> updateProductSalePrice(UpdateProductSalePriceParams params) {
+    return _submitAndReload(() => _updateProductSalePrice(params));
+  }
+
+  Future<String?> updateProductPackages(UpdateProductPackagesParams params) {
+    return _submitAndReload(() => _updateProductPackages(params));
+  }
+
   Future<String?> toggleProductActive(Product product) {
     return updateProduct(
       UpdateProductParams(
@@ -162,10 +199,6 @@ class CatalogsCubit extends Cubit<CatalogsState> {
         name: product.name,
         baseUnit: product.baseUnit,
         allowDecimals: product.allowDecimals,
-        packageName: product.packageName,
-        quantityPerPackage: product.quantityPerPackage,
-        salePrice: product.salePrice,
-        packages: product.effectivePackages,
         isActive: !product.isActive,
       ),
     );
@@ -210,8 +243,14 @@ class CatalogsCubit extends Cubit<CatalogsState> {
         emit(state.copyWith(isSubmitting: false));
         return failure.message;
       case Success():
-        final (categoriesResult, productsResult, peopleResult) = await (
+        final (
+          categoriesResult,
+          packagesResult,
+          productsResult,
+          peopleResult,
+        ) = await (
           _getCategories(),
+          _getPackages(),
           _getProducts(),
           _getPeople(),
         ).wait;
@@ -224,6 +263,9 @@ class CatalogsCubit extends Cubit<CatalogsState> {
             categories: categoriesResult is Success<List<Category>>
                 ? categoriesResult.value
                 : state.categories,
+            packages: packagesResult is Success<List<Package>>
+                ? packagesResult.value
+                : state.packages,
             products: productsResult is Success<List<Product>>
                 ? productsResult.value
                 : state.products,
