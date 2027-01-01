@@ -41,7 +41,9 @@ Future<bool?> showProductFormDialog({
   required BuildContext context,
   required List<Category> categories,
   Product? initialProduct,
+  int? initialCategoryId,
   List<String> existingSkus = const [],
+  void Function(int categoryId)? onCategorySelected,
   required Future<String?> Function(ProductFormPayload payload) onSave,
 }) {
   return showAppDialog<bool>(
@@ -50,7 +52,9 @@ Future<bool?> showProductFormDialog({
     builder: (_) => _ProductFormDialog(
       categories: categories,
       initialProduct: initialProduct,
+      initialCategoryId: initialCategoryId,
       existingSkus: existingSkus,
+      onCategorySelected: onCategorySelected,
       onSave: onSave,
     ),
   );
@@ -60,13 +64,17 @@ class _ProductFormDialog extends StatefulWidget {
   const _ProductFormDialog({
     required this.categories,
     this.initialProduct,
+    this.initialCategoryId,
     required this.existingSkus,
+    this.onCategorySelected,
     required this.onSave,
   });
 
   final List<Category> categories;
   final Product? initialProduct;
+  final int? initialCategoryId;
   final List<String> existingSkus;
+  final void Function(int categoryId)? onCategorySelected;
   final Future<String?> Function(ProductFormPayload payload) onSave;
 
   @override
@@ -111,8 +119,12 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
     );
     _allowDecimals = initial?.allowDecimals ?? false;
     _isActive = initial?.isActive ?? true;
+    final preferredCategoryId = widget.initialCategoryId;
     _selectedCategoryId =
-        initial?.categoryId ?? widget.categories.firstOrNull?.id;
+        initial?.categoryId ??
+        (widget.categories.any((c) => c.id == preferredCategoryId)
+            ? preferredCategoryId
+            : widget.categories.firstOrNull?.id);
 
     final initialPackages = initial?.effectivePackages ?? const [];
     _usePackages = initialPackages.isNotEmpty;
@@ -238,6 +250,7 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
       });
       return;
     }
+    widget.onCategorySelected?.call(_selectedCategoryId!);
     Navigator.of(context).pop(true);
   }
 
@@ -304,8 +317,12 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
                     ),
                   )
                   .toList(growable: false),
-              onSelected: (value) =>
-                  setState(() => _selectedCategoryId = value),
+              onSelected: (value) {
+                setState(() => _selectedCategoryId = value);
+                if (value != null) {
+                  widget.onCategorySelected?.call(value);
+                }
+              },
               validator: (_) => _selectedCategoryId == null
                   ? 'Selecciona una categoría.'
                   : null,

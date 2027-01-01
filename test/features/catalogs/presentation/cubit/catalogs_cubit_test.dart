@@ -125,6 +125,46 @@ void main() {
     ],
   );
 
+  blocTest<CatalogsCubit, CatalogsState>(
+    'loadAll carga la última categoría seleccionada para productos',
+    setUp: () {
+      when(() => repository.getCategories())
+          .thenAnswer((_) async => const Success([sampleCategory]));
+      when(() => repository.getProducts())
+          .thenAnswer((_) async => const Success([]));
+      when(() => repository.getPeople())
+          .thenAnswer((_) async => const Success([]));
+      when(() => repository.getLastSelectedProductCategoryId())
+          .thenAnswer((_) async => 1);
+    },
+    build: () => CatalogsCubit(
+      getCategories: GetCategoriesUseCase(repository),
+      createCategory: CreateCategoryUseCase(repository),
+      updateCategory: UpdateCategoryUseCase(repository),
+      getProducts: GetProductsUseCase(repository),
+      getLastSelectedProductCategory: GetLastSelectedProductCategoryUseCase(
+        repository,
+      ),
+      setLastSelectedProductCategory: SetLastSelectedProductCategoryUseCase(
+        repository,
+      ),
+      createProduct: CreateProductUseCase(repository),
+      updateProduct: UpdateProductUseCase(repository),
+      getPeople: GetPeopleUseCase(repository),
+      createPerson: CreatePersonUseCase(repository),
+      updatePerson: UpdatePersonUseCase(repository),
+    ),
+    act: (c) => c.loadAll(),
+    expect: () => const [
+      CatalogsState(status: CatalogsStatus.loading),
+      CatalogsState(
+        status: CatalogsStatus.loaded,
+        categories: [sampleCategory],
+        lastSelectedProductCategoryId: 1,
+      ),
+    ],
+  );
+
   test(
     'createCategory retorna error sin perder los datos cargados si falla',
     () async {
@@ -148,6 +188,45 @@ void main() {
       expect(error, 'Ya existe una categoría con ese nombre.');
       expect(cubit.state.isSubmitting, isFalse);
       expect(cubit.state.categories, [sampleCategory]);
+    },
+  );
+  test(
+    'rememberProductCategory persiste la última categoría elegida',
+    () async {
+      final trackingCubit = CatalogsCubit(
+        getCategories: GetCategoriesUseCase(repository),
+        createCategory: CreateCategoryUseCase(repository),
+        updateCategory: UpdateCategoryUseCase(repository),
+        getProducts: GetProductsUseCase(repository),
+        getLastSelectedProductCategory: GetLastSelectedProductCategoryUseCase(
+          repository,
+        ),
+        setLastSelectedProductCategory: SetLastSelectedProductCategoryUseCase(
+          repository,
+        ),
+        createProduct: CreateProductUseCase(repository),
+        updateProduct: UpdateProductUseCase(repository),
+        getPeople: GetPeopleUseCase(repository),
+        createPerson: CreatePersonUseCase(repository),
+        updatePerson: UpdatePersonUseCase(repository),
+      );
+      addTearDown(trackingCubit.close);
+      when(() => repository.getCategories())
+          .thenAnswer((_) async => const Success([sampleCategory]));
+      when(() => repository.getProducts())
+          .thenAnswer((_) async => const Success([]));
+      when(() => repository.getPeople())
+          .thenAnswer((_) async => const Success([]));
+      when(() => repository.getLastSelectedProductCategoryId())
+          .thenAnswer((_) async => null);
+      when(() => repository.setLastSelectedProductCategoryId(any()))
+          .thenAnswer((_) async {});
+
+      await trackingCubit.loadAll();
+      await trackingCubit.rememberProductCategory(1);
+
+      expect(trackingCubit.state.lastSelectedProductCategoryId, 1);
+      verify(() => repository.setLastSelectedProductCategoryId(1)).called(1);
     },
   );
 }

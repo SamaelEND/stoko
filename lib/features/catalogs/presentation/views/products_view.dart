@@ -69,7 +69,13 @@ class _ProductsViewState extends State<ProductsView> {
       context: context,
       categories: categories,
       initialProduct: product,
+      initialCategoryId: product == null
+          ? cubit.state.lastSelectedProductCategoryId
+          : null,
       existingSkus: existingSkus,
+      onCategorySelected: product == null
+          ? cubit.rememberProductCategory
+          : null,
       onSave: (payload) {
         if (product == null) {
           return cubit.createProduct(

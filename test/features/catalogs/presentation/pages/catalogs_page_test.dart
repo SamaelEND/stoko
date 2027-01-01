@@ -26,6 +26,12 @@ CatalogsCubit _buildCubit(CatalogsRepository repository) {
     createCategory: CreateCategoryUseCase(repository),
     updateCategory: UpdateCategoryUseCase(repository),
     getProducts: GetProductsUseCase(repository),
+    getLastSelectedProductCategory: GetLastSelectedProductCategoryUseCase(
+      repository,
+    ),
+    setLastSelectedProductCategory: SetLastSelectedProductCategoryUseCase(
+      repository,
+    ),
     createProduct: CreateProductUseCase(repository),
     updateProduct: UpdateProductUseCase(repository),
     getPeople: GetPeopleUseCase(repository),
@@ -373,6 +379,37 @@ void main() {
       expect(find.text('Flan Casero'), findsNothing);
     },
   );
+
+  testWidgets('preselecciona en Nuevo producto la última categoría elegida', (
+    tester,
+  ) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repository = CatalogsRepositoryImpl(db.catalogsDao);
+    final cubit = _buildCubit(repository);
+    addTearDown(cubit.close);
+
+    await cubit.createCategory(const CreateCategoryParams(name: 'Abarrotes'));
+    await cubit.createCategory(const CreateCategoryParams(name: 'Bebidas'));
+    final bebidas = cubit.state.categories.firstWhere(
+      (c) => c.name == 'Bebidas',
+    );
+    await cubit.rememberProductCategory(bebidas.id);
+
+    await tester.pumpWidget(
+      _wrapApp(cubit, ProductsView(onGoToCategories: () {})),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nuevo producto'));
+    await tester.pumpAndSettle();
+
+    final dropdown = tester.widget<DropdownMenu<int>>(
+      find.byType(DropdownMenu<int>),
+    );
+    expect(dropdown.initialSelection, bebidas.id);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+  });
 
   // Validación responsive (flutter-responsive + break-ui con textos largos).
   const sizes = [

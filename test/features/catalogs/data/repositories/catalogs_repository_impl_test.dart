@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stoko/core/database/app_database.dart';
 import 'package:stoko/core/error/failures.dart';
 import 'package:stoko/core/error/result.dart';
@@ -187,4 +188,25 @@ void main() {
     expect(duplicate, isA<FailureResult<Person>>());
     expect((duplicate as FailureResult).failure, isA<ValidationFailure>());
   });
+  test(
+    'persiste la última categoría seleccionada para nuevos productos',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final preferences = await SharedPreferences.getInstance();
+      final firstRepo = CatalogsRepositoryImpl(
+        db.catalogsDao,
+        preferences: preferences,
+      );
+
+      expect(await firstRepo.getLastSelectedProductCategoryId(), isNull);
+      await firstRepo.setLastSelectedProductCategoryId(7);
+
+      // Una nueva instancia conserva la preferencia guardada.
+      final secondRepo = CatalogsRepositoryImpl(
+        db.catalogsDao,
+        preferences: preferences,
+      );
+      expect(await secondRepo.getLastSelectedProductCategoryId(), 7);
+    },
+  );
 }

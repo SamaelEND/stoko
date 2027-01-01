@@ -1,4 +1,5 @@
 import 'package:drift/native.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/daos/catalogs_dao.dart';
@@ -14,9 +15,15 @@ import '../models/catalog_mappers.dart';
 
 /// Implementación local de [CatalogsRepository] respaldada por [CatalogsDao].
 class CatalogsRepositoryImpl implements CatalogsRepository {
-  const CatalogsRepositoryImpl(this._dao);
+  CatalogsRepositoryImpl(this._dao, {this.preferences});
+
+  static const String _lastProductCategoryKey =
+      'stoko_last_selected_product_category_id';
 
   final CatalogsDao _dao;
+  final SharedPreferences? preferences;
+
+  int? _inMemoryLastProductCategoryId;
 
   @override
   Future<Result<List<Category>>> getCategories({
@@ -366,6 +373,20 @@ class CatalogsRepositoryImpl implements CatalogsRepository {
       error,
       uniqueMessage: 'Ya existe una categoría con ese nombre.',
     );
+  }
+
+  @override
+  Future<int?> getLastSelectedProductCategoryId() async {
+    if (preferences != null) {
+      return preferences!.getInt(_lastProductCategoryKey);
+    }
+    return _inMemoryLastProductCategoryId;
+  }
+
+  @override
+  Future<void> setLastSelectedProductCategoryId(int categoryId) async {
+    _inMemoryLastProductCategoryId = categoryId;
+    await preferences?.setInt(_lastProductCategoryKey, categoryId);
   }
 
   Failure _mapError(

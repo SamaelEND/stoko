@@ -99,7 +99,10 @@ Future<void> configureDependencies({
   // Feature: Catalogs
   if (!getIt.isRegistered<CatalogsRepository>()) {
     getIt.registerLazySingleton<CatalogsRepository>(
-      () => CatalogsRepositoryImpl(getIt<CatalogsDao>()),
+      () => CatalogsRepositoryImpl(
+        getIt<CatalogsDao>(),
+        preferences: _configuredPreferences,
+      ),
     );
   }
   if (!getIt.isRegistered<GetCategoriesUseCase>()) {
@@ -130,6 +133,16 @@ Future<void> configureDependencies({
   if (!getIt.isRegistered<GetProductSkusUseCase>()) {
     getIt.registerLazySingleton<GetProductSkusUseCase>(
       () => GetProductSkusUseCase(getIt<CatalogsRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<GetLastSelectedProductCategoryUseCase>()) {
+    getIt.registerLazySingleton<GetLastSelectedProductCategoryUseCase>(
+      () => GetLastSelectedProductCategoryUseCase(getIt<CatalogsRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<SetLastSelectedProductCategoryUseCase>()) {
+    getIt.registerLazySingleton<SetLastSelectedProductCategoryUseCase>(
+      () => SetLastSelectedProductCategoryUseCase(getIt<CatalogsRepository>()),
     );
   }
   if (!getIt.isRegistered<CreateProductUseCase>()) {
@@ -166,6 +179,10 @@ Future<void> configureDependencies({
         updateCategory: getIt<UpdateCategoryUseCase>(),
         getProducts: getIt<GetProductsUseCase>(),
         getProductSkus: getIt<GetProductSkusUseCase>(),
+        getLastSelectedProductCategory:
+            getIt<GetLastSelectedProductCategoryUseCase>(),
+        setLastSelectedProductCategory:
+            getIt<SetLastSelectedProductCategoryUseCase>(),
         createProduct: getIt<CreateProductUseCase>(),
         updateProduct: getIt<UpdateProductUseCase>(),
         getPeople: getIt<GetPeopleUseCase>(),

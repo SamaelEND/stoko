@@ -174,6 +174,10 @@ abstract interface class CatalogsRepository {
   Future<Result<Product>> createProduct(CreateProductParams params);
   Future<Result<Product>> updateProduct(UpdateProductParams params);
 
+  /// Última categoría elegida al crear un producto, usada como valor por defecto.
+  Future<int?> getLastSelectedProductCategoryId();
+  Future<void> setLastSelectedProductCategoryId(int categoryId);
+
   Future<Result<List<Person>>> getPeople({bool onlyActive = false});
   Future<Result<Person>> createPerson(CreatePersonParams params);
   Future<Result<Person>> updatePerson(UpdatePersonParams params);

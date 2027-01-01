@@ -32,6 +32,23 @@ class GetProductSkusUseCase {
   Future<Result<List<String>>> call() => _repository.getAllProductSkus();
 }
 
+class GetLastSelectedProductCategoryUseCase {
+  const GetLastSelectedProductCategoryUseCase(this._repository);
+
+  final CatalogsRepository _repository;
+
+  Future<int?> call() => _repository.getLastSelectedProductCategoryId();
+}
+
+class SetLastSelectedProductCategoryUseCase {
+  const SetLastSelectedProductCategoryUseCase(this._repository);
+
+  final CatalogsRepository _repository;
+
+  Future<void> call(int categoryId) =>
+      _repository.setLastSelectedProductCategoryId(categoryId);
+}
+
 class CreateProductUseCase {
   const CreateProductUseCase(this._repository);
 

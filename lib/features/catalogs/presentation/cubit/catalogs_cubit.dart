@@ -19,6 +19,8 @@ class CatalogsCubit extends Cubit<CatalogsState> {
     required this._updateCategory,
     required this._getProducts,
     this._getProductSkus,
+    this._getLastSelectedProductCategory,
+    this._setLastSelectedProductCategory,
     required this._createProduct,
     required this._updateProduct,
     required this._getPeople,
@@ -32,6 +34,8 @@ class CatalogsCubit extends Cubit<CatalogsState> {
   final UpdateCategoryUseCase _updateCategory;
   final GetProductsUseCase _getProducts;
   final GetProductSkusUseCase? _getProductSkus;
+  final GetLastSelectedProductCategoryUseCase? _getLastSelectedProductCategory;
+  final SetLastSelectedProductCategoryUseCase? _setLastSelectedProductCategory;
   final CreateProductUseCase _createProduct;
   final UpdateProductUseCase _updateProduct;
   final GetPeopleUseCase _getPeople;
@@ -75,12 +79,17 @@ class CatalogsCubit extends Cubit<CatalogsState> {
       return;
     }
 
+    final lastCategoryId =
+        await _getLastSelectedProductCategory?.call() ??
+        state.lastSelectedProductCategoryId;
+
     emit(
       state.copyWith(
         status: CatalogsStatus.loaded,
         categories: (categoriesResult as Success<List<Category>>).value,
         products: (productsResult as Success<List<Product>>).value,
         people: (peopleResult as Success<List<Person>>).value,
+        lastSelectedProductCategoryId: lastCategoryId,
         clearError: true,
       ),
     );
@@ -106,6 +115,14 @@ class CatalogsCubit extends Cubit<CatalogsState> {
       }
     }
     return state.products.map((p) => p.sku).toList(growable: false);
+  }
+
+  /// Recuerda la última categoría elegida al crear productos para preseleccionarla.
+  Future<void> rememberProductCategory(int categoryId) async {
+    if (state.lastSelectedProductCategoryId != categoryId) {
+      emit(state.copyWith(lastSelectedProductCategoryId: categoryId));
+    }
+    await _setLastSelectedProductCategory?.call(categoryId);
   }
 
   /// Devuelve `null` si se guardó correctamente o el mensaje de error si falló.

@@ -14,6 +14,7 @@ final class CatalogsState extends Equatable {
     this.people = const [],
     this.isSubmitting = false,
     this.errorMessage,
+    this.lastSelectedProductCategoryId,
   });
 
   final CatalogsStatus status;
@@ -22,6 +23,7 @@ final class CatalogsState extends Equatable {
   final List<Person> people;
   final bool isSubmitting;
   final String? errorMessage;
+  final int? lastSelectedProductCategoryId;
 
   List<Category> get activeCategories =>
       categories.where((c) => c.isActive).toList(growable: false);
@@ -34,6 +36,7 @@ final class CatalogsState extends Equatable {
     bool? isSubmitting,
     String? errorMessage,
     bool clearError = false,
+    int? lastSelectedProductCategoryId,
   }) {
     return CatalogsState(
       status: status ?? this.status,
@@ -42,6 +45,8 @@ final class CatalogsState extends Equatable {
       people: people ?? this.people,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      lastSelectedProductCategoryId:
+          lastSelectedProductCategoryId ?? this.lastSelectedProductCategoryId,
     );
   }
 
@@ -53,5 +58,6 @@ final class CatalogsState extends Equatable {
     people,
     isSubmitting,
     errorMessage,
+    lastSelectedProductCategoryId,
   ];
 }
