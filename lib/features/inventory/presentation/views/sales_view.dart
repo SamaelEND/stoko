@@ -3,18 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/presentation/widgets/app_list_toolbar.dart';
 import '../../../../core/presentation/widgets/app_page_header.dart';
-import '../../../../core/presentation/widgets/app_speed_dial_fab.dart';
-import '../../../../core/presentation/widgets/content_bounds.dart';
 import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/presentation/widgets/smart_search_bar.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/extensions/notification_utils.dart';
-import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/responsive.dart';
-import '../../../../core/value_objects/money.dart';
 import '../../../catalogs/domain/entities/person.dart';
-import '../../../catalogs/domain/utils/product_sku_generator.dart';
 import '../../../catalogs/presentation/cubit/catalogs_cubit.dart';
-import '../../../reports/domain/entities/movement_log_entry.dart';
 import '../../../reports/presentation/cubit/reports_cubit.dart';
 import '../../../reports/presentation/cubit/reports_state.dart';
 import '../../../service_points/domain/entities/service_point.dart';
@@ -22,27 +17,37 @@ import '../../../service_points/presentation/cubit/service_points_cubit.dart';
 import '../../../service_points/presentation/cubit/service_points_state.dart';
 import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/movement_type.dart';
+import '../../domain/repositories/inventory_repository.dart';
 import '../cubit/inventory_cubit.dart';
 import '../cubit/inventory_state.dart';
-import '../widgets/quick_sale_sheet.dart';
-import '../widgets/sale_row_card.dart';
-import '../widgets/sales_list_section.dart';
+import '../cubit/sale_cart_cubit.dart';
+import '../widgets/sale_cart_panel.dart';
+import '../widgets/sale_cart_sheet.dart';
+import '../widgets/sale_cart_summary_bar.dart';
+import '../widgets/sales_catalog_filter.dart';
+import '../widgets/sales_catalog_pane.dart';
+import '../widgets/sales_checkout_flow.dart';
+import '../widgets/sales_filter_anchor.dart';
+import '../widgets/sales_header_actions.dart';
+import '../widgets/sales_quick_operations.dart';
+import '../widgets/sales_session_flows.dart';
 import '../widgets/work_session_controls.dart';
-import '../widgets/work_shift_modal.dart';
 
-/// Sección dedicada de Ventas para el turno actual: registra ventas,
-/// devoluciones de cliente y uso interno, y permite anular ventas de la sesión activa.
+/// Punto de venta del turno activo: catálogo de tarjetas vendibles + carrito
+/// (panel lateral en escritorio/tablet, barra y bottom sheet en móvil).
 class SalesView extends StatefulWidget {
   const SalesView({
     super.key,
     required this.onGoToServicePoints,
     required this.onGoToCatalog,
+    this.onGoToInventory,
     this.onOpenSalesHistory,
     this.onGoToPeople,
   });
 
   final VoidCallback onGoToServicePoints;
   final VoidCallback onGoToCatalog;
+  final VoidCallback? onGoToInventory;
   final VoidCallback? onOpenSalesHistory;
   final VoidCallback? onGoToPeople;
 
@@ -54,25 +59,8 @@ class _SalesViewState extends State<SalesView> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
   Set<int> _selectedCategoryIds = const {};
-  bool _showSalesList = false;
   int? _loadedPointId;
-
-  @override
-  void initState() {
-    super.initState();
-    loadShowSalesListPreference().then((saved) {
-      if (mounted && saved != _showSalesList) {
-        setState(() => _showSalesList = saved);
-      }
-    });
-  }
-
-  Future<void> _setShowSalesList(bool visible) async {
-    if (_showSalesList != visible) {
-      setState(() => _showSalesList = visible);
-    }
-    await saveShowSalesListPreference(visible);
-  }
+  bool _isCheckingOut = false;
 
   @override
   void dispose() {
@@ -82,42 +70,109 @@ class _SalesViewState extends State<SalesView> {
 
   int get _activeFilterCount => _selectedCategoryIds.isNotEmpty ? 1 : 0;
 
-  void _syncWithActivePoint(BuildContext context, int? targetId) {
+  void _syncWithActivePoint(int? targetId) {
     if (_loadedPointId == targetId) return;
     _loadedPointId = targetId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<InventoryCubit>().loadForServicePoint(targetId);
       context.read<ReportsCubit>().loadForServicePoint(targetId);
+      context.read<SaleCartCubit>().bindServicePoint(targetId);
     });
   }
 
-  Future<void> _openQuickOperation(
-    BuildContext context, {
+  void _clearFilters() {
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+      _selectedCategoryIds = const {};
+    });
+  }
+
+  bool _addToCart(InventoryItem item, String rawQuantity) {
+    final error = context.read<SaleCartCubit>().addItemText(item, rawQuantity);
+    if (error != null) {
+      context.showNotificationError(message: error);
+      return false;
+    }
+    return true;
+  }
+
+  void _incrementLine(int productId) {
+    final error = context.read<SaleCartCubit>().increment(productId);
+    if (error != null) context.showNotificationError(message: error);
+  }
+
+  void _decrementLine(int productId) {
+    final error = context.read<SaleCartCubit>().decrement(productId);
+    if (error != null) context.showNotificationError(message: error);
+  }
+
+  void _runQuickOperation({
     required ServicePoint activePoint,
     required List<InventoryItem> items,
     required List<Person> people,
     required MovementType type,
-  }) async {
-    final invCubit = context.read<InventoryCubit>();
-
-    final saved = await showQuickSaleSheet(
+  }) {
+    runSalesQuickOperation(
       context: context,
-      servicePointId: activePoint.id,
+      inventoryCubit: context.read<InventoryCubit>(),
+      activePoint: activePoint,
       items: items,
       people: people,
       type: type,
-      onSubmit: invCubit.registerMovement,
       onGoToPeople: widget.onGoToPeople,
     );
-    // El BlocListener<InventoryCubit> ya recarga ReportsCubit al actualizarse el inventario.
-    if (saved == true && context.mounted) {
-      final message = switch (type) {
-        MovementType.sale => 'Venta registrada correctamente.',
-        MovementType.customerReturn => 'Devolución de cliente registrada.',
-        _ => 'Uso interno registrado.',
-      };
-      context.showNotificationSuccess(message: message);
+  }
+
+  Future<void> _handleCheckout({
+    required ServicePoint activePoint,
+    required bool hasOpenSession,
+    required List<Person> activePeople,
+    required VoidCallback? onStartSession,
+  }) async {
+    if (_isCheckingOut) return;
+    final cartCubit = context.read<SaleCartCubit>();
+    final cart = cartCubit.state;
+    if (cart.isEmpty) return;
+    if (!hasOpenSession) {
+      onStartSession?.call();
+      return;
+    }
+    final invCubit = context.read<InventoryCubit>();
+    if (invCubit.state.servicePointId != activePoint.id) return;
+
+    final personName =
+        activePeople.where((person) => person.id == cart.personId).firstOrNull?.displayName ?? 'Cliente general';
+    try {
+      final registered = await runSaleCheckoutFlow(
+        context: context,
+        cart: cart,
+        customerName: personName,
+        onRegister: () {
+          if (mounted) setState(() => _isCheckingOut = true);
+          return invCubit.registerSale(
+            RegisterSaleRequest(
+              servicePointId: activePoint.id,
+              personId: cart.personId,
+              lines: [
+                for (final line in cart.lines)
+                  RegisterSaleLineRequest(product: line.product, quantity: line.quantity, unitPrice: line.unitPrice),
+              ],
+              createdAt: DateTime.now(),
+            ),
+          );
+        },
+      );
+      if (!mounted) return;
+      if (registered) {
+        cartCubit.clear();
+        context.showNotificationSuccess(message: 'Venta registrada correctamente.');
+      }
+    } finally {
+      if (mounted && _isCheckingOut) {
+        setState(() => _isCheckingOut = false);
+      }
     }
   }
 
@@ -126,47 +181,33 @@ class _SalesViewState extends State<SalesView> {
     final spState = context.watch<ServicePointsCubit>().state;
     final catalogsState = context.watch<CatalogsCubit>().state;
     final invState = context.watch<InventoryCubit>().state;
+    final cartState = context.watch<SaleCartCubit>().state;
     final activePoint = spState.activePoint;
 
-    _syncWithActivePoint(context, activePoint?.id);
+    _syncWithActivePoint(activePoint?.id);
 
-    if (spState.status == ServicePointsStatus.initial ||
-        spState.status == ServicePointsStatus.loading) {
+    if (spState.status == ServicePointsStatus.initial || spState.status == ServicePointsStatus.loading) {
       return const Center(child: CircularProgressIndicator());
     }
-
     if (activePoint == null) {
-      return SalesNoActivePointScaffold(
-        onGoToServicePoints: widget.onGoToServicePoints,
-      );
+      return SalesNoActivePointScaffold(onGoToServicePoints: widget.onGoToServicePoints);
     }
 
-    final activePeople = catalogsState.people
-        .where((p) => p.isActive)
-        .toList(growable: false);
-    final attendingPeople = activePeople
-        .where((p) => p.canAttend)
-        .toList(growable: false);
+    final activePeople = catalogsState.people.where((person) => person.isActive).toList(growable: false);
+    final attendingPeople = activePeople.where((person) => person.canAttend).toList(growable: false);
     final activeCategories = catalogsState.activeCategories;
-    final canSell =
-        activePoint.isActive &&
-        invState.servicePointId == activePoint.id &&
-        invState.items.isNotEmpty &&
-        !invState.isSubmitting;
-
+    final isInventorySynced = invState.servicePointId == activePoint.id;
+    final canOperate = activePoint.isActive && isInventorySynced && invState.items.isNotEmpty && !invState.isSubmitting;
     final compact = context.isCompact;
     final reportsState = context.watch<ReportsCubit>().state;
     final hasSyncedReports = reportsState.servicePointId == activePoint.id;
     final openSession = hasSyncedReports ? reportsState.openWorkSession : null;
     final openShift = hasSyncedReports ? reportsState.openWorkShift : null;
-    final isFirstShift =
-        !hasSyncedReports || reportsState.isFirstShiftInOpenSession;
+    final hasOpenSession = openSession != null;
+    final isFirstShift = !hasSyncedReports || reportsState.isFirstShiftInOpenSession;
     final activeOperatorName = openShift?.personId == null
         ? null
-        : catalogsState.people
-              .where((p) => p.id == openShift!.personId)
-              .firstOrNull
-              ?.displayName;
+        : catalogsState.people.where((person) => person.id == openShift!.personId).firstOrNull?.displayName;
     final mobileSubtitle = openSession != null
         ? formatActiveSessionHeaderText(
             openSession,
@@ -175,120 +216,64 @@ class _SalesViewState extends State<SalesView> {
             isFirstShift: isFirstShift,
             timezoneId: activePoint.timezone,
           )
-        : '0 ventas';
+        : 'Punto de venta';
 
-    final onNewSale = canSell
-        ? () => _openQuickOperation(
-            context,
-            activePoint: activePoint,
-            items: invState.items,
-            people: activePeople,
-            type: MovementType.sale,
-          )
-        : null;
-    final onCustomerReturn = canSell
-        ? () => _openQuickOperation(
-            context,
+    final onCustomerReturn = canOperate
+        ? () => _runQuickOperation(
             activePoint: activePoint,
             items: invState.items,
             people: activePeople,
             type: MovementType.customerReturn,
           )
         : null;
-    final onInternalUse = canSell
-        ? () => _openQuickOperation(
-            context,
+    final onInternalUse = canOperate
+        ? () => _runQuickOperation(
             activePoint: activePoint,
             items: invState.items,
             people: activePeople,
             type: MovementType.internalUse,
           )
         : null;
+    final sessions = buildSalesSessionFlows(
+      context: context,
+      activePoint: activePoint,
+      attendingPeople: attendingPeople,
+      openSession: openSession,
+      openShift: openShift,
+      activeOperatorName: activeOperatorName,
+      hasSyncedReports: hasSyncedReports,
+      hasItems: invState.items.isNotEmpty,
+      onGoToPeople: widget.onGoToPeople,
+    );
+    final onOpenSession = sessions.onOpenSession;
+    final onSwitchShift = sessions.onSwitchShift;
+    final onCloseSession = sessions.onCloseSession;
 
-    final onHideSales = _showSalesList && invState.items.isNotEmpty
-        ? () => _setShowSalesList(false)
-        : null;
-
-    final onOpenSession =
-        activePoint.isActive &&
-            invState.items.isNotEmpty &&
-            hasSyncedReports &&
-            openSession == null
-        ? () => runOpenWorkSessionFlow(
-            context: context,
-            servicePointName: activePoint.name,
-            people: attendingPeople,
-            onGoToPeople: widget.onGoToPeople,
-            timezoneId: activePoint.timezone,
-            onSubmit: ({description, operatorPersonId, required openedAt}) =>
-                context.read<ReportsCubit>().openWorkSession(
-                  servicePointId: activePoint.id,
-                  description: description,
-                  operatorPersonId: operatorPersonId,
-                  shiftLabel: description,
-                  openedAt: openedAt,
-                ),
-          )
-        : null;
-
-    final onSwitchShift = activePoint.isActive && openSession != null
-        ? () => runSwitchWorkShiftFlow(
-            context: context,
-            servicePointName: activePoint.name,
-            people: attendingPeople,
-            onGoToPeople: widget.onGoToPeople,
-            currentShift: openShift,
-            currentOperatorName: activeOperatorName,
-            timezoneId: activePoint.timezone,
-            onSubmit: ({personId, label, required switchedAt}) =>
-                context.read<ReportsCubit>().switchWorkShift(
-                  servicePointId: activePoint.id,
-                  sessionId: openSession.id,
-                  personId: personId,
-                  label: label,
-                  switchedAt: switchedAt,
-                ),
-          )
-        : null;
-
-    final onCloseSession = activePoint.isActive && openSession != null
-        ? () => runCloseWorkSessionFlow(
-            context: context,
-            session: openSession,
-            timezoneId: activePoint.timezone,
-            onConfirmClose: () => context.read<ReportsCubit>().closeWorkSession(
-              servicePointId: activePoint.id,
-              sessionId: openSession.id,
-            ),
-          )
-        : null;
+    Future<void> openCartSheet() => showSaleCartSheet(
+      context: context,
+      cubit: context.read<SaleCartCubit>(),
+      people: activePeople,
+      hasOpenSession: hasOpenSession,
+      isSubmitting: _isCheckingOut,
+      onCheckout: () => _handleCheckout(
+        activePoint: activePoint,
+        hasOpenSession: hasOpenSession,
+        activePeople: activePeople,
+        onStartSession: onOpenSession,
+      ),
+      onStartSession: onOpenSession,
+    );
 
     return BlocListener<InventoryCubit, InventoryState>(
-      listenWhen: (prev, curr) =>
-          prev.recentMovements != curr.recentMovements ||
-          prev.items != curr.items,
-      listener: (context, _) {
+      listenWhen: (prev, curr) => prev.recentMovements != curr.recentMovements || prev.items != curr.items,
+      listener: (context, state) {
         context.read<ReportsCubit>().loadForServicePoint(activePoint.id);
+        context.read<SaleCartCubit>().syncInventory(state.items, servicePointId: activePoint.id);
       },
       child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        floatingActionButton: compact && canSell
-            ? AppSpeedDialFab(
-                heroTag: 'fab_sales_ops',
-                resetKey: activePoint.id,
-                actions: [
-                  AppSpeedDialAction(
-                    icon: Icons.add_shopping_cart_rounded,
-                    label: 'Nueva venta',
-                    onTap: onNewSale!,
-                  ),
-                  AppSpeedDialAction(
-                    icon: Icons.assignment_return_outlined,
-                    label: 'Devolución de cliente',
-                    onTap: onCustomerReturn!,
-                  ),
-                ],
-              )
+        bottomNavigationBar: compact && cartState.hasItems
+            ? SaleCartSummaryBar(state: cartState, onTap: openCartSheet)
             : null,
         body: Column(
           children: [
@@ -310,11 +295,9 @@ class _SalesViewState extends State<SalesView> {
               subtitle: compact ? mobileSubtitle : null,
               trailing: compact
                   ? buildSalesMobileOverflowMenu(
-                      onNewSale: onNewSale,
                       onCustomerReturn: onCustomerReturn,
                       onInternalUse: onInternalUse,
                       onOpenSalesHistory: widget.onOpenSalesHistory,
-                      onHideSales: onHideSales,
                       onSwitchShift: onSwitchShift,
                       onCloseSession: onCloseSession,
                     )
@@ -323,125 +306,63 @@ class _SalesViewState extends State<SalesView> {
               actions: compact
                   ? const []
                   : buildSalesDesktopHeaderActions(
-                      onNewSale: onNewSale,
                       onCustomerReturn: onCustomerReturn,
                       onInternalUse: onInternalUse,
                       onOpenSalesHistory: widget.onOpenSalesHistory,
-                      onHideSales: onHideSales,
                       onSwitchShift: onSwitchShift,
                       onCloseSession: onCloseSession,
                     ),
             ),
             Expanded(
               child: BlocBuilder<ReportsCubit, ReportsState>(
-                builder: (context, reportsState) {
+                builder: (context, currentReports) {
                   if (invState.status == InventoryStatus.failure) {
-                    return ContentBounds(
-                      child: GenericEmptyState(
-                        icon: Icons.error_outline_rounded,
-                        title: 'No se pudo cargar el inventario',
-                        subtitle:
-                            invState.errorMessage ??
-                            'Ocurrió un error al consultar.',
-                        actionLabel: 'Reintentar',
-                        onAction: () => context
-                            .read<InventoryCubit>()
-                            .loadForServicePoint(activePoint.id),
-                        isError: true,
-                      ),
+                    return GenericEmptyState(
+                      icon: Icons.error_outline_rounded,
+                      title: 'No se pudo cargar el inventario',
+                      subtitle: invState.errorMessage ?? 'Ocurrió un error al consultar.',
+                      actionLabel: 'Reintentar',
+                      onAction: () => context.read<InventoryCubit>().loadForServicePoint(activePoint.id),
+                      isError: true,
                     );
                   }
-                  if (reportsState.status == ReportsStatus.initial ||
-                      reportsState.status == ReportsStatus.loading ||
-                      reportsState.servicePointId != activePoint.id ||
-                      invState.servicePointId != activePoint.id) {
+                  if (currentReports.status == ReportsStatus.initial ||
+                      currentReports.status == ReportsStatus.loading ||
+                      currentReports.servicePointId != activePoint.id ||
+                      !isInventorySynced) {
                     return const Center(child: CircularProgressIndicator());
                   }
-                  if (reportsState.status == ReportsStatus.failure) {
-                    return ContentBounds(
-                      child: GenericEmptyState(
-                        icon: Icons.error_outline_rounded,
-                        title: 'No se pudieron cargar las ventas',
-                        subtitle:
-                            reportsState.errorMessage ??
-                            'Ocurrió un error al consultar.',
-                        actionLabel: 'Reintentar',
-                        onAction: () => context
-                            .read<ReportsCubit>()
-                            .loadForServicePoint(activePoint.id),
-                        isError: true,
-                      ),
+                  if (currentReports.status == ReportsStatus.failure) {
+                    return GenericEmptyState(
+                      icon: Icons.error_outline_rounded,
+                      title: 'No se pudieron cargar las ventas',
+                      subtitle: currentReports.errorMessage ?? 'Ocurrió un error al consultar.',
+                      actionLabel: 'Reintentar',
+                      onAction: () => context.read<ReportsCubit>().loadForServicePoint(activePoint.id),
+                      isError: true,
                     );
                   }
 
-                  // Solo se muestran ventas y devoluciones de la sesión activa actual.
-                  final scopeSales = openSession == null
-                      ? const <MovementLogEntry>[]
-                      : reportsState.movementLog
-                            .where(
-                              (e) =>
-                                  (e.movement.type == MovementType.sale ||
-                                      e.movement.type ==
-                                          MovementType.customerReturn) &&
-                                  e.movement.sessionId == openSession.id,
-                            )
-                            .toList(growable: false);
+                  // Solo se ofertan productos activos con existencia en Venta.
+                  final sellableItems = sellableItemsFor(invState.items);
+                  final countByCategory = countSellableByCategory(sellableItems);
+                  final filtered = filterSellableItems(
+                    sellableItems,
+                    query: _searchQuery,
+                    categoryIds: _selectedCategoryIds,
+                  );
 
-                  final countByCategory = <int, int>{};
-                  for (final entry in scopeSales) {
-                    countByCategory[entry.product.categoryId] =
-                        (countByCategory[entry.product.categoryId] ?? 0) + 1;
-                  }
-
-                  final query = _searchQuery.trim().toLowerCase();
-                  final filtered = scopeSales
-                      .where((entry) {
-                        if (_selectedCategoryIds.isNotEmpty &&
-                            !_selectedCategoryIds.contains(
-                              entry.product.categoryId,
-                            )) {
-                          return false;
-                        }
-                        if (query.isNotEmpty) {
-                          return ProductSkuGenerator.matchesSearchTokens(
-                            query,
-                            [
-                              entry.product.sku,
-                              entry.product.name,
-                              entry.categoryName,
-                              entry.person?.displayName ?? 'cliente general',
-                            ],
-                          );
-                        }
-                        return true;
-                      })
-                      .toList(growable: false);
-
-                  var totalMoney = Money.zero;
-                  var hasMoney = false;
-                  for (final entry in filtered) {
-                    if (entry.movement.totalCost != null) {
-                      if (entry.movement.type == MovementType.customerReturn) {
-                        totalMoney = totalMoney - entry.movement.totalCost!;
-                      } else {
-                        totalMoney = totalMoney + entry.movement.totalCost!;
-                      }
-                      hasMoney = true;
-                    }
-                  }
-
+                  final narrowPane = MediaQuery.sizeOf(context).width < 700;
+                  final horizontalPad = compact || narrowPane ? AppInsets.lg : AppInsets.xl;
                   final toolbar = AppListToolbar(
                     count: filtered.length,
-                    countLabel: filtered.length == 1 ? 'venta' : 'ventas',
+                    countLabel: filtered.length == 1 ? 'producto' : 'productos',
                     showCounter: !compact,
-                    subtitle: hasMoney
-                        ? 'Total registrado: ${Formatters.formatMoney(totalMoney)}'
-                        : 'En ${activePoint.name}',
+                    subtitle: activePoint.name,
                     searchBar: SmartSearchBar(
                       controller: _searchController,
-                      labelText: 'Buscar venta por SKU, producto o cliente',
-                      onChanged: (value) =>
-                          setState(() => _searchQuery = value),
+                      labelText: 'Buscar producto por SKU, nombre o categoría',
+                      onChanged: (value) => setState(() => _searchQuery = value),
                     ),
                     filterAnchor: SalesFilterAnchor(
                       activeCount: _activeFilterCount,
@@ -449,37 +370,65 @@ class _SalesViewState extends State<SalesView> {
                       activeCategories: activeCategories,
                       countByCategory: countByCategory,
                       filteredCount: filtered.length,
-                      totalCount: scopeSales.length,
-                      onCategoriesChanged: (ids) =>
-                          setState(() => _selectedCategoryIds = ids),
-                      onClearAll: () => setState(() {
-                        _selectedCategoryIds = const {};
-                      }),
+                      totalCount: sellableItems.length,
+                      onCategoriesChanged: (ids) => setState(() => _selectedCategoryIds = ids),
+                      onClearAll: () => setState(() => _selectedCategoryIds = const {}),
                     ),
                   );
 
-                  return ContentBounds(
-                    child: SalesListSection(
-                      toolbar: toolbar,
-                      activePoint: activePoint,
-                      invItems: invState.items,
-                      scopeSales: scopeSales,
-                      filtered: filtered,
-                      hasOpenSession: openSession != null,
-                      showSalesList: _showSalesList,
-                      onShowSales: () => _setShowSalesList(true),
-                      onGoToCatalog: widget.onGoToCatalog,
-                      onOpenSession: onOpenSession,
-                      onNewSale: onNewSale,
-                      onOpenSalesHistory: widget.onOpenSalesHistory,
-                      onClearFilters: () {
-                        _searchController.clear();
-                        setState(() {
-                          _searchQuery = '';
-                          _selectedCategoryIds = const {};
-                        });
-                      },
-                    ),
+                  final catalogPane = SalesCatalogPane(
+                    toolbar: toolbar,
+                    allItems: invState.items,
+                    sellableItems: sellableItems,
+                    filtered: filtered,
+                    hasOpenSession: hasOpenSession,
+                    onOpenSession: onOpenSession,
+                    onGoToCatalog: widget.onGoToCatalog,
+                    onGoToInventory: widget.onGoToInventory,
+                    onClearFilters: _clearFilters,
+                    cartQuantityFor: (productId) => cartState.lineFor(productId)?.quantity,
+                    onAdd: _addToCart,
+                    horizontalPadding: horizontalPad,
+                  );
+
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final showPanel = !compact && cartState.hasItems;
+                      if (!showPanel) return catalogPane;
+                      final panelWidth = constraints.maxWidth >= 1100
+                          ? 380.0
+                          : constraints.maxWidth >= 840
+                          ? 340.0
+                          : 300.0;
+                      return Row(
+                        children: [
+                          Expanded(child: catalogPane),
+                          const VerticalDivider(width: 1),
+                          SizedBox(
+                            width: panelWidth,
+                            child: SaleCartPanel(
+                              state: cartState,
+                              people: activePeople,
+                              enabled: !_isCheckingOut,
+                              isSubmitting: _isCheckingOut || invState.isSubmitting,
+                              hasOpenSession: hasOpenSession,
+                              onCheckout: () => _handleCheckout(
+                                activePoint: activePoint,
+                                hasOpenSession: hasOpenSession,
+                                activePeople: activePeople,
+                                onStartSession: onOpenSession,
+                              ),
+                              onStartSession: onOpenSession,
+                              onClear: () => context.read<SaleCartCubit>().clear(),
+                              onPersonSelected: (id) => context.read<SaleCartCubit>().selectPerson(id),
+                              onIncrement: _incrementLine,
+                              onDecrement: _decrementLine,
+                              onRemove: (id) => context.read<SaleCartCubit>().removeItem(id),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   );
                 },
               ),

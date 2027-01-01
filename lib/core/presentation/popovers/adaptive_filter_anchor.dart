@@ -145,37 +145,50 @@ class _AdaptiveFilterAnchorState extends State<AdaptiveFilterAnchor> {
             borderRadius: BorderRadius.circular(AppRadii.field),
           ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(widget.icon, size: 18),
-            const SizedBox(width: AppInsets.sm),
-            Text(widget.label, style: theme.textTheme.labelLarge),
-            if (hasActive) ...[
-              const SizedBox(width: AppInsets.sm),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppInsets.sm,
-                  vertical: AppInsets.xs / 2,
-                ),
-                decoration: BoxDecoration(
-                  color: colorScheme.primary,
-                  borderRadius: BorderRadius.circular(AppRadii.pill),
-                ),
-                child: Text(
-                  '${widget.activeCount}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onPrimary,
-                    fontWeight: FontWeight.w600,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final label = Text(
+              widget.label,
+              style: theme.textTheme.labelLarge,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            );
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(widget.icon, size: 18),
+                const SizedBox(width: AppInsets.sm),
+                if (constraints.hasBoundedWidth)
+                  Flexible(child: label)
+                else
+                  label,
+                if (hasActive) ...[
+                  const SizedBox(width: AppInsets.sm),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppInsets.sm,
+                      vertical: AppInsets.xs / 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.primary,
+                      borderRadius: BorderRadius.circular(AppRadii.pill),
+                    ),
+                    child: Text(
+                      '${widget.activeCount}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            ],
-            if (showChevron) ...[
-              const SizedBox(width: AppInsets.xs),
-              const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
-            ],
-          ],
+                ],
+                if (showChevron) ...[
+                  const SizedBox(width: AppInsets.xs),
+                  const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );

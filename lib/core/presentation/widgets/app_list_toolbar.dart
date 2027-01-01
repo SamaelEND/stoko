@@ -78,6 +78,9 @@ class AppListToolbar extends StatelessWidget {
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 600;
         if (compact) {
+          final stackSearchAndFilter =
+              constraints.maxWidth < 360 ||
+              MediaQuery.textScalerOf(context).scale(1) > 1.35;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
@@ -86,15 +89,22 @@ class AppListToolbar extends StatelessWidget {
                 counterWidget,
                 const SizedBox(height: AppInsets.sm),
               ],
-              Row(
-                children: [
-                  Expanded(child: searchBar),
-                  if (filterAnchor != null) ...[
-                    const SizedBox(width: AppInsets.sm),
-                    filterAnchor!,
-                  ],
+              if (stackSearchAndFilter) ...[
+                searchBar,
+                if (filterAnchor != null) ...[
+                  const SizedBox(height: AppInsets.sm),
+                  Align(alignment: Alignment.centerLeft, child: filterAnchor!),
                 ],
-              ),
+              ] else
+                Row(
+                  children: [
+                    Expanded(child: searchBar),
+                    if (filterAnchor != null) ...[
+                      const SizedBox(width: AppInsets.sm),
+                      filterAnchor!,
+                    ],
+                  ],
+                ),
             ],
           );
         }

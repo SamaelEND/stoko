@@ -4,7 +4,7 @@
 | :--- | :--- | :--- |
 | `catalogs_dao.dart` | DAO y `*DaoParams` para CRUD de categorías, productos y personal. | En repositorios de catálogos y pruebas de integridad. |
 | `service_points_dao.dart` | DAO y `*DaoParams` para puntos de servicio y consulta de saldos. | En repositorios de puntos de servicio e inventario. |
-| `movements_dao.dart` | DAO transaccional para registrar, consultar y anular movimientos actualizando `point_stocks`. | En repositorios de inventario, bitácora y operaciones atómicas. |
+| `movements_dao.dart` | DAO transaccional para registrar movimientos y ventas multi-línea (`recordSale`), consultar movimientos y actualizar `point_stocks` de forma atómica. | En repositorios de inventario, bitácora y Punto de Venta. |
 | `reports_dao.dart` | DAO con agregaciones SQL exactas en milésimas y centavos (totales por producto y consumo por personal). | En repositorios de reportes y cuadrante de cuadre. |
 | `work_sessions_dao.dart` | DAO transaccional para abrir, cerrar y listar sesiones de trabajo por punto de servicio. | En `ServicePointsRepositoryImpl` y pruebas de sesiones. |
 | `expenses_dao.dart` | DAO de gastos y categorías de gasto: CRUD, inserción transaccional con auto-asociación a la sesión abierta, filtros por período (fecha efectiva `COALESCE(opened_at, created_at)`) y agregados por categoría. | En `ExpensesRepositoryImpl` y pruebas de gastos. |

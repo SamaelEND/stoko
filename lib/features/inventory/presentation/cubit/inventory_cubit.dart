@@ -13,12 +13,14 @@ class InventoryCubit extends Cubit<InventoryState> {
     required this._getPointInventory,
     required this._getRecentMovements,
     required this._registerMovement,
+    required this._registerSale,
     required this._registerPhysicalCount,
   }) : super(const InventoryState());
 
   final GetPointInventoryUseCase _getPointInventory;
   final GetRecentMovementsUseCase _getRecentMovements;
   final RegisterMovementUseCase _registerMovement;
+  final RegisterSaleUseCase _registerSale;
   final RegisterPhysicalCountUseCase _registerPhysicalCount;
 
   Future<void> loadForServicePoint(int? servicePointId) async {
@@ -48,6 +50,30 @@ class InventoryCubit extends Cubit<InventoryState> {
     emit(state.copyWith(isSubmitting: true, clearError: true));
 
     final result = await _registerMovement(request);
+    if (isClosed) {
+      return switch (result) {
+        FailureResult(:final failure) => failure.message,
+        Success() => null,
+      };
+    }
+    switch (result) {
+      case FailureResult(:final failure):
+        emit(state.copyWith(isSubmitting: false));
+        return failure.message;
+      case Success():
+        await _reloadData(request.servicePointId);
+        return null;
+    }
+  }
+
+  /// Registra una venta multi-artículo atómica y recarga el inventario del punto.
+  Future<String?> registerSale(RegisterSaleRequest request) async {
+    if (state.isSubmitting) {
+      return 'Ya hay una operación en curso.';
+    }
+    emit(state.copyWith(isSubmitting: true, clearError: true));
+
+    final result = await _registerSale(request);
     if (isClosed) {
       return switch (result) {
         FailureResult(:final failure) => failure.message,

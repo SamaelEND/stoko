@@ -42,6 +42,24 @@ abstract final class InventoryMappers {
     );
   }
 
+  static RecordSaleDaoParams toRecordSaleDaoParams(RecordSaleParams params) {
+    return RecordSaleDaoParams(
+      servicePointId: params.servicePointId,
+      personId: params.personId,
+      lines: params.lines
+          .map(
+            (line) => RecordSaleLineDaoParams(
+              productId: line.productId,
+              quantityThousandths: QuantityMapper.toThousandths(line.quantity),
+              totalCostCents: MoneyMapper.toCents(line.totalCost),
+            ),
+          )
+          .toList(growable: false),
+      note: params.note,
+      createdAt: params.createdAt,
+    );
+  }
+
   static RecordMovementDaoParams toRecordDaoParams(
     RecordMovementParams params,
   ) {

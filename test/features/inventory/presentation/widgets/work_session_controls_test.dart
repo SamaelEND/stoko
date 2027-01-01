@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:stoko/core/presentation/widgets/app_page_header.dart';
 import 'package:stoko/core/theme/app_theme.dart';
 import 'package:stoko/features/catalogs/domain/entities/person.dart';
-import 'package:stoko/features/inventory/presentation/widgets/sale_row_card.dart';
+import 'package:stoko/features/inventory/presentation/widgets/sales_header_actions.dart';
 import 'package:stoko/features/inventory/presentation/widgets/work_session_controls.dart';
 import 'package:stoko/features/service_points/domain/entities/work_session.dart';
 import 'package:stoko/features/service_points/domain/entities/work_shift.dart';
@@ -239,9 +239,7 @@ void main() {
                       ),
                     ],
                     actions: buildSalesDesktopHeaderActions(
-                      onNewSale: () {},
                       onInternalUse: () {},
-                      onHideSales: () {},
                       onCloseSession: () => closedTapped = true,
                     ),
                   ),
@@ -274,11 +272,11 @@ void main() {
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
 
-      // Menú de tres puntitos contiene Uso interno, Ocultar ventas y Cerrar sesión
+      // Menú de tres puntitos contiene Uso interno y Cerrar sesión
       await tester.tap(find.byTooltip('Más opciones'));
       await tester.pumpAndSettle();
       expect(find.text('Uso interno'), findsOneWidget);
-      expect(find.text('Ocultar ventas'), findsOneWidget);
+      expect(find.text('Ocultar ventas'), findsNothing);
       expect(find.text('Cerrar sesión'), findsOneWidget);
 
       await tester.tap(find.text('Cerrar sesión'));
@@ -330,7 +328,6 @@ void main() {
                       ],
                       trailing: size.width < 600
                           ? buildSalesMobileOverflowMenu(
-                              onNewSale: () {},
                               onInternalUse: () {},
                               onCloseSession: () {},
                             )
@@ -338,9 +335,7 @@ void main() {
                       actions: size.width < 600
                           ? const []
                           : buildSalesDesktopHeaderActions(
-                              onNewSale: () {},
                               onInternalUse: () {},
-                              onHideSales: () {},
                               onCloseSession: () {},
                             ),
                     ),

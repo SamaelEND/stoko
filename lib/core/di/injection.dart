@@ -23,6 +23,7 @@ import '../../features/inventory/data/repositories/inventory_repository_impl.dar
 import '../../features/inventory/domain/repositories/inventory_repository.dart';
 import '../../features/inventory/domain/usecases/inventory_usecases.dart';
 import '../../features/inventory/presentation/cubit/inventory_cubit.dart';
+import '../../features/inventory/presentation/cubit/sale_cart_cubit.dart';
 import '../../features/reports/data/repositories/reports_repository_impl.dart';
 import '../../features/reports/domain/repositories/reports_repository.dart';
 import '../../features/reports/domain/usecases/report_usecases.dart';
@@ -313,6 +314,11 @@ Future<void> configureDependencies({
       () => RegisterMovementUseCase(getIt<InventoryRepository>()),
     );
   }
+  if (!getIt.isRegistered<RegisterSaleUseCase>()) {
+    getIt.registerLazySingleton<RegisterSaleUseCase>(
+      () => RegisterSaleUseCase(getIt<InventoryRepository>()),
+    );
+  }
   if (!getIt.isRegistered<RegisterPhysicalCountUseCase>()) {
     getIt.registerLazySingleton<RegisterPhysicalCountUseCase>(
       () => RegisterPhysicalCountUseCase(getIt<InventoryRepository>()),
@@ -324,11 +330,14 @@ Future<void> configureDependencies({
         getPointInventory: getIt<GetPointInventoryUseCase>(),
         getRecentMovements: getIt<GetRecentMovementsUseCase>(),
         registerMovement: getIt<RegisterMovementUseCase>(),
+        registerSale: getIt<RegisterSaleUseCase>(),
         registerPhysicalCount: getIt<RegisterPhysicalCountUseCase>(),
       ),
     );
   }
-
+  if (!getIt.isRegistered<SaleCartCubit>()) {
+    getIt.registerFactory<SaleCartCubit>(SaleCartCubit.new);
+  }
   // Feature: Expenses
   if (!getIt.isRegistered<ExpensesRepository>()) {
     getIt.registerLazySingleton<ExpensesRepository>(

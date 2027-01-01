@@ -55,6 +55,78 @@ final class RecordMovementParams extends Equatable {
   ];
 }
 
+/// Línea ya validada de una venta múltiple lista para persistirse.
+final class RecordSaleLineParams extends Equatable {
+  const RecordSaleLineParams({
+    required this.productId,
+    required this.quantity,
+    required this.totalCost,
+  });
+
+  final int productId;
+  final Quantity quantity;
+  final Money totalCost;
+
+  @override
+  List<Object?> get props => [productId, quantity, totalCost];
+}
+
+/// Parámetros transaccionales para registrar una venta con varias líneas.
+final class RecordSaleParams extends Equatable {
+  const RecordSaleParams({
+    required this.servicePointId,
+    this.personId,
+    required this.lines,
+    this.note,
+    required this.createdAt,
+  });
+
+  final int servicePointId;
+  final int? personId;
+  final List<RecordSaleLineParams> lines;
+  final String? note;
+  final DateTime createdAt;
+
+  @override
+  List<Object?> get props => [servicePointId, personId, lines, note, createdAt];
+}
+
+/// Línea de carrito solicitada para registrar una venta (precio unitario de catálogo).
+final class RegisterSaleLineRequest extends Equatable {
+  const RegisterSaleLineRequest({
+    required this.product,
+    required this.quantity,
+    required this.unitPrice,
+  });
+
+  final Product product;
+  final Quantity quantity;
+  final Money unitPrice;
+
+  @override
+  List<Object?> get props => [product, quantity, unitPrice];
+}
+
+/// Solicitud de negocio para registrar una venta completa desde el carrito.
+final class RegisterSaleRequest extends Equatable {
+  const RegisterSaleRequest({
+    required this.servicePointId,
+    this.personId,
+    required this.lines,
+    this.note,
+    required this.createdAt,
+  });
+
+  final int servicePointId;
+  final int? personId;
+  final List<RegisterSaleLineRequest> lines;
+  final String? note;
+  final DateTime createdAt;
+
+  @override
+  List<Object?> get props => [servicePointId, personId, lines, note, createdAt];
+}
+
 /// Solicitud de negocio para registrar un movimiento (admite captura en empaque o unidad base).
 final class RegisterMovementRequest extends Equatable {
   const RegisterMovementRequest({
@@ -152,4 +224,6 @@ abstract interface class InventoryRepository {
   });
 
   Future<Result<Movement>> recordMovement(RecordMovementParams params);
+
+  Future<Result<List<Movement>>> recordSale(RecordSaleParams params);
 }

@@ -56,6 +56,40 @@ final class RecordMovementDaoParams extends Equatable {
   ];
 }
 
+final class RecordSaleLineDaoParams extends Equatable {
+  const RecordSaleLineDaoParams({
+    required this.productId,
+    required this.quantityThousandths,
+    required this.totalCostCents,
+  });
+
+  final int productId;
+  final int quantityThousandths;
+  final int totalCostCents;
+
+  @override
+  List<Object?> get props => [productId, quantityThousandths, totalCostCents];
+}
+
+final class RecordSaleDaoParams extends Equatable {
+  const RecordSaleDaoParams({
+    required this.servicePointId,
+    this.personId,
+    required this.lines,
+    this.note,
+    required this.createdAt,
+  });
+
+  final int servicePointId;
+  final int? personId;
+  final List<RecordSaleLineDaoParams> lines;
+  final String? note;
+  final DateTime createdAt;
+
+  @override
+  List<Object?> get props => [servicePointId, personId, lines, note, createdAt];
+}
+
 final class MovementFilterDaoParams extends Equatable {
   const MovementFilterDaoParams({
     required this.servicePointId,
@@ -226,6 +260,112 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
         );
       }
 
+      return created;
+    });
+  }
+
+  /// Registra una venta completa en una sola transacción: inserta un movimiento
+  /// de tipo `SALE` por línea y descuenta stock de Venta o revierte todo si falla.
+  Future<List<MovementData>> recordSale(RecordSaleDaoParams params) {
+    if (params.lines.isEmpty) {
+      throw ArgumentError('La venta debe incluir al menos un producto.');
+    }
+    for (final line in params.lines) {
+      if (line.quantityThousandths <= 0) {
+        throw ArgumentError('La cantidad de cada línea debe ser mayor a cero.');
+      }
+      if (line.totalCostCents < 0) {
+        throw ArgumentError('El total de cada línea no puede ser negativo.');
+      }
+    }
+
+    return transaction(() async {
+      final point =
+          await (select(servicePoints)
+                ..where((table) => table.id.equals(params.servicePointId)))
+              .getSingleOrNull();
+      if (point == null) {
+        throw StateError('El punto de servicio no existe.');
+      }
+      if (point.status != ServicePointStatus.active.dbValue) {
+        throw StateError(
+          'No se puede registrar un movimiento en un punto cerrado.',
+        );
+      }
+
+      final openSession =
+          await (select(workSessions)
+                ..where(
+                  (table) =>
+                      table.servicePointId.equals(params.servicePointId) &
+                      table.closedAt.isNull(),
+                )
+                ..orderBy([(table) => OrderingTerm.desc(table.id)])
+                ..limit(1))
+              .getSingleOrNull();
+      final openShift = openSession == null
+          ? null
+          : await (select(workShifts)
+                  ..where(
+                    (table) =>
+                        table.sessionId.equals(openSession.id) &
+                        table.closedAt.isNull(),
+                  )
+                  ..orderBy([(table) => OrderingTerm.desc(table.id)])
+                  ..limit(1))
+                .getSingleOrNull();
+
+      final created = <MovementData>[];
+      for (final line in params.lines) {
+        final stock = await _getOrCreatePointStock(
+          servicePointId: params.servicePointId,
+          productId: line.productId,
+        );
+        final deltas = _computeDeltas(
+          type: MovementType.sale,
+          zone: StockZone.sales,
+          quantityThousandths: line.quantityThousandths,
+          isPositive: true,
+        );
+        final nextWarehouse =
+            stock.warehouseStockThousandths + deltas.warehouseDelta;
+        final nextSales = stock.salesStockThousandths + deltas.salesDelta;
+        if (nextWarehouse < 0) {
+          throw StateError(
+            'Stock insuficiente en Bodega para este movimiento.',
+          );
+        }
+        if (nextSales < 0) {
+          throw StateError('Stock insuficiente en Venta para este movimiento.');
+        }
+
+        await (update(
+          pointStocks,
+        )..where((table) => table.id.equals(stock.id))).write(
+          PointStocksCompanion(
+            warehouseStockThousandths: Value(nextWarehouse),
+            salesStockThousandths: Value(nextSales),
+          ),
+        );
+
+        final row = await into(movements).insertReturning(
+          MovementsCompanion.insert(
+            servicePointId: params.servicePointId,
+            productId: line.productId,
+            personId: Value(params.personId),
+            sessionId: Value(openSession?.id),
+            shiftId: Value(openShift?.id),
+            type: MovementType.sale.dbValue,
+            zone: StockZone.sales.dbValue,
+            quantityThousandths: line.quantityThousandths,
+            isPositive: const Value(true),
+            totalCostCents: Value(line.totalCostCents),
+            note: Value(params.note),
+            createdAt: params.createdAt.toUtc(),
+          ),
+        );
+        created.add(row);
+      }
       return created;
     });
   }

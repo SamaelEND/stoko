@@ -1,5 +1,6 @@
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/result.dart';
+import '../../../../core/value_objects/money.dart';
 import '../../../../core/value_objects/quantity.dart';
 import '../entities/inventory_item.dart';
 import '../entities/movement.dart';
@@ -150,6 +151,96 @@ class RegisterMovementUseCase {
       );
     }
     return null;
+  }
+}
+
+/// Valida y registra una venta multi-artículo de forma atómica desde el carrito.
+class RegisterSaleUseCase {
+  const RegisterSaleUseCase(this._repository);
+
+  final InventoryRepository _repository;
+
+  Future<Result<List<Movement>>> call(RegisterSaleRequest request) async {
+    if (request.servicePointId <= 0) {
+      return const FailureResult(
+        ValidationFailure('Selecciona un punto de servicio válido.'),
+      );
+    }
+    if (request.lines.isEmpty) {
+      return const FailureResult(
+        ValidationFailure('Agrega al menos un producto al carrito.'),
+      );
+    }
+
+    final aggregateByProduct = <int, Quantity>{};
+    final productNames = <int, String>{};
+    final lines = <RecordSaleLineParams>[];
+
+    for (final line in request.lines) {
+      if (!line.quantity.isPositive) {
+        return FailureResult(
+          ValidationFailure(
+            'La cantidad de ${line.product.name} debe ser mayor a cero.',
+          ),
+        );
+      }
+      if (!line.product.allowDecimals && !line.quantity.value.isInteger) {
+        return FailureResult(
+          ValidationFailure(
+            '${line.product.name} no permite decimales; ajusta la cantidad.',
+          ),
+        );
+      }
+      if (line.unitPrice.isNegative) {
+        return const FailureResult(
+          ValidationFailure('El precio de venta no puede ser negativo.'),
+        );
+      }
+
+      final previous = aggregateByProduct[line.product.id] ?? Quantity.zero;
+      aggregateByProduct[line.product.id] = previous + line.quantity;
+      productNames[line.product.id] = line.product.name;
+      lines.add(
+        RecordSaleLineParams(
+          productId: line.product.id,
+          quantity: line.quantity,
+          // El subtotal se calcula exacto y se redondea a centavos con Money.
+          totalCost: Money(line.unitPrice.value * line.quantity.value),
+        ),
+      );
+    }
+
+    // Valida stock disponible en Venta por producto (aunque se repita en líneas).
+    for (final entry in aggregateByProduct.entries) {
+      final stockResult = await _repository.getProductStock(
+        servicePointId: request.servicePointId,
+        productId: entry.key,
+      );
+      if (stockResult case FailureResult(:final failure)) {
+        return FailureResult(failure);
+      }
+      final stock = (stockResult as Success<PointStock?>).value;
+      final available = stock?.salesStock ?? Quantity.zero;
+      if (available.compareTo(entry.value) < 0) {
+        final productName = productNames[entry.key] ?? 'el producto';
+        return FailureResult(
+          ValidationFailure(
+            'Stock insuficiente en Venta para $productName '
+            '(disponible: ${available.toString()}).',
+          ),
+        );
+      }
+    }
+
+    return _repository.recordSale(
+      RecordSaleParams(
+        servicePointId: request.servicePointId,
+        personId: request.personId,
+        lines: lines,
+        note: _normalizeNote(request.note),
+        createdAt: request.createdAt,
+      ),
+    );
   }
 }
 

@@ -8,6 +8,7 @@ import '../../features/catalogs/presentation/views/people_view.dart';
 import '../../features/expenses/presentation/cubit/expenses_cubit.dart';
 import '../../features/expenses/presentation/views/expenses_hub_view.dart';
 import '../../features/inventory/presentation/cubit/inventory_cubit.dart';
+import '../../features/inventory/presentation/cubit/sale_cart_cubit.dart';
 import '../../features/inventory/presentation/views/inventory_hub_view.dart';
 import '../../features/inventory/presentation/views/sales_view.dart';
 import '../../features/reports/presentation/cubit/reports_cubit.dart';
@@ -169,6 +170,9 @@ GoRouter buildAppRouter({
                       BlocProvider<ExpensesCubit>(
                         create: (_) => getIt<ExpensesCubit>(),
                       ),
+                    BlocProvider<SaleCartCubit>(
+                      create: (_) => getIt<SaleCartCubit>(),
+                    ),
                     if (reportsCubit != null)
                       BlocProvider<ReportsCubit>.value(value: reportsCubit)
                     else
@@ -199,6 +203,8 @@ GoRouter buildAppRouter({
                   context.go(AppNavigationRoutes.servicePoints),
               onGoToCatalog: () =>
                   context.go(AppNavigationRoutes.inventoryCatalog),
+              onGoToInventory: () =>
+                  context.go(AppNavigationRoutes.inventoryStock),
               onOpenSalesHistory: () =>
                   context.go(AppNavigationRoutes.reportsSales),
               onGoToPeople: () => context.go(AppNavigationRoutes.people),

@@ -67,6 +67,7 @@ class AppModalLayout extends StatelessWidget {
     this.isDestructive = false,
     this.isSubmitting = false,
     this.showFooter = true,
+    this.headerAction,
   });
 
   final String title;
@@ -81,6 +82,7 @@ class AppModalLayout extends StatelessWidget {
   final bool isDestructive;
   final bool isSubmitting;
   final bool showFooter;
+  final Widget? headerAction;
 
   @override
   Widget build(BuildContext context) {
@@ -151,11 +153,17 @@ class AppModalLayout extends StatelessWidget {
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ],
                 ),
               ),
+              if (headerAction != null) ...[
+                const SizedBox(width: AppInsets.xs),
+                headerAction!,
+              ],
               if (!isBottomSheet)
                 IconButton(
                   tooltip: 'Cerrar',

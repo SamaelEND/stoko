@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stoko/core/database/app_database.dart';
 import 'package:stoko/core/database/daos/catalogs_dao.dart';
+import 'package:stoko/core/database/daos/movements_dao.dart';
 import 'package:stoko/core/database/daos/service_points_dao.dart';
 import 'package:stoko/core/error/result.dart';
 import 'package:stoko/core/value_objects/money.dart';
@@ -21,6 +22,7 @@ void main() {
   late AppDatabase db;
   late InventoryRepositoryImpl repository;
   late RegisterMovementUseCase registerMovement;
+  late RegisterSaleUseCase registerSale;
   late RegisterPhysicalCountUseCase registerPhysicalCount;
   late int pointId;
   late Product soda;
@@ -33,6 +35,7 @@ void main() {
       catalogsDao: db.catalogsDao,
     );
     registerMovement = RegisterMovementUseCase(repository);
+    registerSale = RegisterSaleUseCase(repository);
     registerPhysicalCount = RegisterPhysicalCountUseCase(repository);
 
     final category = await db.catalogsDao.insertCategory(
@@ -155,5 +158,121 @@ void main() {
     expect(item.salesStock, Quantity.fromInt(14));
     expect(item.product.effectivePackages, hasLength(2));
     expect(item.formatPackageEquivalent(Quantity.fromInt(24)), '1 Caja 24');
+  });
+
+  test('registra una venta multi-línea atómicamente y revierte todo si falta stock', () async {
+    final waterRow = await db.catalogsDao.insertProduct(
+      CreateProductDaoParams(
+        categoryId: soda.categoryId,
+        name: 'Agua 1L',
+        baseUnit: 'pza',
+        salePriceCents: 1000,
+      ),
+    );
+    final water = CatalogMappers.productFromData(waterRow);
+
+    await registerMovement(
+      RegisterMovementRequest(
+        servicePointId: pointId,
+        product: soda,
+        type: MovementType.purchase,
+        zone: StockZone.sales,
+        inputQuantity: Quantity.fromInt(4),
+        createdAt: DateTime(2026, 12, 10, 9),
+      ),
+    );
+    await registerMovement(
+      RegisterMovementRequest(
+        servicePointId: pointId,
+        product: water,
+        type: MovementType.purchase,
+        zone: StockZone.sales,
+        inputQuantity: Quantity.fromInt(2),
+        createdAt: DateTime(2026, 12, 10, 9, 5),
+      ),
+    );
+
+    // La segunda línea excede el stock de Agua: no debe persistirse ninguna.
+    final failed = await registerSale(
+      RegisterSaleRequest(
+        servicePointId: pointId,
+        lines: [
+          RegisterSaleLineRequest(
+            product: soda,
+            quantity: Quantity.fromInt(2),
+            unitPrice: Money.parse('30.00'),
+          ),
+          RegisterSaleLineRequest(
+            product: water,
+            quantity: Quantity.fromInt(3),
+            unitPrice: Money.parse('10.00'),
+          ),
+        ],
+        createdAt: DateTime(2026, 12, 10, 11),
+      ),
+    );
+    expect(failed, isA<FailureResult<List<Movement>>>());
+
+    var inventory = (await repository.getPointInventory(
+      pointId,
+    ) as Success<List<InventoryItem>>).value;
+    expect(
+      inventory.firstWhere((i) => i.product.id == soda.id).salesStock,
+      Quantity.fromInt(4),
+    );
+    expect(
+      inventory.firstWhere((i) => i.product.id == water.id).salesStock,
+      Quantity.fromInt(2),
+    );
+    expect(
+      await db.movementsDao.getMovements(
+        MovementFilterDaoParams(
+          servicePointId: pointId,
+          type: MovementType.sale,
+        ),
+      ),
+      isEmpty,
+    );
+
+    // Venta válida de dos productos en una sola transacción.
+    final ok = await registerSale(
+      RegisterSaleRequest(
+        servicePointId: pointId,
+        lines: [
+          RegisterSaleLineRequest(
+            product: soda,
+            quantity: Quantity.fromInt(2),
+            unitPrice: Money.parse('30.00'),
+          ),
+          RegisterSaleLineRequest(
+            product: water,
+            quantity: Quantity.fromInt(1),
+            unitPrice: Money.parse('10.00'),
+          ),
+        ],
+        note: 'Venta mostrador',
+        createdAt: DateTime(2026, 12, 10, 11, 10),
+      ),
+    );
+    expect(ok, isA<Success<List<Movement>>>());
+    final movements = (ok as Success<List<Movement>>).value;
+    expect(movements, hasLength(2));
+    expect(movements.every((m) => m.type == MovementType.sale), isTrue);
+    expect(movements.map((m) => m.totalCost), [
+      Money.parse('60.00'),
+      Money.parse('10.00'),
+    ]);
+
+    inventory = (await repository.getPointInventory(
+      pointId,
+    ) as Success<List<InventoryItem>>).value;
+    expect(
+      inventory.firstWhere((i) => i.product.id == soda.id).salesStock,
+      Quantity.fromInt(2),
+    );
+    expect(
+      inventory.firstWhere((i) => i.product.id == water.id).salesStock,
+      Quantity.fromInt(1),
+    );
   });
 }

@@ -132,6 +132,20 @@ class InventoryRepositoryImpl implements InventoryRepository {
     }
   }
 
+  @override
+  Future<Result<List<Movement>>> recordSale(RecordSaleParams params) async {
+    try {
+      final created = await _movementsDao.recordSale(
+        InventoryMappers.toRecordSaleDaoParams(params),
+      );
+      return Success(
+        created.map(InventoryMappers.movementFromData).toList(growable: false),
+      );
+    } catch (error) {
+      return FailureResult(_mapError(error));
+    }
+  }
+
   Failure _mapError(Object error) {
     if (error is StateError) {
       return ValidationFailure(error.message);

@@ -18,6 +18,7 @@ class _MockInventoryRepository extends Mock implements InventoryRepository {}
 void main() {
   late _MockInventoryRepository repository;
   late RegisterMovementUseCase registerUseCase;
+  late RegisterSaleUseCase registerSaleUseCase;
   late RegisterPhysicalCountUseCase physicalCountUseCase;
 
   final soda = Product(
@@ -48,11 +49,25 @@ void main() {
         createdAt: DateTime(2026),
       ),
     );
+    registerFallbackValue(
+      RecordSaleParams(
+        servicePointId: 1,
+        lines: [
+          RecordSaleLineParams(
+            productId: 1,
+            quantity: Quantity.fromInt(1),
+            totalCost: Money.parse('10.00'),
+          ),
+        ],
+        createdAt: DateTime(2026),
+      ),
+    );
   });
 
   setUp(() {
     repository = _MockInventoryRepository();
     registerUseCase = RegisterMovementUseCase(repository);
+    registerSaleUseCase = RegisterSaleUseCase(repository);
     physicalCountUseCase = RegisterPhysicalCountUseCase(repository);
   });
 
@@ -225,6 +240,164 @@ void main() {
       expect((result as FailureResult).failure, isA<ValidationFailure>());
       verifyNever(() => repository.recordMovement(any()));
     });
+  });
+
+  group('RegisterSaleUseCase', () {
+    test(
+      'valida stock agregado y calcula subtotales exactos por línea',
+      () async {
+        when(
+          () =>
+              repository.getProductStock(servicePointId: 1, productId: soda.id),
+        ).thenAnswer(
+          (_) async => Success(
+            PointStock(
+              id: 1,
+              servicePointId: 1,
+              productId: soda.id,
+              warehouseStock: Quantity.zero,
+              salesStock: Quantity.fromInt(5),
+            ),
+          ),
+        );
+        when(
+          () => repository.getProductStock(
+            servicePointId: 1,
+            productId: tortillas.id,
+          ),
+        ).thenAnswer(
+          (_) async => Success(
+            PointStock(
+              id: 2,
+              servicePointId: 1,
+              productId: tortillas.id,
+              warehouseStock: Quantity.zero,
+              salesStock: Quantity.parse('2'),
+            ),
+          ),
+        );
+        final movement = Movement(
+          id: 1,
+          servicePointId: 1,
+          productId: soda.id,
+          type: MovementType.sale,
+          zone: StockZone.sales,
+          quantity: Quantity.fromInt(2),
+          totalCost: Money.parse('30.00'),
+          createdAt: DateTime(2026),
+        );
+        when(() => repository.recordSale(any()))
+            .thenAnswer((_) async => Success([movement]));
+
+        final result = await registerSaleUseCase(
+          RegisterSaleRequest(
+            servicePointId: 1,
+            personId: 7,
+            lines: [
+              RegisterSaleLineRequest(
+                product: soda,
+                quantity: Quantity.fromInt(1),
+                unitPrice: Money.parse('15.00'),
+              ),
+              RegisterSaleLineRequest(
+                product: soda,
+                quantity: Quantity.fromInt(1),
+                unitPrice: Money.parse('15.00'),
+              ),
+              RegisterSaleLineRequest(
+                product: tortillas,
+                quantity: Quantity.parse('1.25'),
+                unitPrice: Money.parse('20.00'),
+              ),
+            ],
+            note: '  Mostrador  ',
+            createdAt: DateTime(2026),
+          ),
+        );
+
+        expect(result, isA<Success<List<Movement>>>());
+        final captured =
+            verify(() => repository.recordSale(captureAny())).captured.single
+                as RecordSaleParams;
+        expect(captured.personId, 7);
+        expect(captured.note, 'Mostrador');
+        expect(captured.lines, hasLength(3));
+        expect(captured.lines[2].quantity, Quantity.parse('1.25'));
+        expect(captured.lines[2].totalCost, Money.parse('25.00'));
+      },
+    );
+
+    test(
+      'rechaza venta si el stock agregado en Venta es insuficiente',
+      () async {
+        when(
+          () =>
+              repository.getProductStock(servicePointId: 1, productId: soda.id),
+        ).thenAnswer(
+          (_) async => Success(
+            PointStock(
+              id: 1,
+              servicePointId: 1,
+              productId: soda.id,
+              warehouseStock: Quantity.zero,
+              salesStock: Quantity.fromInt(2),
+            ),
+          ),
+        );
+
+        final result = await registerSaleUseCase(
+          RegisterSaleRequest(
+            servicePointId: 1,
+            lines: [
+              RegisterSaleLineRequest(
+                product: soda,
+                quantity: Quantity.fromInt(2),
+                unitPrice: Money.parse('15.00'),
+              ),
+              RegisterSaleLineRequest(
+                product: soda,
+                quantity: Quantity.fromInt(1),
+                unitPrice: Money.parse('15.00'),
+              ),
+            ],
+            createdAt: DateTime(2026),
+          ),
+        );
+
+        expect(result, isA<FailureResult<List<Movement>>>());
+        verifyNever(() => repository.recordSale(any()));
+      },
+    );
+
+    test(
+      'rechaza carrito vacío y cantidades decimales no permitidas',
+      () async {
+        final empty = await registerSaleUseCase(
+          RegisterSaleRequest(
+            servicePointId: 1,
+            lines: const [],
+            createdAt: DateTime(2026),
+          ),
+        );
+        expect(empty, isA<FailureResult<List<Movement>>>());
+
+        final decimals = await registerSaleUseCase(
+          RegisterSaleRequest(
+            servicePointId: 1,
+            lines: [
+              RegisterSaleLineRequest(
+                product: soda,
+                quantity: Quantity.parse('1.5'),
+                unitPrice: Money.parse('15.00'),
+              ),
+            ],
+            createdAt: DateTime(2026),
+          ),
+        );
+        expect(decimals, isA<FailureResult<List<Movement>>>());
+        verifyNever(() => repository.recordSale(any()));
+      },
+    );
   });
 
   group('RegisterPhysicalCountUseCase', () {

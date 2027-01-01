@@ -98,6 +98,7 @@ _seedEnv({bool withInitialPurchase = false}) async {
     getPointInventory: GetPointInventoryUseCase(invRepo),
     getRecentMovements: GetRecentMovementsUseCase(invRepo),
     registerMovement: RegisterMovementUseCase(invRepo),
+    registerSale: RegisterSaleUseCase(invRepo),
     registerPhysicalCount: RegisterPhysicalCountUseCase(invRepo),
   );
 
