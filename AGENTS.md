@@ -52,7 +52,7 @@ Consulta [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) como fuente de verdad ante
    - **Normalización Title Case:** al guardar Categorías, Productos/empaques, Personal/alias y Puntos de servicio, normalizar nombres con `TextNormalizer.toTitleCase` en el `UseCase`.
 5. **Respaldo y restauración segura (`.db`):**
    - Antes de exportar el archivo `.db`, ejecutar `await customStatement('PRAGMA wal_checkpoint(TRUNCATE);');`.
-   - Al restaurar, validar cabecera SQLite, `PRAGMA integrity_check`, `PRAGMA user_version == 1` y las 10 tablas del esquema de Stoko antes de reemplazar la base activa y reiniciar `AppDatabase`.
+   - Al restaurar, validar cabecera SQLite, `PRAGMA integrity_check`, `PRAGMA user_version == 2` y las 12 tablas del esquema de Stoko antes de reemplazar la base activa y reiniciar `AppDatabase`.
 
 ---
 

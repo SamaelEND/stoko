@@ -12,3 +12,5 @@
 | `reconciliation_snapshots_table.dart` | Tabla Drift `ReconciliationSnapshots` para historial persistido de cuadres por categoría. | En `AppDatabase` y `ReportsDao`. |
 | `work_sessions_table.dart` | Tabla Drift `WorkSessions` para sesiones de trabajo (jornadas) por punto de servicio. | En `AppDatabase` (v1), `WorkSessionsDao`, `MovementsDao` y `ServicePointsDao`. |
 | `work_shifts_table.dart` | Tabla Drift `WorkShifts` para turnos (relevos) dentro de una sesión de trabajo, con responsable opcional (`personId`). | En `AppDatabase` (v1), `WorkSessionsDao`, `MovementsDao` y `ServicePointsDao`. |
+| `expense_categories_table.dart` | Tabla Drift `ExpenseCategories` (código único, nombre único, descripción opcional, estado activo y `createdAt`) para clasificar gastos (v2). | En `AppDatabase` (v2), `ExpensesDao` y el módulo Gastos. |
+| `expenses_table.dart` | Tabla Drift `Expenses` con monto en centavos, FKs a categoría de gasto, punto, persona atribuida, persona que registró y sesión opcional (`ON DELETE SET NULL`) (v2). | En `AppDatabase` (v2), `ExpensesDao` y el módulo Gastos. |

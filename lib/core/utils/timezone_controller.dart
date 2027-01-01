@@ -83,6 +83,46 @@ DateTime toConfiguredTimezone(DateTime dateTime, {String? timezoneId}) {
   }
 }
 
+/// Convierte componentes de fecha/hora "de pared" (reloj local del Punto de
+/// Servicio) a su instante exacto en UTC. Útil para calcular límites de
+/// períodos (día, semana, mes, año) en la zona horaria correcta.
+DateTime wallClockToUtc(
+  int year,
+  int month,
+  int day, {
+  int hour = 0,
+  int minute = 0,
+  int second = 0,
+  int millisecond = 0,
+  String? timezoneId,
+}) {
+  ensureTimezonesInitialized();
+  final targetId = timezoneId ?? appTimezone.value;
+  try {
+    final location = tz.getLocation(targetId);
+    return tz.TZDateTime(
+      location,
+      year,
+      month,
+      day,
+      hour,
+      minute,
+      second,
+      millisecond,
+    ).toUtc();
+  } catch (_) {
+    return DateTime(
+      year,
+      month,
+      day,
+      hour,
+      minute,
+      second,
+      millisecond,
+    ).toUtc();
+  }
+}
+
 /// Etiqueta legible en español para mostrar cada zona horaria IANA en la UI.
 String formatTimezoneLabel(String ianaId) => switch (ianaId) {
   'America/Merida' => 'Península (Mérida / Yucatán / Campeche)',

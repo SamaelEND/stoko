@@ -68,13 +68,17 @@ lib/
 │   │   │   ├── work_sessions_table.dart
 │   │   │   ├── point_stocks_table.dart
 │   │   │   ├── movements_table.dart
-│   │   │   └── reconciliation_snapshots_table.dart
+│   │   │   ├── reconciliation_snapshots_table.dart
+│   │   │   ├── expense_categories_table.dart
+│   │   │   └── expenses_table.dart
 │   │   └── daos/                         # DAOs con métodos tipados por *DaoParams
 │   │       ├── catalogs_dao.dart
 │   │       ├── service_points_dao.dart
 │   │       ├── work_sessions_dao.dart
 │   │       ├── movements_dao.dart
-│   │       └── reports_dao.dart
+│   │       ├── reports_dao.dart
+│   │       ├── expenses_dao.dart
+│   │       └── expenses_dao_params.dart
 │   ├── di/
 │   │   └── injection.dart                # Registro de dependencias con get_it (`getIt`)
 │   ├── error/
@@ -94,6 +98,7 @@ lib/
 │   │   └── app_theme.dart                # lightTheme y darkTheme Material 3
 │   ├── utils/
 │   │   ├── day_filter.dart               # Filtro inmutable de un solo día con zona horaria del punto
+│   │   ├── period_filter.dart            # Filtro de período (hoy/semana/mes/año/rango) en zona del punto
 │   │   ├── formatters.dart               # Formateo de fechas (dd/mmm/yyyy), cantidades y montos (intl)
 │   │   ├── responsive.dart               # ScreenClass, ResponsiveContext (mobile/tablet/desktop)
 │   │   ├── text_normalizer.dart          # Normalización Title Case en español
@@ -116,6 +121,7 @@ lib/
     │       └── widgets/                  # Piezas reutilizables de la feature
     ├── service_points/                   # Creación, edición de nombre, cierre, arrastre y sesiones
     ├── inventory/                        # Ventas del turno activo, Existencias Bodega/Venta y movimientos
+    ├── expenses/                         # Gastos operativos: historial por período, resumen y categorías
     ├── reports/                          # Corte, Historial de ventas, Bitácora, Consumos, CSV y PDF
     ├── settings/                         # Configuración (Apariencia, Puntos de servicio, Respaldo)
     └── backup/                           # Backup/Restore .db con selector de carpeta
@@ -226,6 +232,31 @@ lib/
 * `expectedWarehouseThousandths`, `expectedSalesThousandths`, `manualCountThousandths`, `differenceThousandths`: `IntColumn` (escala $\times 1000$)
 * `note`: `TextColumn` (nullable)
 * `createdAt`: `DateTimeColumn`
+
+### `expense_categories` (`@DataClassName('ExpenseCategoryData')`)
+
+* `id`: `IntColumn` (PK, autoincrement)
+* `code`: `TextColumn` (unique, mayúsculas; autogenerado `<PREFIJO>-NNN` si no se captura)
+* `name`: `TextColumn` (unique, normalizado en Title Case)
+* `description`: `TextColumn` (nullable, máximo 120 caracteres; guía breve de qué gastos incluye la categoría)
+* `isActive`: `BoolColumn` (default `true`)
+* `createdAt`: `DateTimeColumn`
+
+*Semillas v2:* `Insumos` (`INS-001`), `Transporte` (`TRA-001`), `Servicios` (`SER-001`), `Nómina` (`NOM-001`) y `Otros` (`OTR-001`), cada una con descripción breve.
+
+### `expenses` (`@DataClassName('ExpenseData')`)
+
+* `id`: `IntColumn` (PK, autoincrement)
+* `concept`: `TextColumn`
+* `amountCents`: `IntColumn` (monto en centavos, escala $\times 100$)
+* `categoryId`: `IntColumn` (FK $\rightarrow$ `expense_categories.id`)
+* `servicePointId`: `IntColumn` (FK $\rightarrow$ `service_points.id`)
+* `personId`: `IntColumn` (nullable, FK $\rightarrow$ `people.id`; persona a quien se atribuye el gasto)
+* `registeredByPersonId`: `IntColumn` (nullable, FK $\rightarrow$ `people.id`; persona que registró el gasto)
+* `sessionId`: `IntColumn` (nullable, FK $\rightarrow$ `work_sessions.id`, `ON DELETE SET NULL`; se asocia automáticamente a la sesión abierta del punto)
+* `note`: `TextColumn` (nullable)
+* `createdAt`: `DateTimeColumn`
+* *Índices:* `(servicePointId, createdAt)`, `(servicePointId, categoryId)`, `(servicePointId, sessionId)`, `(servicePointId, personId)`
 
 ---
 

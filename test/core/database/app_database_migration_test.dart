@@ -1,15 +1,34 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart'
+    show GeneratedDatabase, MigrationStrategy, Table, TableInfo;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stoko/core/database/app_database.dart';
 import 'package:stoko/core/database/daos/catalogs_dao.dart';
 import 'package:stoko/core/database/daos/service_points_dao.dart';
 
+/// Base mínima de sondeo para preparar un archivo con esquema v1 antes de abrir [AppDatabase].
+final class _V1ProbeDatabase extends GeneratedDatabase {
+  _V1ProbeDatabase(super.executor);
+
+  @override
+  Iterable<TableInfo<Table, Object?>> get allTables => const [];
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration =>
+      MigrationStrategy(onCreate: (_) async {}, onUpgrade: (_, _, _) async {});
+}
+
 void main() {
-  test('crea el esquema v1 completo con todas las tablas, columnas y foreign keys activas', () async {
+  test('crea el esquema v2 completo con todas las tablas, columnas, índices, foreign keys y semillas', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 1);
+    expect(db.schemaVersion, 2);
 
     final fkRow = await db.customSelect('PRAGMA foreign_keys;').getSingle();
     expect(fkRow.data.values.first, 1);
@@ -32,6 +51,8 @@ void main() {
         'reconciliation_snapshots',
         'work_sessions',
         'work_shifts',
+        'expense_categories',
+        'expenses',
       }),
     );
 
@@ -50,6 +71,10 @@ void main() {
         'idx_work_sessions_point_closed',
         'idx_work_shifts_session_closed',
         'idx_reconciliation_snapshots_point_created',
+        'idx_expenses_point_created',
+        'idx_expenses_point_category',
+        'idx_expenses_point_session',
+        'idx_expenses_point_person',
       }),
     );
 
@@ -75,6 +100,47 @@ void main() {
     expect(
       snapshotCols.map((r) => r.read<String>('name')).toSet(),
       containsAll({'product_id', 'count_target'}),
+    );
+
+    final expenseCols = await db
+        .customSelect('PRAGMA table_info(expenses);')
+        .get();
+    expect(
+      expenseCols.map((r) => r.read<String>('name')).toSet(),
+      containsAll({
+        'concept',
+        'amount_cents',
+        'category_id',
+        'service_point_id',
+        'person_id',
+        'registered_by_person_id',
+        'session_id',
+        'note',
+        'created_at',
+      }),
+    );
+
+    final categoryCols = await db
+        .customSelect('PRAGMA table_info(expense_categories);')
+        .get();
+    expect(
+      categoryCols.map((r) => r.read<String>('name')).toSet(),
+      containsAll({'code', 'name', 'description', 'is_active', 'created_at'}),
+    );
+
+    // Semillas de categorías de gasto creadas junto al esquema.
+    final seeded = await db.expensesDao.getExpenseCategories();
+    expect(seeded.map((c) => c.code).toSet(), {
+      'INS-001',
+      'TRA-001',
+      'SER-001',
+      'NOM-001',
+      'OTR-001',
+    });
+    expect(seeded.every((c) => c.isActive), isTrue);
+    expect(
+      seeded.every((c) => c.description != null && c.description!.isNotEmpty),
+      isTrue,
     );
 
     final category = await db.catalogsDao.insertCategory(
@@ -112,4 +178,67 @@ void main() {
     expect(await db.reportsDao.getReconciliationSnapshots(point.id), isEmpty);
     expect(await db.workSessionsDao.getWorkSessions(point.id), isEmpty);
   });
+
+  test(
+    'migra de v1 a v2 creando tablas de gastos, índices y semillas',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp('stoko_v1_v2_');
+      addTearDown(() async {
+        if (await tempDir.exists()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+      final dbFile = File('${tempDir.path}/stoko.db');
+
+      // Prepara un archivo con user_version = 1 y una tabla v1 existente.
+      final probe = _V1ProbeDatabase(NativeDatabase(dbFile));
+      await probe.customStatement(
+        'CREATE TABLE categories (id INTEGER PRIMARY KEY AUTOINCREMENT, '
+        'code TEXT NOT NULL UNIQUE, name TEXT NOT NULL UNIQUE, '
+        'is_active INTEGER NOT NULL DEFAULT 1);',
+      );
+      await probe.customStatement(
+        "INSERT INTO categories (code, name, is_active) VALUES ('REF-001', 'Refrescos', 1);",
+      );
+      await probe.close();
+
+      final migrated = AppDatabase.forTesting(NativeDatabase(dbFile));
+      addTearDown(migrated.close);
+
+      final versionRow = await migrated
+          .customSelect('PRAGMA user_version;')
+          .getSingle();
+      expect(versionRow.read<int>('user_version'), 2);
+
+      final tableRows = await migrated
+          .customSelect("SELECT name FROM sqlite_master WHERE type = 'table';")
+          .get();
+      final tables = tableRows.map((r) => r.read<String>('name')).toSet();
+      expect(
+        tables,
+        containsAll({'categories', 'expense_categories', 'expenses'}),
+      );
+
+      final indexRows = await migrated
+          .customSelect("SELECT name FROM sqlite_master WHERE type = 'index';")
+          .get();
+      final indexes = indexRows.map((r) => r.read<String>('name')).toSet();
+      expect(
+        indexes,
+        containsAll({
+          'idx_expenses_point_created',
+          'idx_expenses_point_category',
+          'idx_expenses_point_session',
+          'idx_expenses_point_person',
+        }),
+      );
+
+      // Los datos v1 existentes se conservan intactos.
+      final existing = await migrated.catalogsDao.getCategories();
+      expect(existing.single.code, 'REF-001');
+
+      final seeded = await migrated.expensesDao.getExpenseCategories();
+      expect(seeded, hasLength(5));
+    },
+  );
 }

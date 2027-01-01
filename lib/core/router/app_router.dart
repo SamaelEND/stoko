@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/backup/presentation/cubit/backup_cubit.dart';
 import '../../features/catalogs/presentation/cubit/catalogs_cubit.dart';
 import '../../features/catalogs/presentation/views/people_view.dart';
+import '../../features/expenses/presentation/cubit/expenses_cubit.dart';
+import '../../features/expenses/presentation/views/expenses_hub_view.dart';
 import '../../features/inventory/presentation/cubit/inventory_cubit.dart';
 import '../../features/inventory/presentation/views/inventory_hub_view.dart';
 import '../../features/inventory/presentation/views/sales_view.dart';
@@ -46,6 +48,26 @@ const List<AppNavDestination> _destinations = [
       AppNavDestination(
         label: 'Categorías',
         route: AppNavigationRoutes.inventoryCategories,
+        icon: Icons.category_outlined,
+        selectedIcon: Icons.category_rounded,
+      ),
+    ],
+  ),
+  AppNavDestination(
+    label: 'Gastos',
+    route: AppNavigationRoutes.expenses,
+    icon: Icons.payments_outlined,
+    selectedIcon: Icons.payments_rounded,
+    children: [
+      AppNavDestination(
+        label: 'Gastos',
+        route: AppNavigationRoutes.expensesList,
+        icon: Icons.receipt_long_outlined,
+        selectedIcon: Icons.receipt_long_rounded,
+      ),
+      AppNavDestination(
+        label: 'Categorías',
+        route: AppNavigationRoutes.expensesCategories,
         icon: Icons.category_outlined,
         selectedIcon: Icons.category_rounded,
       ),
@@ -107,6 +129,7 @@ GoRouter buildAppRouter({
   CatalogsCubit? catalogsCubit,
   ServicePointsCubit? servicePointsCubit,
   BackupCubit? backupCubit,
+  ExpensesCubit? expensesCubit,
 }) {
   return GoRouter(
     initialLocation: initialLocation,
@@ -139,6 +162,12 @@ GoRouter buildAppRouter({
                     else
                       BlocProvider<InventoryCubit>(
                         create: (_) => getIt<InventoryCubit>(),
+                      ),
+                    if (expensesCubit != null)
+                      BlocProvider<ExpensesCubit>.value(value: expensesCubit)
+                    else
+                      BlocProvider<ExpensesCubit>(
+                        create: (_) => getIt<ExpensesCubit>(),
                       ),
                     if (reportsCubit != null)
                       BlocProvider<ReportsCubit>.value(value: reportsCubit)
@@ -186,6 +215,17 @@ GoRouter buildAppRouter({
                   context.go(AppNavigationRoutes.servicePoints),
               onOpenReportLog: () => context.go(AppNavigationRoutes.reportsLog),
               onGoToPeople: () => context.go(AppNavigationRoutes.people),
+            ),
+          ),
+          GoRoute(
+            path: AppNavigationRoutes.expenses,
+            builder: (context, state) => ExpensesHubView(
+              initialSection: ExpenseSection.fromQuery(
+                state.uri.queryParameters[AppNavigationRoutes
+                    .expensesSectionParam],
+              ),
+              onGoToServicePoints: () =>
+                  context.go(AppNavigationRoutes.servicePoints),
             ),
           ),
           GoRoute(

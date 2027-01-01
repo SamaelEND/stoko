@@ -44,6 +44,8 @@ const Set<String> _requiredStokoTables = {
   'reconciliation_snapshots',
   'work_sessions',
   'work_shifts',
+  'expense_categories',
+  'expenses',
 };
 
 /// Función delegada para abrir el selector nativo y guardar los bytes del respaldo.
@@ -316,7 +318,7 @@ final class BackupRepositoryImpl implements BackupRepository {
       await targetFile.parent.create(recursive: true);
       await File(sourcePath).copy(targetFile.path);
 
-      // Reabrir AppDatabase sobre el archivo restaurado (esquema v1).
+      // Reabrir AppDatabase sobre el archivo restaurado (esquema v2).
       await _onDatabaseReopen();
 
       if (hasSafetyBackup && await safetyBackup.exists()) {

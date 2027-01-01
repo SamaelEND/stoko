@@ -14,6 +14,11 @@ import '../../features/catalogs/domain/usecases/category_usecases.dart';
 import '../../features/catalogs/domain/usecases/person_usecases.dart';
 import '../../features/catalogs/domain/usecases/product_usecases.dart';
 import '../../features/catalogs/presentation/cubit/catalogs_cubit.dart';
+import '../../features/expenses/data/repositories/expenses_repository_impl.dart';
+import '../../features/expenses/domain/repositories/expenses_repository.dart';
+import '../../features/expenses/domain/usecases/expense_category_usecases.dart';
+import '../../features/expenses/domain/usecases/expense_usecases.dart';
+import '../../features/expenses/presentation/cubit/expenses_cubit.dart';
 import '../../features/inventory/data/repositories/inventory_repository_impl.dart';
 import '../../features/inventory/domain/repositories/inventory_repository.dart';
 import '../../features/inventory/domain/usecases/inventory_usecases.dart';
@@ -28,6 +33,7 @@ import '../../features/service_points/domain/usecases/service_point_usecases.dar
 import '../../features/service_points/presentation/cubit/service_points_cubit.dart';
 import '../database/app_database.dart';
 import '../database/daos/catalogs_dao.dart';
+import '../database/daos/expenses_dao.dart';
 import '../database/daos/movements_dao.dart';
 import '../database/daos/reports_dao.dart';
 import '../database/daos/service_points_dao.dart';
@@ -83,6 +89,11 @@ Future<void> configureDependencies({
   if (!getIt.isRegistered<MovementsDao>()) {
     getIt.registerLazySingleton<MovementsDao>(
       () => getIt<AppDatabase>().movementsDao,
+    );
+  }
+  if (!getIt.isRegistered<ExpensesDao>()) {
+    getIt.registerLazySingleton<ExpensesDao>(
+      () => getIt<AppDatabase>().expensesDao,
     );
   }
   if (!getIt.isRegistered<ReportsDao>()) {
@@ -314,6 +325,75 @@ Future<void> configureDependencies({
         getRecentMovements: getIt<GetRecentMovementsUseCase>(),
         registerMovement: getIt<RegisterMovementUseCase>(),
         registerPhysicalCount: getIt<RegisterPhysicalCountUseCase>(),
+      ),
+    );
+  }
+
+  // Feature: Expenses
+  if (!getIt.isRegistered<ExpensesRepository>()) {
+    getIt.registerLazySingleton<ExpensesRepository>(
+      () => ExpensesRepositoryImpl(getIt<ExpensesDao>()),
+    );
+  }
+  if (!getIt.isRegistered<GetExpensesUseCase>()) {
+    getIt.registerLazySingleton<GetExpensesUseCase>(
+      () => GetExpensesUseCase(getIt<ExpensesRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<GetExpenseSummaryUseCase>()) {
+    getIt.registerLazySingleton<GetExpenseSummaryUseCase>(
+      () => GetExpenseSummaryUseCase(getIt<ExpensesRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<CreateExpenseUseCase>()) {
+    getIt.registerLazySingleton<CreateExpenseUseCase>(
+      () => CreateExpenseUseCase(getIt<ExpensesRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<UpdateExpenseUseCase>()) {
+    getIt.registerLazySingleton<UpdateExpenseUseCase>(
+      () => UpdateExpenseUseCase(getIt<ExpensesRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<DeleteExpenseUseCase>()) {
+    getIt.registerLazySingleton<DeleteExpenseUseCase>(
+      () => DeleteExpenseUseCase(getIt<ExpensesRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<GetExpenseCategoriesUseCase>()) {
+    getIt.registerLazySingleton<GetExpenseCategoriesUseCase>(
+      () => GetExpenseCategoriesUseCase(getIt<ExpensesRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<GetExpenseCategoryCodesUseCase>()) {
+    getIt.registerLazySingleton<GetExpenseCategoryCodesUseCase>(
+      () => GetExpenseCategoryCodesUseCase(getIt<ExpensesRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<CreateExpenseCategoryUseCase>()) {
+    getIt.registerLazySingleton<CreateExpenseCategoryUseCase>(
+      () => CreateExpenseCategoryUseCase(getIt<ExpensesRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<UpdateExpenseCategoryUseCase>()) {
+    getIt.registerLazySingleton<UpdateExpenseCategoryUseCase>(
+      () => UpdateExpenseCategoryUseCase(getIt<ExpensesRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<ExpensesCubit>()) {
+    getIt.registerFactory<ExpensesCubit>(
+      () => ExpensesCubit(
+        getExpenses: getIt<GetExpensesUseCase>(),
+        getExpenseSummary: getIt<GetExpenseSummaryUseCase>(),
+        createExpense: getIt<CreateExpenseUseCase>(),
+        updateExpense: getIt<UpdateExpenseUseCase>(),
+        deleteExpense: getIt<DeleteExpenseUseCase>(),
+        getExpenseCategories: getIt<GetExpenseCategoriesUseCase>(),
+        getExpenseCategoryCodes: getIt<GetExpenseCategoryCodesUseCase>(),
+        createExpenseCategory: getIt<CreateExpenseCategoryUseCase>(),
+        updateExpenseCategory: getIt<UpdateExpenseCategoryUseCase>(),
+        getWorkSessions: getIt<GetWorkSessionsUseCase>(),
+        getWorkShifts: getIt<GetWorkShiftsUseCase>(),
       ),
     );
   }
