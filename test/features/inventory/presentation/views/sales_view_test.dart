@@ -340,7 +340,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
-          of: find.byType(Dialog),
+          of: find.byType(BottomSheet),
           matching: find.text('Agregar'),
         ),
       );

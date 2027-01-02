@@ -8,6 +8,10 @@
 | `movement_bottom_sheet.dart` | Hoja inferior rápida para Compra (con costo opcional), Surtir, Devolver, Venta, Uso interno (`Operación / Personal`), Merma y Ajuste. | Desde `InventoryDashboardView`. |
 | `quick_sale_person_section.dart` | Secciones de apoyo de `QuickSaleSheet`: selector `Operación / Personal` con búsqueda por nombre/alias y atajo a crear personal, más selector de destino de devolución. | Dentro de `quick_sale_sheet.dart`. |
 | `quick_sale_sheet.dart` | Modal adaptativo para devoluciones de cliente, uso interno, compras o surtido rápido. | Desde `SalesView` (devoluciones y uso interno) e `InventoryDashboardView`. |
+| `sale_add_to_cart_controls.dart` | Controles reutilizables del modal de Ventas: `SaleQuantityControlRow` (stepper `- [ 1 ] +`), `SaleSelectionSummaryCard` y `SaleProductCartChips`. | Dentro de `sale_add_to_cart_dialog.dart` y `sale_add_to_cart_layouts.dart`. |
+| `sale_add_to_cart_dialog.dart` | Orquestador `showSaleAddToCartDialog` con estado de selección, validaciones y avisos de respaldo Bodega/General. | Desde `SalesView` al pulsar `Agregar al carrito` en una tarjeta. |
+| `sale_add_to_cart_layouts.dart` | Layouts adaptativos del selector de venta: `SaleDesktopTwoColumnDialog` (2 columnas) y `SaleMobileAddToCartSheet` (bottom sheet con footer fijo). | Invocados por `sale_add_to_cart_dialog.dart`. |
+| `sale_add_to_cart_parts.dart` | Cabecera `SaleProductInfoHeader`, carrusel horizontal `SaleVariantCarousel` y caja `SaleOptionalAttributesBox`. | Dentro de `sale_add_to_cart_dialog.dart` y `sale_add_to_cart_layouts.dart`. |
 | `sale_cart_customer_field.dart` | Selector opcional de cliente buscable por nombre o alias para la venta en curso. | En `SaleCartPanel` y `SaleCartSheet`. |
 | `sale_cart_line_list.dart` | Lista de tarjetas individuales del carrito separadas por un espacio uniforme. | En `SaleCartPanel` y `SaleCartSheet`. |
 | `sale_cart_line_tile.dart` | Tarjeta individual de dos filas: inicial, nombre, precio y eliminar arriba; subtotal a la izquierda y chip de cantidad a la derecha abajo. | Dentro de `SaleCartLineList`. |

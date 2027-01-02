@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stoko/core/theme/app_theme.dart';
+import 'package:stoko/core/value_objects/money.dart';
 import 'package:stoko/core/value_objects/quantity.dart';
 import 'package:stoko/features/catalogs/domain/entities/package.dart';
 import 'package:stoko/features/catalogs/domain/entities/product.dart';
@@ -9,8 +10,10 @@ import 'package:stoko/features/catalogs/domain/entities/product_variant.dart';
 import 'package:stoko/features/catalogs/presentation/widgets/product_packages_sheet.dart';
 import 'package:stoko/features/inventory/domain/entities/inventory_item.dart';
 import 'package:stoko/features/inventory/domain/entities/movement_type.dart';
+import 'package:stoko/features/inventory/presentation/cubit/sale_cart_cubit.dart';
 import 'package:stoko/features/inventory/presentation/widgets/inventory_detail_sheet.dart';
 import 'package:stoko/features/inventory/presentation/widgets/movement_bottom_sheet.dart';
+import 'package:stoko/features/inventory/presentation/widgets/sale_add_to_cart_dialog.dart';
 
 InventoryItem _buildSampleItem({required bool trackStockByVariant}) {
   const vAbierta = ProductVariant(
@@ -227,6 +230,98 @@ void main() {
       expect(savedPackages, hasLength(1));
       expect(savedPackages!.single.packageId, 7);
       expect(savedPackages!.single.quantityPerPackage, Quantity.fromInt(12));
+    },
+  );
+
+  testWidgets(
+    'SaleAddToCartDialog permite agregar múltiples variantes sin cerrar y usa respaldo General',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final vCoca = ProductVariant(
+        id: 20,
+        productId: 2,
+        sku: 'REF-COC-001',
+        label: 'Coca',
+        salePrice: Money.parse('25.00'),
+      );
+      final vManzana = ProductVariant(
+        id: 21,
+        productId: 2,
+        sku: 'REF-MAN-002',
+        label: 'Manzana',
+        salePrice: Money.parse('22.00'),
+      );
+      final item = InventoryItem(
+        product: Product(
+          id: 2,
+          categoryId: 1,
+          sku: 'REF-001',
+          name: 'Refresco',
+          baseUnit: 'pza',
+          variants: [vCoca, vManzana],
+          trackStockByVariant: true,
+        ),
+        categoryName: 'Bebidas',
+        warehouseStock: Quantity.zero,
+        salesStock: Quantity.fromInt(15),
+        hasPointStock: true,
+        baseWarehouseStock: Quantity.zero,
+        baseSalesStock: Quantity.fromInt(10),
+        variantStocks: {
+          20: VariantStockBalance(
+            warehouseStock: Quantity.zero,
+            salesStock: Quantity.fromInt(5),
+          ),
+        },
+      );
+
+      final cartCubit = SaleCartCubit()..bindServicePoint(1);
+      addTearDown(cartCubit.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Center(
+                child: FilledButton(
+                  onPressed: () => showSaleAddToCartDialog(
+                    context: context,
+                    cartCubit: cartCubit,
+                    item: item,
+                  ),
+                  child: const Text('Abrir modal'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir modal'));
+      await tester.pumpAndSettle();
+
+      // Selecciona y agrega Coca sin cerrar el modal.
+      await tester.tap(find.text('Coca'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agregar y seguir eligiendo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Listo'), findsOneWidget);
+      expect(find.text('1× Coca'), findsOneWidget);
+
+      // Selecciona Manzana (sin stock propio -> usa General) y agrega cerrando.
+      await tester.tap(find.textContaining('Manzana'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('desde stock General'), findsOneWidget);
+
+      await tester.tap(find.text('Agregar y cerrar'));
+      await tester.pumpAndSettle();
+
+      expect(cartCubit.state.lines, hasLength(2));
+      expect(cartCubit.state.total, Money.parse('47.00'));
     },
   );
 }

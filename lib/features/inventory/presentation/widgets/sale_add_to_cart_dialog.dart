@@ -1,72 +1,87 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/presentation/dialogs/app_dialog.dart';
+import '../../../../core/presentation/sheets/app_bottom_sheet.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/utils/responsive.dart';
+import '../../../../core/value_objects/money.dart';
 import '../../../../core/value_objects/quantity.dart';
 import '../../../catalogs/domain/entities/product_variant.dart';
 import '../../../catalogs/domain/entities/variant_attribute.dart';
 import '../../domain/entities/inventory_item.dart';
+import '../cubit/sale_cart_cubit.dart';
+import '../cubit/sale_cart_state.dart';
+import 'sale_add_to_cart_controls.dart';
+import 'sale_add_to_cart_layouts.dart';
+import 'sale_add_to_cart_parts.dart';
+import 'sales_checkout_flow.dart';
 
-/// Resultado confirmado al agregar un producto o variante al carrito.
-final class SaleAddToCartResult {
-  const SaleAddToCartResult({required this.quantity, this.selectedDetail});
-
-  final Quantity quantity;
-  final String? selectedDetail;
-}
-
-/// Diálogo único para ingresar cantidad (y atributos opcionales si aplica)
-/// antes de agregar al carrito. Advierte si la cantidad rebasa el stock en Venta
-/// pero alcanza tomando el faltante desde Bodega.
-Future<SaleAddToCartResult?> showSaleAddToCartDialog({
+/// Abre el diálogo/hoja adaptativa para agregar un producto (o múltiples variantes
+/// sin cerrar) al carrito:
+/// - Móvil (`isCompact`): `showAppBottomSheet` con footer fijo.
+/// - Escritorio/Tablet: `showAppDialog` en 2 columnas si tiene variantes/opcionales,
+///   o diálogo compacto de 1 columna si es producto simple.
+Future<void> showSaleAddToCartDialog({
   required BuildContext context,
+  required SaleCartCubit cartCubit,
   required InventoryItem item,
-  ProductVariant? variant,
-  Quantity? alreadyInCart,
   List<VariantAttribute> optionalAttributes = const [],
 }) {
-  return showAppDialog<SaleAddToCartResult>(
+  if (context.isCompact) {
+    return showAppBottomSheet<void>(
+      context: context,
+      builder: (_) => BlocProvider<SaleCartCubit>.value(
+        value: cartCubit,
+        child: _SaleAddToCartContent(
+          item: item,
+          optionalAttributes: optionalAttributes,
+          isMobileSheet: true,
+        ),
+      ),
+    );
+  }
+  return showAppDialog<void>(
     context: context,
-    builder: (_) => _SaleAddToCartDialog(
-      item: item,
-      variant: variant,
-      alreadyInCart: alreadyInCart ?? Quantity.zero,
-      optionalAttributes: optionalAttributes,
+    builder: (_) => BlocProvider<SaleCartCubit>.value(
+      value: cartCubit,
+      child: _SaleAddToCartContent(
+        item: item,
+        optionalAttributes: optionalAttributes,
+        isMobileSheet: false,
+      ),
     ),
   );
 }
 
-class _SaleAddToCartDialog extends StatefulWidget {
-  const _SaleAddToCartDialog({
+class _SaleAddToCartContent extends StatefulWidget {
+  const _SaleAddToCartContent({
     required this.item,
-    this.variant,
-    required this.alreadyInCart,
     required this.optionalAttributes,
+    required this.isMobileSheet,
   });
 
   final InventoryItem item;
-  final ProductVariant? variant;
-  final Quantity alreadyInCart;
   final List<VariantAttribute> optionalAttributes;
+  final bool isMobileSheet;
 
   @override
-  State<_SaleAddToCartDialog> createState() => _SaleAddToCartDialogState();
+  State<_SaleAddToCartContent> createState() => _SaleAddToCartContentState();
 }
 
-class _SaleAddToCartDialogState extends State<_SaleAddToCartDialog> {
+class _SaleAddToCartContentState extends State<_SaleAddToCartContent> {
   final TextEditingController _quantityController = TextEditingController(
     text: '1',
   );
   final Map<int, VariantAttributeValue> _selectedOptional = {};
+  ProductVariant? _selectedVariant;
+  int _addedInSession = 0;
   String? _errorMessage;
 
-  Quantity get _availableSales => widget.item.salesStockFor(widget.variant);
+  List<ProductVariant> get _variants => widget.item.product.activeVariants;
 
-  Quantity get _availableWarehouse =>
-      widget.item.warehouseStockFor(widget.variant);
-
-  Quantity get _totalAvailable => _availableSales + _availableWarehouse;
+  bool get _hasVariants => _variants.isNotEmpty;
 
   @override
   void dispose() {
@@ -84,275 +99,375 @@ class _SaleAddToCartDialogState extends State<_SaleAddToCartDialog> {
   }
 
   void _step(int delta) {
-    final current = _parseQuantity() ?? Quantity.fromInt(1);
-    var next = current + Quantity.fromInt(delta);
-    if (!next.isPositive) next = Quantity.fromInt(1);
+    final next =
+        (_parseQuantity() ?? Quantity.fromInt(1)) + Quantity.fromInt(delta);
+    final safe = next.isPositive ? next : Quantity.fromInt(1);
     setState(() {
       _errorMessage = null;
-      _quantityController.text = next.format(
+      _quantityController.text = safe.format(
         allowDecimals: widget.item.product.allowDecimals,
       );
     });
   }
 
-  void _confirm() {
+  String _priceRangeLabel() {
+    final product = widget.item.product;
+    final prices = _hasVariants
+        ? [for (final v in _variants) ?product.effectiveSalePrice(v)]
+        : [?product.salePrice];
+    if (prices.isEmpty) return '';
+    Money minP = prices.first;
+    Money maxP = prices.first;
+    for (final p in prices.skip(1)) {
+      if (p.value < minP.value) minP = p;
+      if (p.value > maxP.value) maxP = p;
+    }
+    if (minP.value == maxP.value) {
+      return '${Formatters.formatMoney(minP)} / ${product.baseUnit}';
+    }
+    return '${Formatters.formatMoney(minP)} – ${Formatters.formatMoney(maxP)} / ${product.baseUnit}';
+  }
+
+  bool _addCurrentSelection(SaleCartCubit cartCubit) {
+    final product = widget.item.product;
+    if (_hasVariants && _selectedVariant == null) {
+      setState(() => _errorMessage = 'Selecciona una variante.');
+      return false;
+    }
     final qty = _parseQuantity();
     if (qty == null) {
       setState(() => _errorMessage = 'Ingresa una cantidad mayor a cero.');
-      return;
+      return false;
     }
-    if (!widget.item.product.allowDecimals && !qty.value.isInteger) {
-      setState(
-        () =>
-            _errorMessage = '${widget.item.product.name} no permite decimales.',
-      );
-      return;
+    if (!product.allowDecimals && !qty.value.isInteger) {
+      setState(() => _errorMessage = '${product.name} no permite decimales.');
+      return false;
     }
-    final projected = qty + widget.alreadyInCart;
-    if (_totalAvailable.compareTo(projected) < 0) {
-      final salesText = _availableSales.format(
-        allowDecimals: widget.item.product.allowDecimals,
-      );
-      final warehouseText = _availableWarehouse.format(
-        allowDecimals: widget.item.product.allowDecimals,
-      );
-      setState(
-        () => _errorMessage = _availableWarehouse.isPositive
-            ? 'No hay existencias suficientes (Venta: $salesText, Bodega: $warehouseText ${widget.item.product.baseUnit}).'
-            : 'No hay suficientes existencias en Venta (disponible: $salesText ${widget.item.product.baseUnit}).',
-      );
-      return;
-    }
-
     final detailParts = widget.optionalAttributes
+        .where((a) => product.optionalAttributeIds.contains(a.id))
         .map((a) => _selectedOptional[a.id]?.name)
         .whereType<String>()
         .toList(growable: false);
-    Navigator.of(context).pop(
-      SaleAddToCartResult(
-        quantity: qty,
-        selectedDetail: detailParts.isEmpty ? null : detailParts.join(' · '),
-      ),
+    final error = cartCubit.addItem(
+      widget.item,
+      qty,
+      variant: _selectedVariant,
+      selectedDetail: detailParts.isEmpty ? null : detailParts.join(' · '),
     );
+    if (error != null) {
+      setState(() => _errorMessage = error);
+      return false;
+    }
+    setState(() {
+      _addedInSession++;
+      _errorMessage = null;
+      _quantityController.text = '1';
+      _selectedOptional.clear();
+      // Deseleccionar variante tras agregar evita confirmar la misma dos veces.
+      if (_hasVariants) _selectedVariant = null;
+    });
+    return true;
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final product = widget.item.product;
-    final price = product.effectiveSalePrice(widget.variant);
-    final salesText = _availableSales.format(
-      allowDecimals: product.allowDecimals,
-    );
-    final warehouseText = _availableWarehouse.format(
-      allowDecimals: product.allowDecimals,
-    );
-    final parsed = _parseQuantity();
-    final projected = parsed == null ? null : parsed + widget.alreadyInCart;
-    final needsWarehouse =
-        projected != null &&
-        projected.compareTo(_availableSales) > 0 &&
-        projected.compareTo(_totalAvailable) <= 0;
-    final shortfall = needsWarehouse ? projected - _availableSales : null;
-    final exceedsTotal =
-        projected != null && projected.compareTo(_totalAvailable) > 0;
+    return BlocBuilder<SaleCartCubit, SaleCartState>(
+      builder: (context, cartState) {
+        final colors = Theme.of(context).colorScheme;
+        final cartCubit = context.read<SaleCartCubit>();
+        final product = widget.item.product;
+        final allow = product.allowDecimals;
+        final unit = product.baseUnit;
 
-    // Solo muestra los atributos opcionales explícitamente habilitados para este producto
-    // (omitiendo los que ya vienen fijos en la variante seleccionada).
-    final allowedAttrIds = product.optionalAttributeIds.toSet();
-    final variantAttrIds =
-        widget.variant?.attributeValues.map((v) => v.attributeId).toSet() ??
-        const <int>{};
-    final extraAttrs = widget.optionalAttributes
-        .where(
-          (a) =>
-              a.isActive &&
-              a.activeValues.isNotEmpty &&
-              allowedAttrIds.contains(a.id) &&
-              !variantAttrIds.contains(a.id),
-        )
-        .toList(growable: false);
+        final activeVariant = _selectedVariant;
+        final hasSelection = !_hasVariants || activeVariant != null;
+        final price = hasSelection
+            ? product.effectiveSalePrice(activeVariant)
+            : null;
+        final availSales = hasSelection
+            ? widget.item.salesStockFor(activeVariant)
+            : widget.item.salesStock;
+        final availWarehouse = hasSelection
+            ? widget.item.warehouseStockFor(activeVariant)
+            : widget.item.warehouseStock;
+        final ownTotal = availSales + availWarehouse;
+        final productGeneralTotal = product.trackStockByVariant
+            ? widget.item.effectiveBaseTotalStock
+            : Quantity.zero;
+        final remainingGeneralRaw =
+            productGeneralTotal -
+            cartCubit.generalFallbackUsedForProduct(product.id);
+        final remainingGeneral = remainingGeneralRaw.isPositive
+            ? remainingGeneralRaw
+            : Quantity.zero;
+        final totalAvailable =
+            ownTotal +
+            (activeVariant != null ? remainingGeneral : Quantity.zero);
 
-    return AppDialog(
-      title: 'Agregar al carrito',
-      confirmText: 'Agregar',
-      maxWidth: AppLayout.compactMaxWidth,
-      errorMessage: _errorMessage,
-      onConfirm: exceedsTotal ? null : _confirm,
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
+        final alreadyInCart = hasSelection
+            ? (cartState.quantityInCartFor(
+                    product.id,
+                    variantId: product.trackStockByVariant
+                        ? activeVariant?.id
+                        : null,
+                  ) ??
+                  Quantity.zero)
+            : Quantity.zero;
+        final parsedQty = _parseQuantity();
+        final projected = (hasSelection && parsedQty != null)
+            ? parsedQty + alreadyInCart
+            : null;
+        final subtotal = (price != null && parsedQty != null)
+            ? Money(price.value * parsedQty.value)
+            : null;
+
+        final needsOwnWarehouse =
+            projected != null &&
+            projected.compareTo(availSales) > 0 &&
+            projected.compareTo(ownTotal) <= 0;
+        final needsGeneral =
+            projected != null &&
+            projected.compareTo(ownTotal) > 0 &&
+            projected.compareTo(totalAvailable) <= 0;
+        final exceedsTotal =
+            projected != null && projected.compareTo(totalAvailable) > 0;
+        final canAdd = hasSelection && price != null && !exceedsTotal;
+
+        final salesText = availSales.format(allowDecimals: allow);
+        final warehouseText = availWarehouse.format(allowDecimals: allow);
+        final generalText = remainingGeneral.format(allowDecimals: allow);
+
+        final allowedAttrIds = product.optionalAttributeIds.toSet();
+        final variantAttrIds =
+            activeVariant?.attributeValues.map((v) => v.attributeId).toSet() ??
+            const <int>{};
+        final extraAttrs = widget.optionalAttributes
+            .where(
+              (a) =>
+                  a.isActive &&
+                  a.activeValues.isNotEmpty &&
+                  allowedAttrIds.contains(a.id) &&
+                  !variantAttrIds.contains(a.id),
+            )
+            .toList(growable: false);
+
+        final productCartLines = cartState.lines
+            .where((l) => l.product.id == product.id)
+            .toList(growable: false);
+        final summaryParts = [
+          if (_hasVariants && activeVariant == null)
+            'Selecciona una variante'
+          else if (activeVariant != null)
+            activeVariant.label
+          else
             product.name,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (widget.variant != null) ...[
-            const SizedBox(height: AppInsets.xs),
-            Text(
-              '${widget.variant!.label} · ${widget.variant!.sku}',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-          const SizedBox(height: AppInsets.xs),
-          Wrap(
-            spacing: AppInsets.md,
-            runSpacing: AppInsets.xs,
-            children: [
-              if (price != null)
-                Text(
-                  '${Formatters.formatMoney(price)} / ${product.baseUnit}',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              Text(
-                'Venta: $salesText ${product.baseUnit}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              if (_availableWarehouse.isPositive)
-                Text(
-                  'Bodega: $warehouseText ${product.baseUnit}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppInsets.lg),
-          Row(
-            children: [
-              IconButton.outlined(
-                tooltip: 'Disminuir cantidad',
-                onPressed: () => _step(-1),
-                icon: const Icon(Icons.remove_rounded),
-              ),
-              const SizedBox(width: AppInsets.sm),
-              Expanded(
-                child: TextField(
+          for (final attr in extraAttrs) ?_selectedOptional[attr.id]?.name,
+        ];
+
+        Widget? noticeWidget;
+        if (_errorMessage != null) {
+          noticeWidget = SaleNoticeBanner(
+            background: colors.errorContainer,
+            foreground: colors.onErrorContainer,
+            icon: Icons.error_outline_rounded,
+            text: _errorMessage!,
+          );
+        } else if (exceedsTotal) {
+          noticeWidget = SaleNoticeBanner(
+            background: colors.errorContainer,
+            foreground: colors.onErrorContainer,
+            icon: Icons.error_outline_rounded,
+            text:
+                'Supera existencias (Venta: $salesText${availWarehouse.isPositive ? ', Bodega: $warehouseText' : ''}${remainingGeneral.isPositive ? ', General: $generalText' : ''} $unit).',
+          );
+        } else if (needsGeneral) {
+          final shortfall = (projected - ownTotal).format(allowDecimals: allow);
+          noticeWidget = SaleNoticeBanner(
+            background: colors.tertiaryContainer,
+            foreground: colors.onTertiaryContainer,
+            icon: Icons.warning_amber_rounded,
+            text:
+                '${activeVariant?.label ?? product.name} sin stock propio suficiente. Se tomarán $shortfall $unit desde stock General.',
+          );
+        } else if (needsOwnWarehouse) {
+          final shortfall = (projected - availSales).format(
+            allowDecimals: allow,
+          );
+          noticeWidget = SaleNoticeBanner(
+            background: colors.tertiaryContainer,
+            foreground: colors.onTertiaryContainer,
+            icon: Icons.warning_amber_rounded,
+            text:
+                'En Venta hay $salesText $unit. Se tomarán $shortfall $unit desde Bodega.',
+          );
+        }
+
+        void confirmAndClose() {
+          if (canAdd && _addCurrentSelection(cartCubit)) {
+            Navigator.of(context).pop();
+          }
+        }
+
+        final isDoneMode =
+            _hasVariants && _addedInSession > 0 && activeVariant == null;
+        final isRichMode = _hasVariants || extraAttrs.isNotEmpty;
+
+        final String primaryLabel;
+        if (isDoneMode) {
+          primaryLabel = 'Listo';
+        } else if (!_hasVariants) {
+          primaryLabel = 'Agregar';
+        } else if (activeVariant == null) {
+          primaryLabel = 'Agregar al carrito';
+        } else {
+          primaryLabel = 'Agregar y cerrar';
+        }
+
+        final VoidCallback? onPrimaryPressed;
+        if (isDoneMode) {
+          onPrimaryPressed = () => Navigator.of(context).pop();
+        } else if (canAdd) {
+          onPrimaryPressed = confirmAndClose;
+        } else {
+          onPrimaryPressed = null;
+        }
+
+        final String? desktopSecondaryLabel = isDoneMode
+            ? null
+            : (_addedInSession > 0 ? 'Cerrar' : 'Cancelar');
+
+        final productHeader = SaleProductInfoHeader(
+          productName: product.name,
+          sku: product.sku,
+          priceRange: _priceRangeLabel(),
+          selectedPrice: price,
+          unit: unit,
+          salesText: salesText,
+          warehouseText: availWarehouse.isPositive ? warehouseText : null,
+          generalText: remainingGeneral.isPositive ? generalText : null,
+          showInlineSku: widget.isMobileSheet,
+        );
+
+        final variantCarousel = _hasVariants
+            ? SaleVariantCarousel(
+                item: widget.item,
+                variants: _variants,
+                selectedVariant: _selectedVariant,
+                remainingGeneral: remainingGeneral,
+                onSelect: (v) => setState(() {
+                  // Permite deseleccionar tocando de nuevo la variante activa.
+                  _selectedVariant = _selectedVariant?.id == v.id ? null : v;
+                  _errorMessage = null;
+                }),
+              )
+            : null;
+
+        final optionalBox = extraAttrs.isEmpty
+            ? null
+            : SaleOptionalAttributesBox(
+                attributes: extraAttrs,
+                selectedByAttribute: _selectedOptional,
+                onToggle: (val) => setState(() {
+                  if (_selectedOptional[val.attributeId]?.id == val.id) {
+                    _selectedOptional.remove(val.attributeId);
+                  } else {
+                    _selectedOptional[val.attributeId] = val;
+                  }
+                }),
+              );
+
+        if (widget.isMobileSheet) {
+          return SaleMobileAddToCartSheet(
+            productName: product.name,
+            unit: unit,
+            allowDecimals: allow,
+            hasVariants: _hasVariants,
+            productHeader: productHeader,
+            variantCarousel: variantCarousel,
+            optionalBox: optionalBox,
+            noticeWidget: noticeWidget,
+            productCartLines: productCartLines,
+            subtotal: subtotal,
+            quantityController: _quantityController,
+            canAdd: canAdd,
+            primaryLabel: primaryLabel,
+            onRemoveLine: cartCubit.removeLineKey,
+            onStep: _step,
+            onQuantityChanged: (_) => setState(() => _errorMessage = null),
+            onAddAndKeep: () => _addCurrentSelection(cartCubit),
+            onPrimaryPressed: onPrimaryPressed,
+          );
+        }
+
+        if (!isRichMode) {
+          return AppDialog(
+            title: 'Agregar al carrito',
+            cancelText: 'Cancelar',
+            confirmText: primaryLabel,
+            maxWidth: AppLayout.compactMaxWidth,
+            onConfirm: onPrimaryPressed,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                productHeader,
+                const SizedBox(height: AppInsets.lg),
+                SaleQuantityControlRow(
+                  unit: unit,
+                  allowDecimals: allow,
                   controller: _quantityController,
+                  subtitle: subtotal != null
+                      ? 'Subtotal: ${Formatters.formatMoney(subtotal)}'
+                      : 'Ajusta la cantidad',
+                  subtitleColor: subtotal != null ? colors.primary : null,
                   autofocus: true,
-                  textAlign: TextAlign.center,
-                  keyboardType: TextInputType.numberWithOptions(
-                    decimal: product.allowDecimals,
-                  ),
+                  onStep: _step,
                   onChanged: (_) => setState(() => _errorMessage = null),
-                  onSubmitted: (_) {
-                    if (!exceedsTotal) _confirm();
-                  },
-                  decoration: InputDecoration(
-                    labelText: 'Cantidad (${product.baseUnit})',
-                  ),
+                  onSubmitted: () => onPrimaryPressed?.call(),
                 ),
-              ),
-              const SizedBox(width: AppInsets.sm),
-              IconButton.outlined(
-                tooltip: 'Aumentar cantidad',
-                onPressed: () => _step(1),
-                icon: const Icon(Icons.add_rounded),
-              ),
-            ],
+                if (noticeWidget != null) ...[
+                  const SizedBox(height: AppInsets.md),
+                  noticeWidget,
+                ],
+              ],
+            ),
+          );
+        }
+
+        final pillText = [
+          if (product.sku.isNotEmpty) product.sku,
+          widget.item.categoryName,
+        ].join(' · ');
+
+        return SaleDesktopTwoColumnDialog(
+          pillText: pillText,
+          productName: product.name,
+          allowDecimals: allow,
+          hasVariants: _hasVariants,
+          productHeader: productHeader,
+          variantCarousel: variantCarousel,
+          optionalBox: optionalBox,
+          quantityControl: SaleQuantityControlRow(
+            unit: unit,
+            allowDecimals: allow,
+            controller: _quantityController,
+            subtitle: 'Ajusta piezas o ingresa el número',
+            onStep: _step,
+            onChanged: (_) => setState(() => _errorMessage = null),
+            onSubmitted: () => onPrimaryPressed?.call(),
           ),
-          if (needsWarehouse && shortfall != null) ...[
-            const SizedBox(height: AppInsets.md),
-            Container(
-              padding: const EdgeInsets.all(AppInsets.md),
-              decoration: BoxDecoration(
-                color: colors.tertiaryContainer,
-                borderRadius: BorderRadius.circular(AppRadii.card),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.warning_amber_rounded,
-                    size: 20,
-                    color: colors.onTertiaryContainer,
-                  ),
-                  const SizedBox(width: AppInsets.sm),
-                  Expanded(
-                    child: Text(
-                      'No hay suficiente en Venta (disponible: $salesText ${product.baseUnit}). '
-                      'Se tomarán automáticamente ${shortfall.format(allowDecimals: product.allowDecimals)} '
-                      '${product.baseUnit} desde Bodega al confirmar la venta.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onTertiaryContainer,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          if (exceedsTotal) ...[
-            const SizedBox(height: AppInsets.md),
-            Container(
-              padding: const EdgeInsets.all(AppInsets.md),
-              decoration: BoxDecoration(
-                color: colors.errorContainer,
-                borderRadius: BorderRadius.circular(AppRadii.card),
-              ),
-              child: Text(
-                _availableWarehouse.isPositive
-                    ? 'Supera las existencias totales (Venta: $salesText, Bodega: $warehouseText ${product.baseUnit}).'
-                    : 'No llega a esa cantidad en Venta (disponible: $salesText ${product.baseUnit}).',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onErrorContainer,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-          if (extraAttrs.isNotEmpty) ...[
-            const SizedBox(height: AppInsets.lg),
-            Text(
-              'Detalle opcional',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: AppInsets.xs),
-            for (final attr in extraAttrs) ...[
-              Text(
-                attr.name,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppInsets.xs),
-              Wrap(
-                spacing: AppInsets.xs,
-                runSpacing: AppInsets.xs,
-                children: [
-                  for (final val in attr.activeValues)
-                    FilterChip(
-                      label: Text(val.name),
-                      selected: _selectedOptional[attr.id]?.id == val.id,
-                      onSelected: (_) => setState(() {
-                        if (_selectedOptional[attr.id]?.id == val.id) {
-                          _selectedOptional.remove(attr.id);
-                        } else {
-                          _selectedOptional[attr.id] = val;
-                        }
-                      }),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppInsets.sm),
-            ],
-          ],
-        ],
-      ),
+          noticeWidget: noticeWidget,
+          productCartLines: productCartLines,
+          summaryLabel: summaryParts.join(' · '),
+          subtotal: subtotal,
+          canAdd: canAdd,
+          secondaryLabel: desktopSecondaryLabel,
+          primaryLabel: primaryLabel,
+          onRemoveLine: cartCubit.removeLineKey,
+          onAddAndKeep: () => _addCurrentSelection(cartCubit),
+          onPrimaryPressed: onPrimaryPressed,
+        );
+      },
     );
   }
 }

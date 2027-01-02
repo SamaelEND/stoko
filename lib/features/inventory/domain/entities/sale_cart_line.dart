@@ -6,7 +6,7 @@ import '../../../catalogs/domain/entities/product.dart';
 import '../../../catalogs/domain/entities/product_variant.dart';
 
 /// Línea de una venta en curso con precio de catálogo, variante opcional y
-/// stock disponible en Venta + respaldo en Bodega.
+/// stock disponible en Venta + respaldo en Bodega y General.
 final class SaleCartLine extends Equatable {
   SaleCartLine({
     required this.product,
@@ -17,7 +17,9 @@ final class SaleCartLine extends Equatable {
     required this.unitPrice,
     required this.availableStock,
     Quantity? warehouseStock,
-  }) : warehouseStock = warehouseStock ?? Quantity.zero;
+    Quantity? generalFallbackStock,
+  }) : warehouseStock = warehouseStock ?? Quantity.zero,
+       generalFallbackStock = generalFallbackStock ?? Quantity.zero;
 
   final Product product;
   final ProductVariant? variant;
@@ -27,6 +29,7 @@ final class SaleCartLine extends Equatable {
   final Money unitPrice;
   final Quantity availableStock;
   final Quantity warehouseStock;
+  final Quantity generalFallbackStock;
 
   /// Clave única por combinación de producto + variante + detalle opcional.
   String get lineKey =>
@@ -45,14 +48,23 @@ final class SaleCartLine extends Equatable {
 
   Money get subtotal => Money(unitPrice.value * quantity.value);
 
-  Quantity get totalAvailableStock => availableStock + warehouseStock;
+  Quantity get ownAvailableStock => availableStock + warehouseStock;
+
+  Quantity get totalAvailableStock => ownAvailableStock + generalFallbackStock;
 
   bool get usesWarehouseStock =>
       availableStock.compareTo(quantity) < 0 &&
-      totalAvailableStock.compareTo(quantity) >= 0;
+      ownAvailableStock.compareTo(quantity) >= 0;
 
   Quantity get warehouseShortfall =>
       usesWarehouseStock ? (quantity - availableStock) : Quantity.zero;
+
+  bool get usesGeneralStock =>
+      ownAvailableStock.compareTo(quantity) < 0 &&
+      totalAvailableStock.compareTo(quantity) >= 0;
+
+  Quantity get generalShortfall =>
+      usesGeneralStock ? (quantity - ownAvailableStock) : Quantity.zero;
 
   bool get hasInsufficientStock => totalAvailableStock.compareTo(quantity) < 0;
 
@@ -60,6 +72,7 @@ final class SaleCartLine extends Equatable {
     Quantity? quantity,
     Quantity? availableStock,
     Quantity? warehouseStock,
+    Quantity? generalFallbackStock,
     String? categoryName,
   }) {
     return SaleCartLine(
@@ -71,6 +84,7 @@ final class SaleCartLine extends Equatable {
       unitPrice: unitPrice,
       availableStock: availableStock ?? this.availableStock,
       warehouseStock: warehouseStock ?? this.warehouseStock,
+      generalFallbackStock: generalFallbackStock ?? this.generalFallbackStock,
     );
   }
 
@@ -84,5 +98,6 @@ final class SaleCartLine extends Equatable {
     unitPrice,
     availableStock,
     warehouseStock,
+    generalFallbackStock,
   ];
 }

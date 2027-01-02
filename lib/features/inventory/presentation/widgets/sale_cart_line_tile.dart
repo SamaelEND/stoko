@@ -142,6 +142,17 @@ class SaleCartLineTile extends StatelessWidget {
                 ),
               ),
             ],
+            if (line.usesGeneralStock) ...[
+              const SizedBox(height: AppInsets.sm),
+              Text(
+                'Tomará ${line.generalShortfall.format(allowDecimals: product.allowDecimals)} '
+                '${product.baseUnit} desde stock General al confirmar.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.tertiary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
             if (line.hasInsufficientStock) ...[
               const SizedBox(height: AppInsets.sm),
               Text(

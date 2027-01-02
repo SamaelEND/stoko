@@ -35,6 +35,10 @@ class SaleCartCubit extends Cubit<SaleCartState> {
         : normalizedDetail;
     final availableSales = item.salesStockFor(variant);
     final availableWarehouse = item.warehouseStockFor(variant);
+    final generalFallback =
+        (variant != null && item.product.trackStockByVariant)
+        ? item.effectiveBaseTotalStock
+        : Quantity.zero;
     final targetKey =
         '${item.product.id}:${variant?.id ?? 0}:${effectiveDetail ?? ''}';
 
@@ -42,11 +46,14 @@ class SaleCartCubit extends Cubit<SaleCartState> {
       (line) => line.lineKey == targetKey,
     );
 
-    // Suma todo lo que ya consume del mismo bucket de stock (producto o variante).
     final otherInSameBucket = _otherQuantityInStockBucket(
       productId: item.product.id,
       trackByVariant: item.product.trackStockByVariant,
       variantId: variant?.id,
+      excludingLineKey: targetKey,
+    );
+    final otherGeneralUsed = _otherGeneralFallbackUsed(
+      productId: item.product.id,
       excludingLineKey: targetKey,
     );
 
@@ -59,6 +66,8 @@ class SaleCartCubit extends Cubit<SaleCartState> {
         totalRequestedInBucket: nextQuantity + otherInSameBucket,
         availableSales: availableSales,
         availableWarehouse: availableWarehouse,
+        generalFallback: generalFallback,
+        otherGeneralUsed: otherGeneralUsed,
       );
       if (error != null) return error;
 
@@ -67,6 +76,7 @@ class SaleCartCubit extends Cubit<SaleCartState> {
         quantity: nextQuantity,
         availableStock: availableSales,
         warehouseStock: availableWarehouse,
+        generalFallbackStock: generalFallback,
       );
       emit(state.copyWith(lines: List.unmodifiable(nextLines)));
       return null;
@@ -78,6 +88,8 @@ class SaleCartCubit extends Cubit<SaleCartState> {
       totalRequestedInBucket: quantity + otherInSameBucket,
       availableSales: availableSales,
       availableWarehouse: availableWarehouse,
+      generalFallback: generalFallback,
+      otherGeneralUsed: otherGeneralUsed,
     );
     if (error != null) return error;
 
@@ -90,6 +102,7 @@ class SaleCartCubit extends Cubit<SaleCartState> {
       unitPrice: unitPrice,
       availableStock: availableSales,
       warehouseStock: availableWarehouse,
+      generalFallbackStock: generalFallback,
     );
     emit(state.copyWith(lines: List.unmodifiable([...state.lines, line])));
     return null;
@@ -133,11 +146,22 @@ class SaleCartCubit extends Cubit<SaleCartState> {
       excludingLineKey: lineKey,
     );
     final totalRequested = quantity + otherInBucket;
-    if (line.totalAvailableStock.compareTo(totalRequested) < 0) {
+    final otherGeneralUsed = _otherGeneralFallbackUsed(
+      productId: line.product.id,
+      excludingLineKey: lineKey,
+    );
+    final remainingGeneral = line.generalFallbackStock - otherGeneralUsed;
+    final effectiveCap =
+        line.ownAvailableStock +
+        (remainingGeneral.isPositive ? remainingGeneral : Quantity.zero);
+    if (effectiveCap.compareTo(totalRequested) < 0) {
       return _stockMessage(
         name: line.product.name,
         availableSales: line.availableStock,
         availableWarehouse: line.warehouseStock,
+        generalFallback: remainingGeneral.isPositive
+            ? remainingGeneral
+            : Quantity.zero,
         allowDecimals: line.product.allowDecimals,
         baseUnit: line.product.baseUnit,
       );
@@ -216,14 +240,22 @@ class SaleCartCubit extends Cubit<SaleCartState> {
               item?.salesStockFor(line.variant) ?? Quantity.zero;
           final availableWarehouse =
               item?.warehouseStockFor(line.variant) ?? Quantity.zero;
+          final generalFallback =
+              (item != null &&
+                  line.variant != null &&
+                  item.product.trackStockByVariant)
+              ? item.effectiveBaseTotalStock
+              : Quantity.zero;
           if (availableSales == line.availableStock &&
-              availableWarehouse == line.warehouseStock) {
+              availableWarehouse == line.warehouseStock &&
+              generalFallback == line.generalFallbackStock) {
             return line;
           }
           changed = true;
           return line.copyWith(
             availableStock: availableSales,
             warehouseStock: availableWarehouse,
+            generalFallbackStock: generalFallback,
           );
         })
         .toList(growable: false);
@@ -253,12 +285,38 @@ class SaleCartCubit extends Cubit<SaleCartState> {
     return total;
   }
 
+  Quantity _otherGeneralFallbackUsed({
+    required int productId,
+    required String excludingLineKey,
+  }) {
+    var used = Quantity.zero;
+    for (final line in state.lines) {
+      if (line.lineKey == excludingLineKey) continue;
+      if (line.product.id != productId) continue;
+      if (line.usesGeneralStock) {
+        used = used + line.generalShortfall;
+      }
+    }
+    return used;
+  }
+
+  /// Devuelve cuánto del stock General del producto ya fue comprometido por
+  /// otras líneas del carrito (para mostrar el disponible real en el modal).
+  Quantity generalFallbackUsedForProduct(int productId) {
+    return _otherGeneralFallbackUsed(
+      productId: productId,
+      excludingLineKey: '',
+    );
+  }
+
   String? _validateQuantity({
     required InventoryItem item,
     required Quantity quantity,
     required Quantity totalRequestedInBucket,
     required Quantity availableSales,
     required Quantity availableWarehouse,
+    required Quantity generalFallback,
+    required Quantity otherGeneralUsed,
   }) {
     if (!quantity.isPositive) {
       return 'La cantidad debe ser mayor a cero.';
@@ -266,12 +324,17 @@ class SaleCartCubit extends Cubit<SaleCartState> {
     if (!item.product.allowDecimals && !quantity.value.isInteger) {
       return '${item.product.name} no permite decimales.';
     }
-    final totalAvailable = availableSales + availableWarehouse;
+    final remainingGeneral = generalFallback - otherGeneralUsed;
+    final usableGeneral = remainingGeneral.isPositive
+        ? remainingGeneral
+        : Quantity.zero;
+    final totalAvailable = availableSales + availableWarehouse + usableGeneral;
     if (totalAvailable.compareTo(totalRequestedInBucket) < 0) {
       return _stockMessage(
         name: item.product.name,
         availableSales: availableSales,
         availableWarehouse: availableWarehouse,
+        generalFallback: usableGeneral,
         allowDecimals: item.product.allowDecimals,
         baseUnit: item.product.baseUnit,
       );
@@ -283,15 +346,27 @@ class SaleCartCubit extends Cubit<SaleCartState> {
     required String name,
     required Quantity availableSales,
     required Quantity availableWarehouse,
+    Quantity? generalFallback,
     required bool allowDecimals,
     required String baseUnit,
   }) {
     final salesText = availableSales.format(allowDecimals: allowDecimals);
-    if (availableWarehouse.isPositive) {
-      final warehouseText = availableWarehouse.format(
-        allowDecimals: allowDecimals,
-      );
-      return 'Existencias insuficientes para $name (Venta: $salesText, Bodega: $warehouseText $baseUnit).';
+    final hasExtra =
+        availableWarehouse.isPositive ||
+        (generalFallback != null && generalFallback.isPositive);
+    if (hasExtra) {
+      final parts = <String>['Venta: $salesText'];
+      if (availableWarehouse.isPositive) {
+        parts.add(
+          'Bodega: ${availableWarehouse.format(allowDecimals: allowDecimals)}',
+        );
+      }
+      if (generalFallback != null && generalFallback.isPositive) {
+        parts.add(
+          'General: ${generalFallback.format(allowDecimals: allowDecimals)}',
+        );
+      }
+      return 'Existencias insuficientes para $name (${parts.join(', ')} $baseUnit).';
     }
     return 'Solo hay $salesText $baseUnit disponibles en Venta para $name.';
   }

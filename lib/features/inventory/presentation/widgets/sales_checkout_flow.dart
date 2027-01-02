@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/presentation/dialogs/app_confirm_dialog.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/extensions/notification_utils.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../catalogs/domain/entities/variant_attribute.dart';
@@ -10,36 +11,19 @@ import '../cubit/sale_cart_state.dart';
 import 'sale_add_to_cart_dialog.dart';
 import 'sales_product_card.dart';
 
-/// Abre el diálogo de cantidad/detalle y agrega el ítem al carrito si se confirma.
+/// Abre el diálogo de cantidad/variantes/detalle vinculado al carrito en vivo.
 Future<void> runAddToCartFlow({
   required BuildContext context,
   required SaleCartCubit cartCubit,
   required SellableEntry entry,
   required List<VariantAttribute> optionalAttributes,
-}) async {
-  final alreadyInCart = cartCubit.state.quantityInCartFor(
-    entry.item.product.id,
-    variantId: entry.item.product.trackStockByVariant
-        ? entry.variant?.id
-        : null,
-  );
-  final result = await showSaleAddToCartDialog(
+}) {
+  return showSaleAddToCartDialog(
     context: context,
+    cartCubit: cartCubit,
     item: entry.item,
-    variant: entry.variant,
-    alreadyInCart: alreadyInCart,
     optionalAttributes: optionalAttributes,
   );
-  if (result == null || !context.mounted) return;
-  final error = cartCubit.addItem(
-    entry.item,
-    result.quantity,
-    variant: entry.variant,
-    selectedDetail: result.selectedDetail,
-  );
-  if (error != null) {
-    context.showNotificationError(message: error);
-  }
 }
 
 /// Construye el [RegisterSaleRequest] desde las líneas actuales del carrito.
@@ -92,9 +76,15 @@ Future<bool> runSaleCheckoutFlow({
       })
       .join('\n');
   final usesWarehouse = cart.lines.any((l) => l.usesWarehouseStock);
-  final warehouseNote = usesWarehouse
-      ? '\n\nNota: se traspasará automáticamente desde Bodega el faltante de Venta.'
-      : '';
+  final usesGeneral = cart.lines.any((l) => l.usesGeneralStock);
+  final extraNotes = [
+    if (usesWarehouse)
+      'Se traspasará automáticamente desde Bodega el faltante de Venta.',
+    if (usesGeneral) 'Se tomará automáticamente desde stock General el faltante de las variantes.',
+  ];
+  final warehouseNote = extraNotes.isEmpty
+      ? ''
+      : '\n\nNota: ${extraNotes.join(' ')}';
   final message =
       '$linesText\n\nTotal: ${Formatters.formatMoney(cart.total)}\n'
       'Cliente: $customerName$warehouseNote';
@@ -114,4 +104,45 @@ Future<bool> runSaleCheckoutFlow({
     return false;
   }
   return true;
+}
+
+/// Banner compacto de aviso o error reutilizado en diálogos de Ventas.
+class SaleNoticeBanner extends StatelessWidget {
+  const SaleNoticeBanner({
+    super.key,
+    required this.background,
+    required this.foreground,
+    required this.icon,
+    required this.text,
+  });
+
+  final Color background;
+  final Color foreground;
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppInsets.md),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: foreground),
+          const SizedBox(width: AppInsets.sm),
+          Expanded(
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: foreground, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -175,33 +175,18 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
         var currentWarehouse = stock.warehouseStockThousandths;
         var currentSales = stock.salesStockThousandths;
 
-        // Si el stock en Venta no alcanza pero sí hay en Bodega, registra un
-        // traspaso automático atómico antes de descontar la venta.
         if (currentSales < line.quantityThousandths) {
-          final shortfall = line.quantityThousandths - currentSales;
-          if (currentWarehouse < shortfall) {
-            throw StateError(
-              'Stock insuficiente en Venta y Bodega para este movimiento.',
-            );
-          }
-          currentWarehouse -= shortfall;
-          currentSales += shortfall;
-          await into(movements).insert(
-            MovementsCompanion.insert(
-              servicePointId: params.servicePointId,
-              productId: line.productId,
-              variantId: Value(line.variantId),
-              variantLabel: Value(line.variantLabel),
-              sessionId: Value(openSession?.id),
-              shiftId: Value(openShift?.id),
-              type: MovementType.transferToSales.dbValue,
-              zone: StockZone.sales.dbValue,
-              quantityThousandths: shortfall,
-              isPositive: const Value(true),
-              note: const Value('Traspaso automático por venta'),
-              createdAt: params.createdAt.toUtc(),
-            ),
+          final filled = await fulfillSaleShortfall(
+            servicePointId: params.servicePointId,
+            line: line,
+            currentWarehouse: currentWarehouse,
+            currentSales: currentSales,
+            sessionId: openSession?.id,
+            shiftId: openShift?.id,
+            utcNow: params.createdAt.toUtc(),
           );
+          currentWarehouse = filled.warehouse;
+          currentSales = filled.sales;
         }
 
         final nextSales = currentSales - line.quantityThousandths;

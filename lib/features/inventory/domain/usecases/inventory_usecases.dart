@@ -230,7 +230,10 @@ class RegisterSaleUseCase {
       );
     }
 
-    // Valida stock disponible en Venta + respaldo en Bodega por (producto, variante).
+    // Valida stock disponible en Venta + Bodega + respaldo General por (producto, variante).
+    final generalShortfallByProduct = <int, Quantity>{};
+    final generalAvailableByProduct = <int, Quantity>{};
+
     for (final entry in aggregateByStockKey.entries) {
       final (productId, stockVariantId) = entry.key;
       final stockResult = await _repository.getProductStock(
@@ -242,18 +245,49 @@ class RegisterSaleUseCase {
         return FailureResult(failure);
       }
       final stock = (stockResult as Success<PointStock?>).value;
-      final availableSales = stock?.salesStock ?? Quantity.zero;
-      final availableTotal =
-          availableSales + (stock?.warehouseStock ?? Quantity.zero);
-      if (availableTotal.compareTo(entry.value) < 0) {
+      final ownTotal =
+          (stock?.salesStock ?? Quantity.zero) +
+          (stock?.warehouseStock ?? Quantity.zero);
+
+      if (ownTotal.compareTo(entry.value) >= 0) continue;
+
+      if (stockVariantId == null) {
         final productName = displayNames[entry.key] ?? 'el producto';
         return FailureResult(
           ValidationFailure(
             'Stock insuficiente en Venta y Bodega para $productName '
-            '(disponible: ${availableTotal.toString()}).',
+            '(disponible: ${ownTotal.toString()}).',
           ),
         );
       }
+
+      // Variante con faltante: verifica respaldo en stock General del producto.
+      final neededFromGeneral = entry.value - ownTotal;
+      if (!generalAvailableByProduct.containsKey(productId)) {
+        final baseRes = await _repository.getProductStock(
+          servicePointId: request.servicePointId,
+          productId: productId,
+        );
+        if (baseRes case FailureResult(:final failure)) {
+          return FailureResult(failure);
+        }
+        final baseStock = (baseRes as Success<PointStock?>).value;
+        generalAvailableByProduct[productId] =
+            (baseStock?.salesStock ?? Quantity.zero) +
+            (baseStock?.warehouseStock ?? Quantity.zero);
+      }
+      final prevNeeded = generalShortfallByProduct[productId] ?? Quantity.zero;
+      final nextNeeded = prevNeeded + neededFromGeneral;
+      final generalAvail = generalAvailableByProduct[productId]!;
+      if (generalAvail.compareTo(nextNeeded) < 0) {
+        final productName = displayNames[entry.key] ?? 'el producto';
+        return FailureResult(
+          ValidationFailure(
+            'Stock insuficiente en Venta, Bodega y General para $productName.',
+          ),
+        );
+      }
+      generalShortfallByProduct[productId] = nextNeeded;
     }
 
     return _repository.recordSale(

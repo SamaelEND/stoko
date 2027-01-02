@@ -16,41 +16,13 @@ List<InventoryItem> sellableItemsFor(List<InventoryItem> items) {
       .toList(growable: false);
 }
 
-/// Proyecta los productos filtrados a tarjetas vendibles: si el producto tiene
-/// variantes activas muestra cada variante; en caso contrario, el producto base.
+/// Proyecta los productos filtrados a una única tarjeta por producto en Ventas
+/// (las variantes se seleccionan dentro del modal al agregar al carrito).
 List<SellableEntry> expandSellableEntries(
   List<InventoryItem> items, {
   String query = '',
 }) {
-  final normalized = query.trim().toLowerCase();
-  final entries = <SellableEntry>[];
-  for (final item in items) {
-    final activeVariants = item.product.activeVariants;
-    if (activeVariants.isEmpty) {
-      entries.add(SellableEntry(item: item));
-      continue;
-    }
-    for (final variant in activeVariants) {
-      if (item.product.trackStockByVariant &&
-          !(item.salesStockFor(variant).isPositive ||
-              item.warehouseStockFor(variant).isPositive)) {
-        continue;
-      }
-      if (normalized.isNotEmpty &&
-          !ProductSkuGenerator.matchesSearchTokens(normalized, [
-            item.product.sku,
-            item.product.name,
-            variant.sku,
-            variant.label,
-            item.categoryName,
-            item.product.baseUnit,
-          ])) {
-        continue;
-      }
-      entries.add(SellableEntry(item: item, variant: variant));
-    }
-  }
-  return entries;
+  return items.map((item) => SellableEntry(item: item)).toList(growable: false);
 }
 
 /// Conteo de productos vendibles por categoría para el panel de filtros.
