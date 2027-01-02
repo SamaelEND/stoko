@@ -37,7 +37,7 @@ class SaleCartLineTile extends StatelessWidget {
     return Card.outlined(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(AppInsets.md),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -46,32 +46,32 @@ class SaleCartLineTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _ProductInitialAvatar(name: product.name),
-                const SizedBox(width: AppInsets.md),
+                const SizedBox(width: AppInsets.sm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         product.name,
-                        style: theme.textTheme.titleMedium?.copyWith(
+                        style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                       if (line.variantDisplayLabel != null) ...[
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 1),
                         Text(
                           line.variantDisplayLabel!,
-                          style: theme.textTheme.bodySmall?.copyWith(
+                          style: theme.textTheme.labelSmall?.copyWith(
                             color: colors.primary,
                             fontWeight: FontWeight.w600,
                           ),
-                          maxLines: 2,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1),
                       Text(
                         '${Formatters.formatMoney(line.unitPrice)} / ${product.baseUnit}',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -85,35 +85,38 @@ class SaleCartLineTile extends StatelessWidget {
                   tooltip: 'Quitar del carrito',
                   onPressed: enabled ? onRemove : null,
                   icon: const Icon(Icons.delete_outline_rounded),
-                  iconSize: 20,
+                  iconSize: 18,
                   padding: EdgeInsets.zero,
                   color: colors.error,
                   constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
+                    minWidth: 34,
+                    minHeight: 34,
+                  ),
+                  style: IconButton.styleFrom(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: AppInsets.sm),
+            const SizedBox(height: 6),
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: Wrap(
-                    spacing: AppInsets.sm,
+                    spacing: AppInsets.xs + 2,
                     runSpacing: AppInsets.xs,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         'Subtotal',
-                        style: theme.textTheme.bodyMedium?.copyWith(
+                        style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
                       ),
                       Text(
                         Formatters.formatMoney(line.subtotal),
-                        style: theme.textTheme.titleMedium?.copyWith(
+                        style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                           color: colors.primary,
                         ),
@@ -204,16 +207,19 @@ class _QuantityStepper extends StatelessWidget {
             tooltip: 'Disminuir cantidad',
             onPressed: canDecrement ? onDecrement : null,
             icon: const Icon(Icons.remove_rounded),
-            iconSize: 18,
+            iconSize: 16,
             padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 34),
+            style: IconButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
           ),
           ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 28, maxWidth: 72),
             child: Text(
               quantityText,
               textAlign: TextAlign.center,
-              style: theme.textTheme.titleSmall?.copyWith(
+              style: theme.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
               maxLines: 1,
@@ -224,9 +230,12 @@ class _QuantityStepper extends StatelessWidget {
             tooltip: 'Aumentar cantidad',
             onPressed: enabled ? onIncrement : null,
             icon: const Icon(Icons.add_rounded),
-            iconSize: 18,
+            iconSize: 16,
             padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 34),
+            style: IconButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
           ),
         ],
       ),
@@ -251,8 +260,8 @@ class _ProductInitialAvatar extends StatelessWidget {
     final colors = theme.colorScheme;
     return ExcludeSemantics(
       child: Container(
-        width: 40,
-        height: 40,
+        width: 32,
+        height: 32,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: colors.primaryContainer,
@@ -260,7 +269,7 @@ class _ProductInitialAvatar extends StatelessWidget {
         ),
         child: Text(
           _initial,
-          style: theme.textTheme.titleMedium?.copyWith(
+          style: theme.textTheme.labelLarge?.copyWith(
             color: colors.onPrimaryContainer,
             fontWeight: FontWeight.w800,
           ),

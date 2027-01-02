@@ -9,6 +9,7 @@ import '../../../service_points/presentation/cubit/service_points_cubit.dart';
 import '../../../service_points/presentation/views/service_points_view.dart';
 import 'settings_appearance_view.dart';
 import '../widgets/settings_desktop_overview.dart';
+import '../widgets/settings_desktop_sidebar.dart';
 import '../widgets/settings_sections.dart';
 
 /// Secciones del shell dedicado de Configuración.
@@ -54,7 +55,10 @@ class SettingsView extends StatefulWidget {
 }
 
 class _SettingsViewState extends State<SettingsView> {
+  final GlobalKey<ScaffoldState> _tabletScaffoldKey =
+      GlobalKey<ScaffoldState>();
   late SettingsSection? _selected = widget.initialSection;
+  bool? _sidebarExtendedOverride;
 
   @override
   void initState() {
@@ -66,12 +70,29 @@ class _SettingsViewState extends State<SettingsView> {
   }
 
   void _selectSection(SettingsSection? section) {
+    if (_tabletScaffoldKey.currentState?.isDrawerOpen ?? false) {
+      _tabletScaffoldKey.currentState?.closeDrawer();
+    }
     setState(() => _selected = section);
+  }
+
+  void _handleSystemBack({required bool compact}) {
+    if (_tabletScaffoldKey.currentState?.isDrawerOpen ?? false) {
+      _tabletScaffoldKey.currentState?.closeDrawer();
+      return;
+    }
+    if (compact && _selected != null) {
+      _selectSection(null);
+      return;
+    }
+    widget.onBackToOperations();
   }
 
   @override
   Widget build(BuildContext context) {
-    final compact = context.isCompact;
+    // Configuración conserva su propio shell con rail + drawer en tabletSmall.
+    final compact =
+        context.screenClass == ScreenClass.mobile || context.isShort;
     final colors = Theme.of(context).colorScheme;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final spState = context.watch<ServicePointsCubit>().state;
@@ -140,9 +161,9 @@ class _SettingsViewState extends State<SettingsView> {
       };
 
       return PopScope(
-        canPop: _selected == null,
+        canPop: false,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _selectSection(null);
+          if (!didPop) _handleSystemBack(compact: true);
         },
         child: Scaffold(
           backgroundColor: colors.surface,
@@ -184,21 +205,61 @@ class _SettingsViewState extends State<SettingsView> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: colors.surface,
-      body: SafeArea(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SettingsDesktopSidebar(
-              selected: _selected,
-              activePointName: activePointName,
-              pointsCount: pointsCount,
-              onSelect: _selectSection,
-              onBackToOperations: widget.onBackToOperations,
-            ),
-            Expanded(child: workspace),
-          ],
+    final screenClass = context.screenClass;
+    final useOverlayDrawer = screenClass == ScreenClass.tabletSmall;
+    final defaultExtended =
+        screenClass == ScreenClass.desktop ||
+        screenClass == ScreenClass.monitor;
+    final extendedSidebar = _sidebarExtendedOverride ?? defaultExtended;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleSystemBack(compact: false);
+      },
+      child: Scaffold(
+        key: _tabletScaffoldKey,
+        backgroundColor: colors.surface,
+        drawer: useOverlayDrawer
+            ? Drawer(
+                child: SafeArea(
+                  child: SettingsDesktopSidebar(
+                    selected: _selected,
+                    activePointName: activePointName,
+                    pointsCount: pointsCount,
+                    extended: true,
+                    inDrawer: true,
+                    onSelect: _selectSection,
+                    onBackToOperations: () {
+                      _tabletScaffoldKey.currentState?.closeDrawer();
+                      widget.onBackToOperations();
+                    },
+                    onToggleExtended: () =>
+                        _tabletScaffoldKey.currentState?.closeDrawer(),
+                  ),
+                ),
+              )
+            : null,
+        body: SafeArea(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SettingsDesktopSidebar(
+                selected: _selected,
+                activePointName: activePointName,
+                pointsCount: pointsCount,
+                extended: useOverlayDrawer ? false : extendedSidebar,
+                onSelect: _selectSection,
+                onBackToOperations: widget.onBackToOperations,
+                onToggleExtended: useOverlayDrawer
+                    ? () => _tabletScaffoldKey.currentState?.openDrawer()
+                    : () => setState(
+                        () => _sidebarExtendedOverride = !extendedSidebar,
+                      ),
+              ),
+              Expanded(child: workspace),
+            ],
+          ),
         ),
       ),
     );

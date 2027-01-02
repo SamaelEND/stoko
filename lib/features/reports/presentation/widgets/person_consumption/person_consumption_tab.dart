@@ -15,6 +15,7 @@ import '../../../../service_points/domain/entities/work_session.dart';
 import '../../../../service_points/domain/entities/work_shift.dart';
 import '../../../../service_points/presentation/widgets/work_session_filter_section.dart';
 import '../../../domain/entities/person_consumption_summary.dart';
+import '../report_active_filter_chips.dart';
 
 /// Pestaña de Consumo por Personal en formato tabla a ancho completo.
 class PersonConsumptionTab extends StatefulWidget {
@@ -73,14 +74,58 @@ class _PersonConsumptionTabState extends State<PersonConsumptionTab> {
     }
 
     return Padding(
-      padding: EdgeInsets.all(context.pagePadding),
+      padding: EdgeInsets.fromLTRB(
+        context.pagePadding,
+        context.pageTopPadding,
+        context.pagePadding,
+        0,
+      ),
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppInsets.xl),
         children: [
           AppListToolbar(
-            count: rows.length,
-            countLabel: rows.length == 1 ? 'registro' : 'registros',
-            showCounter: !context.isCompact,
+            activeFilters: widget.onSessionFilterChanged == null
+                ? const []
+                : buildReportActiveFilterChips(
+                    selectedSessionIds: widget.selectedSessionFilter.sessionIds,
+                    workSessions: widget.workSessions,
+                    onRemoveSession: (id) {
+                      final next = Set<String>.from(
+                        widget.selectedSessionFilter.sessionIds,
+                      )..remove(id);
+                      final shiftIds = widget.workShifts
+                          .where((s) => s.sessionId == id)
+                          .map((s) => s.id);
+                      final nextShifts = Set<String>.from(
+                        widget.selectedSessionFilter.shiftIds,
+                      )..removeAll(shiftIds);
+                      widget.onSessionFilterChanged!(
+                        WorkSessionFilter.selection(
+                          sessionIds: next,
+                          shiftIds: nextShifts,
+                          includeWithoutSession: widget
+                              .selectedSessionFilter
+                              .includeWithoutSession,
+                        ),
+                      );
+                    },
+                    filterWithoutSession:
+                        widget.selectedSessionFilter.includeWithoutSession,
+                    onRemoveWithoutSession: () =>
+                        widget.onSessionFilterChanged!(
+                          WorkSessionFilter.selection(
+                            sessionIds: widget.selectedSessionFilter.sessionIds,
+                            shiftIds: widget.selectedSessionFilter.shiftIds,
+                            includeWithoutSession: false,
+                          ),
+                        ),
+                    timezoneId: widget.timezoneId,
+                  ),
+            onClearFilters: widget.onSessionFilterChanged == null
+                ? null
+                : () => widget.onSessionFilterChanged!(
+                    const WorkSessionFilter.all(),
+                  ),
             searchBar: SmartSearchBar(
               controller: _searchController,
               labelText: 'Buscar por persona, SKU o producto',

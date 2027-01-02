@@ -125,10 +125,10 @@ class _ReportsViewState extends State<ReportsView> {
     });
   }
 
-  String? _buildMobileSubtitle(ReportsState state, String servicePointName) {
+  String? _buildHeaderSubtitle(ReportsState state) {
     final report = state.reconciliation;
     if (report == null) return null;
-    final countText = switch (_currentSection) {
+    return switch (_currentSection) {
       ReportSection.reconciliation => switch (_cutSegment) {
         CutSegment.byProduct =>
           '${report.rows.length} ${report.rows.length == 1 ? 'producto' : 'productos'}',
@@ -154,7 +154,6 @@ class _ReportsViewState extends State<ReportsView> {
         return '$total ${total == 1 ? 'registro' : 'registros'}';
       }(),
     };
-    return '$servicePointName · $countText';
   }
 
   @override
@@ -286,9 +285,7 @@ class _ReportsViewState extends State<ReportsView> {
             });
             context.read<ReportsCubit>().loadForServicePoint(id);
           },
-          subtitle: compact
-              ? _buildMobileSubtitle(reportsState, activePoint.name)
-              : null,
+          subtitle: _buildHeaderSubtitle(reportsState),
           actions: compact
               ? const []
               : ReportsHeaderActions.buildDesktopHeaderActions(
@@ -341,6 +338,9 @@ class _ReportsViewState extends State<ReportsView> {
               body: SafeArea(bottom: false, child: body),
               bottomNavigationBar: NavigationBar(
                 selectedIndex: _currentSection.index,
+                labelBehavior: MediaQuery.sizeOf(context).width < 600
+                    ? NavigationDestinationLabelBehavior.onlyShowSelected
+                    : NavigationDestinationLabelBehavior.alwaysShow,
                 onDestinationSelected: (index) =>
                     _selectSection(ReportSection.values[index]),
                 destinations: _mobileDestinations,

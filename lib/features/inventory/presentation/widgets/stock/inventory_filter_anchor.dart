@@ -87,7 +87,7 @@ class InventoryFilterAnchor extends StatelessWidget {
               },
               onClose: close,
               children: [
-                const AppFilterSectionLabel(label: 'EXISTENCIAS'),
+                const AppFilterSectionLabel(label: 'Existencias'),
                 const SizedBox(height: AppInsets.sm),
                 AppFilterSegmentedBar<InventoryStockFilter>(
                   selected: localStockFilter,
@@ -104,7 +104,7 @@ class InventoryFilterAnchor extends StatelessWidget {
                 if (activeCategories.isNotEmpty) ...[
                   const SizedBox(height: AppInsets.lg),
                   AppFilterSectionLabel(
-                    label: 'CATEGORÍA',
+                    label: 'Categoría',
                     actionLabel: localCategoryIds.isNotEmpty ? 'Todas' : null,
                     onAction: () {
                       onCategoriesChanged(const {});

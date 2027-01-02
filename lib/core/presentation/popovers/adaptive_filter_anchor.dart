@@ -121,15 +121,16 @@ class _AdaptiveFilterAnchorState extends State<AdaptiveFilterAnchor> {
     final tooltipText = hasActive
         ? '${widget.label} (${widget.activeCount} activos)'
         : widget.label;
+    final iconOnly = MediaQuery.sizeOf(context).width < 390;
 
-    return Tooltip(
+    final button = Tooltip(
       message: tooltipText,
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppInsets.md,
+          padding: EdgeInsets.symmetric(
+            horizontal: iconOnly ? AppInsets.sm : AppInsets.md,
             vertical: AppInsets.sm,
           ),
           backgroundColor: hasActive ? colorScheme.secondaryContainer : null,
@@ -145,52 +146,77 @@ class _AdaptiveFilterAnchorState extends State<AdaptiveFilterAnchor> {
             borderRadius: BorderRadius.circular(AppRadii.field),
           ),
         ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final label = Text(
-              widget.label,
-              style: theme.textTheme.labelLarge,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            );
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(widget.icon, size: 18),
-                const SizedBox(width: AppInsets.sm),
-                if (constraints.hasBoundedWidth)
-                  Flexible(child: label)
-                else
-                  label,
-                if (hasActive) ...[
-                  const SizedBox(width: AppInsets.sm),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppInsets.sm,
-                      vertical: AppInsets.xs / 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colorScheme.primary,
-                      borderRadius: BorderRadius.circular(AppRadii.pill),
-                    ),
-                    child: Text(
-                      '${widget.activeCount}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-                if (showChevron) ...[
-                  const SizedBox(width: AppInsets.xs),
-                  const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
-                ],
-              ],
-            );
-          },
-        ),
+        child: iconOnly
+            ? Icon(widget.icon, size: 20)
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  final label = Text(
+                    widget.label,
+                    style: theme.textTheme.labelLarge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  );
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(widget.icon, size: 18),
+                      const SizedBox(width: AppInsets.sm),
+                      if (constraints.hasBoundedWidth)
+                        Flexible(child: label)
+                      else
+                        label,
+                      if (showChevron) ...[
+                        const SizedBox(width: AppInsets.xs),
+                        const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+                      ],
+                    ],
+                  );
+                },
+              ),
       ),
+    );
+
+    if (!hasActive) return button;
+
+    // Badge circular superpuesto en la esquina superior derecha para que el
+    // ancho del botón jamás cambie ni desplace la barra de búsqueda.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        button,
+        Positioned(
+          top: -6,
+          right: -6,
+          child: IgnorePointer(
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colorScheme.primary,
+                shape: widget.activeCount < 10
+                    ? BoxShape.circle
+                    : BoxShape.rectangle,
+                borderRadius: widget.activeCount < 10
+                    ? null
+                    : BorderRadius.circular(AppRadii.pill),
+                border: Border.all(
+                  color: theme.scaffoldBackgroundColor,
+                  width: 1.5,
+                ),
+              ),
+              child: Text(
+                '${widget.activeCount}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colorScheme.onPrimary,
+                  fontWeight: FontWeight.w700,
+                  height: 1,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

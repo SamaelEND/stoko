@@ -51,7 +51,7 @@ class AppPeriodFilterSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppFilterSectionLabel(
-          label: 'PERÍODO',
+          label: 'Período',
           actionLabel: selected.isActive ? 'Todas' : null,
           onAction: () => onChanged(const PeriodFilter.all()),
         ),

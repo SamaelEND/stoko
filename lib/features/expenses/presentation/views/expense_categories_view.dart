@@ -157,10 +157,14 @@ class _ExpenseCategoriesViewState extends State<ExpenseCategoriesView> {
         final compact = context.isCompact;
         final countLabel = filtered.length == 1 ? 'categoría' : 'categorías';
         final toolbar = AppListToolbar(
-          count: filtered.length,
-          countLabel: countLabel,
-          subtitle: 'Catálogo de gastos',
-          showCounter: !compact,
+          activeFilters: [
+            if (_showInactive)
+              AppActiveFilterChip(
+                label: 'Todas',
+                onRemove: () => setState(() => _showInactive = false),
+              ),
+          ],
+          onClearFilters: () => setState(() => _showInactive = false),
           searchBar: SmartSearchBar(
             controller: _searchController,
             labelText: 'Buscar categoría de gasto',
@@ -183,7 +187,7 @@ class _ExpenseCategoriesViewState extends State<ExpenseCategoriesView> {
                     },
                     onClose: close,
                     children: [
-                      const AppFilterSectionLabel(label: 'VISIBILIDAD'),
+                      const AppFilterSectionLabel(label: 'Visibilidad'),
                       const SizedBox(height: AppInsets.sm),
                       AppFilterSegmentedBar<bool>(
                         selected: _showInactive,
@@ -224,9 +228,7 @@ class _ExpenseCategoriesViewState extends State<ExpenseCategoriesView> {
               AppPageHeader(
                 sectionLabel: 'Gastos',
                 title: 'Categorías de gasto',
-                subtitle: compact
-                    ? 'Catálogo global · ${filtered.length} $countLabel'
-                    : null,
+                subtitle: '${filtered.length} $countLabel',
                 onManageServicePoints: widget.onGoToServicePoints,
                 actions: [
                   if (!compact)
@@ -235,7 +237,7 @@ class _ExpenseCategoriesViewState extends State<ExpenseCategoriesView> {
                           ? null
                           : () => _openForm(context),
                       icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Nueva categoría'),
+                      label: const Text('Agregar'),
                     ),
                 ],
               ),

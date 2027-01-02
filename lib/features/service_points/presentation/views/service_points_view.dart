@@ -147,10 +147,18 @@ class _ServicePointsViewState extends State<ServicePointsView> {
         final compact = context.isCompact;
         final countLabel = filtered.length == 1 ? 'punto' : 'puntos';
         final toolbar = AppListToolbar(
-          count: filtered.length,
-          countLabel: countLabel,
-          subtitle: 'Historial y punto activo',
-          showCounter: !compact,
+          activeFilters: [
+            if (_statusFilter != _PointStatusFilter.all)
+              AppActiveFilterChip(
+                label: _statusFilter == _PointStatusFilter.active
+                    ? 'Activos'
+                    : 'Cerrados',
+                onRemove: () =>
+                    setState(() => _statusFilter = _PointStatusFilter.all),
+              ),
+          ],
+          onClearFilters: () =>
+              setState(() => _statusFilter = _PointStatusFilter.all),
           searchBar: SmartSearchBar(
             controller: _searchController,
             labelText: 'Buscar punto de servicio',
@@ -173,7 +181,7 @@ class _ServicePointsViewState extends State<ServicePointsView> {
                     },
                     onClose: close,
                     children: [
-                      const AppFilterSectionLabel(label: 'ESTADO'),
+                      const AppFilterSectionLabel(label: 'Estado'),
                       const SizedBox(height: AppInsets.sm),
                       AppFilterSegmentedBar<_PointStatusFilter>(
                         selected: _statusFilter,
@@ -218,9 +226,7 @@ class _ServicePointsViewState extends State<ServicePointsView> {
                   sectionLabel: 'Configuración',
                   title: 'Puntos de servicio',
                   showServicePointPill: false,
-                  subtitle: compact
-                      ? 'Historial y punto activo · ${filtered.length} $countLabel'
-                      : null,
+                  subtitle: '${filtered.length} $countLabel',
                   actions: [
                     if (!compact)
                       FilledButton.icon(
@@ -231,7 +237,7 @@ class _ServicePointsViewState extends State<ServicePointsView> {
                                 state.servicePoints,
                               ),
                         icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text('Nuevo punto'),
+                        label: const Text('Agregar'),
                       ),
                   ],
                 ),

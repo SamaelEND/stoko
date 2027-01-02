@@ -1478,7 +1478,7 @@ class $ProductPackagesTable extends ProductPackages
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
   List<Set<GeneratedColumn>> get uniqueKeys => [
-    {productId, packageId},
+    {productId, packageId, quantityPerPackageThousandths},
   ];
   @override
   ProductPackageData map(Map<String, dynamic> data, {String? tablePrefix}) {

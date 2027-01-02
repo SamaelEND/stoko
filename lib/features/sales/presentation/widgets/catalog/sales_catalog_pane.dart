@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/presentation/widgets/app_page_header.dart';
 import '../../../../../core/presentation/widgets/generic_empty_state.dart';
+import '../../../../../core/theme/app_custom_colors.dart';
 import '../../../../../core/theme/app_tokens.dart';
+import '../../../../../core/utils/responsive.dart';
 import '../../../../../core/value_objects/quantity.dart';
 import '../../../../inventory/domain/entities/inventory_item.dart';
 import 'sales_product_card.dart';
@@ -55,7 +57,7 @@ class SalesCatalogPane extends StatelessWidget {
     );
     final padding = EdgeInsets.fromLTRB(
       horizontalPadding,
-      AppInsets.md,
+      context.pageTopPadding,
       horizontalPadding,
       AppInsets.xl,
     );
@@ -150,30 +152,65 @@ class _SessionNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final custom = context.customColors;
+    final accent = custom.feedbackWarning;
+    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
+    final compact = context.isCompact;
+
+    final actionButton = TextButton(
+      onPressed: onStartSession,
+      style: TextButton.styleFrom(
+        foregroundColor: accent,
+        padding: const EdgeInsets.symmetric(horizontal: AppInsets.sm),
+        minimumSize: const Size(0, 36),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        textStyle: theme.textTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      child: const Text('Iniciar sesión'),
+    );
+
+    final label = Text(
+      compact ? 'Sin sesión activa' : 'Sin sesión activa para vender',
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurface,
+        fontWeight: FontWeight.w600,
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+
     return Container(
-      padding: const EdgeInsets.all(AppInsets.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppInsets.md,
+        vertical: AppInsets.xs,
+      ),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadii.card),
-        border: Border.all(color: colors.outlineVariant),
+        color: accent.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(AppRadii.field),
+        border: Border.all(color: accent.withValues(alpha: 0.35)),
       ),
-      child: Wrap(
-        spacing: AppInsets.sm,
-        runSpacing: AppInsets.sm,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Icon(Icons.schedule_outlined, color: colors.onSurfaceVariant),
-          Text(
-            'Sin sesión activa: inicia una sesión para registrar ventas.',
-            style: theme.textTheme.bodyMedium,
-          ),
-          OutlinedButton(
-            onPressed: onStartSession,
-            child: const Text('Iniciar sesión'),
-          ),
-        ],
-      ),
+      child: isLargeText
+          ? Wrap(
+              spacing: AppInsets.sm,
+              runSpacing: AppInsets.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Icon(Icons.schedule_outlined, size: 18, color: accent),
+                label,
+                actionButton,
+              ],
+            )
+          : Row(
+              children: [
+                Icon(Icons.schedule_outlined, size: 18, color: accent),
+                const SizedBox(width: AppInsets.sm),
+                Expanded(child: label),
+                const SizedBox(width: AppInsets.xs),
+                actionButton,
+              ],
+            ),
     );
   }
 }

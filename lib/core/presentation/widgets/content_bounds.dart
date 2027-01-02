@@ -24,7 +24,14 @@ class ContentBounds extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth + horizontal * 2),
         child: Padding(
-          padding: padding ?? EdgeInsets.all(horizontal),
+          padding:
+              padding ??
+              EdgeInsets.fromLTRB(
+                horizontal,
+                context.pageTopPadding,
+                horizontal,
+                0,
+              ),
           child: child,
         ),
       ),

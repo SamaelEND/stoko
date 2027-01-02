@@ -22,6 +22,10 @@ void main() {
   testWidgets(
     'muestra empty state de productos con semillas y permite crear categoría y persona',
     (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
       final repository = CatalogsRepositoryImpl(db.catalogsDao);
@@ -43,7 +47,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('General'), findsOneWidget);
       expect(find.text('Sistema'), findsOneWidget);
-      await tester.tap(find.text('Nueva categoría'));
+      await tester.tap(find.text('Agregar'));
       await tester.pumpAndSettle();
       final codeFieldFinder = find.widgetWithText(TextFormField, 'Código');
       expect(
@@ -70,7 +74,7 @@ void main() {
       // Ir a Personal y agregar una persona desde el botón del header.
       await tester.pumpWidget(wrapCatalogsApp(cubit, const PeopleView()));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Nueva persona'));
+      await tester.tap(find.text('Agregar'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField).first, 'Pedro');
       await tester.tap(find.text('Agregar persona').last);
@@ -317,6 +321,10 @@ void main() {
   testWidgets('preselecciona en Nuevo producto la última categoría elegida', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     final repository = CatalogsRepositoryImpl(db.catalogsDao);
@@ -336,7 +344,7 @@ void main() {
       wrapCatalogsApp(cubit, ProductsView(onGoToCategories: () {})),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Nuevo producto'));
+    await tester.tap(find.text('Agregar'));
     await tester.pumpAndSettle();
 
     final dropdown = tester.widget<DropdownMenu<String>>(

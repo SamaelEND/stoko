@@ -262,6 +262,7 @@ void main() {
     test('valida presentaciones duplicadas, cantidad y decimales', () async {
       final useCase = UpdateProductPackagesUseCase(repository);
 
+      // Misma presentación con la misma cantidad se rechaza.
       final duplicate = await useCase(
         UpdateProductPackagesParams(
           productId: '1',
@@ -275,7 +276,7 @@ void main() {
             ProductPackage(
               packageId: '1',
               name: 'Caja',
-              quantityPerPackage: Quantity.fromInt(12),
+              quantityPerPackage: Quantity.fromInt(24),
             ),
           ],
         ),
@@ -297,6 +298,51 @@ void main() {
       );
       expect(decimal, isA<FailureResult<Product>>());
       verifyNever(() => repository.updateProductPackages(any()));
+
+      // Misma presentación con distinta cantidad (ej. Caja 24 y Caja 12) sí se permite.
+      when(() => repository.updateProductPackages(any())).thenAnswer(
+        (_) async => Success(
+          Product(
+            id: '1',
+            categoryId: '1',
+            name: 'Refresco',
+            baseUnit: 'pza',
+            packages: [
+              ProductPackage(
+                productId: '1',
+                packageId: '1',
+                name: 'Caja',
+                quantityPerPackage: Quantity.fromInt(24),
+              ),
+              ProductPackage(
+                productId: '1',
+                packageId: '1',
+                name: 'Caja',
+                quantityPerPackage: Quantity.fromInt(12),
+              ),
+            ],
+          ),
+        ),
+      );
+      final distinctQuantities = await useCase(
+        UpdateProductPackagesParams(
+          productId: '1',
+          allowDecimals: false,
+          packages: [
+            ProductPackage(
+              packageId: '1',
+              name: 'Caja',
+              quantityPerPackage: Quantity.fromInt(24),
+            ),
+            ProductPackage(
+              packageId: '1',
+              name: 'Caja',
+              quantityPerPackage: Quantity.fromInt(12),
+            ),
+          ],
+        ),
+      );
+      expect(distinctQuantities, isA<Success<Product>>());
     });
   });
 

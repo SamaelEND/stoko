@@ -73,7 +73,8 @@ class _InventoryHubViewState extends State<InventoryHubView> {
     NavigationDestination(
       icon: Icon(Icons.view_module_outlined),
       selectedIcon: Icon(Icons.view_module_rounded),
-      label: 'Presentaciones',
+      label: 'Empaques',
+      tooltip: 'Presentaciones',
     ),
     NavigationDestination(
       icon: Icon(Icons.style_outlined),
@@ -129,10 +130,14 @@ class _InventoryHubViewState extends State<InventoryHubView> {
     );
 
     if (context.isCompact) {
+      final isPhone = MediaQuery.sizeOf(context).width < 600;
       return Scaffold(
         body: SafeArea(bottom: false, child: stack),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _currentSection.index,
+          labelBehavior: isPhone
+              ? NavigationDestinationLabelBehavior.onlyShowSelected
+              : NavigationDestinationLabelBehavior.alwaysShow,
           onDestinationSelected: (index) =>
               _selectSection(InventorySection.values[index]),
           destinations: _destinations,

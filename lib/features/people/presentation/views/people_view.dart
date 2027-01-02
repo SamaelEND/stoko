@@ -137,10 +137,16 @@ class _PeopleViewState extends State<PeopleView> {
             })
             .toList(growable: false);
 
+        final countLabel = filtered.length == 1 ? 'persona' : 'personas';
         final toolbar = AppListToolbar(
-          count: filtered.length,
-          countLabel: filtered.length == 1 ? 'persona' : 'personas',
-          subtitle: 'Catálogo de personal',
+          activeFilters: [
+            if (_showInactive)
+              AppActiveFilterChip(
+                label: 'Todos',
+                onRemove: () => setState(() => _showInactive = false),
+              ),
+          ],
+          onClearFilters: () => setState(() => _showInactive = false),
           searchBar: SmartSearchBar(
             controller: _searchController,
             labelText: 'Buscar persona',
@@ -163,7 +169,7 @@ class _PeopleViewState extends State<PeopleView> {
                     },
                     onClose: close,
                     children: [
-                      const AppFilterSectionLabel(label: 'VISIBILIDAD'),
+                      const AppFilterSectionLabel(label: 'Visibilidad'),
                       const SizedBox(height: AppInsets.sm),
                       AppFilterSegmentedBar<bool>(
                         selected: _showInactive,
@@ -206,6 +212,7 @@ class _PeopleViewState extends State<PeopleView> {
               AppPageHeader(
                 sectionLabel: 'Operación',
                 title: 'Personal',
+                subtitle: '${filtered.length} $countLabel',
                 showServicePointPill: false,
                 onManageServicePoints: widget.onGoToServicePoints,
                 actions: [
@@ -214,11 +221,8 @@ class _PeopleViewState extends State<PeopleView> {
                       onPressed: state.isSubmitting
                           ? null
                           : () => _openForm(context),
-                      icon: const Icon(
-                        Icons.person_add_alt_1_rounded,
-                        size: 18,
-                      ),
-                      label: const Text('Nueva persona'),
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Agregar'),
                     ),
                 ],
               ),

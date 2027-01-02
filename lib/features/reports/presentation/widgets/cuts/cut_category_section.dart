@@ -15,6 +15,7 @@ import '../../../../../core/utils/timezone_controller.dart';
 import '../../../../../core/value_objects/quantity.dart';
 import '../../../../inventory/domain/entities/category.dart';
 import '../../../domain/entities/reconciliation_row.dart';
+import '../report_active_filter_chips.dart';
 import 'cuts_export_modal.dart';
 
 /// Filtro por estado de corte del día actual en la zona horaria configurada.
@@ -117,9 +118,16 @@ class _CutByCategorySectionState extends State<CutByCategorySection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppListToolbar(
-          count: filtered.length,
-          countLabel: filtered.length == 1 ? 'categoría' : 'categorías',
-          showCounter: !context.isCompact,
+          activeFilters: [
+            if (_statusFilter != CutStatusFilter.all)
+              AppActiveFilterChip(
+                label: cutStatusFilterLabel(_statusFilter),
+                onRemove: () =>
+                    setState(() => _statusFilter = CutStatusFilter.all),
+              ),
+          ],
+          onClearFilters: () =>
+              setState(() => _statusFilter = CutStatusFilter.all),
           searchBar: SmartSearchBar(
             controller: _searchController,
             labelText: 'Buscar categoría',
@@ -152,7 +160,7 @@ class _CutByCategorySectionState extends State<CutByCategorySection> {
                     },
                     onClose: close,
                     children: [
-                      const AppFilterSectionLabel(label: 'CORTE DE HOY'),
+                      const AppFilterSectionLabel(label: 'Corte de hoy'),
                       const SizedBox(height: AppInsets.sm),
                       AppFilterSegmentedBar<CutStatusFilter>(
                         selected: localStatus,

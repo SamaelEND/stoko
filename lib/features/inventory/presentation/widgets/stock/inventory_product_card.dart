@@ -42,9 +42,13 @@ class InventoryProductCard extends StatelessWidget {
     final salesPkg = item.formatPackageEquivalent(item.salesStock);
 
     final activeVariantsCount = product.activeVariants.length;
+    final packagesCount = product.effectivePackages.length;
 
     return AppDataListCard(
-      padding: const EdgeInsets.all(AppInsets.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppInsets.md,
+        vertical: AppInsets.sm,
+      ),
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,54 +61,39 @@ class InventoryProductCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Wrap(
-                      spacing: AppInsets.sm,
+                      spacing: AppInsets.xs + 2,
                       runSpacing: AppInsets.xs,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           product.name,
-                          style: theme.textTheme.titleMedium?.copyWith(
+                          style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                         if (activeVariantsCount > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppInsets.sm,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.primaryContainer,
-                              borderRadius: BorderRadius.circular(
-                                AppRadii.pill,
-                              ),
-                            ),
-                            child: Text(
-                              '$activeVariantsCount ${activeVariantsCount == 1 ? 'variante' : 'variantes'}',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: colors.onPrimaryContainer,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                          _MetaChip(
+                            label:
+                                '$activeVariantsCount ${activeVariantsCount == 1 ? 'variante' : 'variantes'}',
+                            background: colors.primaryContainer,
+                            foreground: colors.onPrimaryContainer,
+                          ),
+                        if (packagesCount > 0)
+                          _MetaChip(
+                            label:
+                                '$packagesCount ${packagesCount == 1 ? 'presentación' : 'presentaciones'}',
+                            background: colors.secondaryContainer,
+                            foreground: colors.onSecondaryContainer,
                           ),
                       ],
                     ),
-                    const SizedBox(height: AppInsets.xs),
+                    const SizedBox(height: 2),
                     Text(
                       [
                         if (product.sku.isNotEmpty) product.sku,
                         item.categoryName,
-                        if (product.hasPackage)
-                          product.effectivePackages
-                              .map(
-                                (p) => p.formatLabel(
-                                  baseUnit: product.baseUnit,
-                                  allowDecimals: product.allowDecimals,
-                                ),
-                              )
-                              .join(' / '),
                       ].join(' · '),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colors.onSurfaceVariant,
@@ -160,7 +149,15 @@ class InventoryProductCard extends StatelessWidget {
                   ],
                   triggerBuilder: (context, controller) => IconButton(
                     tooltip: 'Más movimientos',
-                    icon: const Icon(Icons.more_vert_rounded),
+                    icon: const Icon(Icons.more_vert_rounded, size: 20),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 34,
+                      minHeight: 34,
+                    ),
+                    style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     onPressed: isBusy
                         ? null
                         : () => controller.isOpen
@@ -170,7 +167,7 @@ class InventoryProductCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: AppInsets.sm),
+          const SizedBox(height: 6),
           Row(
             children: [
               Expanded(
@@ -195,32 +192,75 @@ class InventoryProductCard extends StatelessWidget {
             ],
           ),
           if (canOperate) ...[
-            const SizedBox(height: AppInsets.sm),
+            const SizedBox(height: 6),
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppInsets.md,
+                      ),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     onPressed: isBusy
                         ? null
                         : () => onQuickMovement(MovementType.purchase),
-                    icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
-                    label: const Text('Comprar'),
+                    child: const Text('Comprar'),
                   ),
                 ),
                 const SizedBox(width: AppInsets.sm),
                 Expanded(
-                  child: FilledButton.tonalIcon(
+                  child: FilledButton.tonal(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppInsets.md,
+                      ),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     onPressed: isBusy
                         ? null
                         : () => onQuickMovement(MovementType.transferToSales),
-                    icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                    label: const Text('Surtir'),
+                    child: const Text('Surtir'),
                   ),
                 ),
               ],
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _MetaChip extends StatelessWidget {
+  const _MetaChip({
+    required this.label,
+    required this.background,
+    required this.foreground,
+  });
+
+  final String label;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppInsets.sm,
+        vertical: 2,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: foreground, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -247,7 +287,7 @@ class _StockZoneBox extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return Container(
-      padding: const EdgeInsets.all(AppInsets.md),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(AppRadii.field),
@@ -256,22 +296,31 @@ class _StockZoneBox extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: accentColor,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: AppInsets.xs),
-          Text(
-            value,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+          Row(
+            children: [
+              Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: accentColor,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: AppInsets.xs),
+              Expanded(
+                child: Text(
+                  value,
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
           ),
           if (packageEquivalent != null) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: 1),
             Text(
               packageEquivalent!,
               style: theme.textTheme.labelSmall?.copyWith(

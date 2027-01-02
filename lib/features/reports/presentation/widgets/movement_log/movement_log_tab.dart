@@ -21,6 +21,7 @@ import '../../../../service_points/presentation/widgets/work_session_filter_sect
 import '../../../domain/entities/movement_log_entry.dart';
 import '../../../domain/utils/report_exporter.dart';
 import 'movement_log_filter_panel.dart';
+import '../report_active_filter_chips.dart';
 import '../report_detail_page.dart';
 
 /// Pestaña de Bitácora con filtros combinables y exportación CSV.
@@ -58,6 +59,27 @@ class _MovementLogTabState extends State<MovementLogTab> {
   final Set<String> _selectedSessionIds = {};
   final Set<String> _selectedShiftIds = {};
   bool _filterWithoutSession = false;
+
+  void _removeSession(String id) => setState(() {
+    _selectedSessionIds.remove(id);
+    _selectedShiftIds.removeAll(
+      widget.workShifts.where((s) => s.sessionId == id).map((s) => s.id),
+    );
+  });
+
+  void _clearFilters({bool includeSearch = false}) {
+    if (includeSearch) _searchController.clear();
+    setState(() {
+      if (includeSearch) _searchQuery = '';
+      _dayFilter = const DayFilter.all();
+      _selectedCategoryIds.clear();
+      _selectedPersonIds.clear();
+      _selectedTypes.clear();
+      _selectedSessionIds.clear();
+      _selectedShiftIds.clear();
+      _filterWithoutSession = false;
+    });
+  }
 
   @override
   void dispose() {
@@ -153,14 +175,39 @@ class _MovementLogTabState extends State<MovementLogTab> {
         .toList(growable: false);
 
     return Padding(
-      padding: EdgeInsets.all(context.pagePadding),
+      padding: EdgeInsets.fromLTRB(
+        context.pagePadding,
+        context.pageTopPadding,
+        context.pagePadding,
+        0,
+      ),
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppInsets.xl),
         children: [
           AppListToolbar(
-            count: filtered.length,
-            countLabel: filtered.length == 1 ? 'movimiento' : 'movimientos',
-            showCounter: !context.isCompact,
+            activeFilters: buildReportActiveFilterChips(
+              dayFilter: _dayFilter,
+              onResetDay: () =>
+                  setState(() => _dayFilter = const DayFilter.all()),
+              selectedSessionIds: _selectedSessionIds,
+              workSessions: widget.workSessions,
+              onRemoveSession: _removeSession,
+              filterWithoutSession: _filterWithoutSession,
+              onRemoveWithoutSession: () =>
+                  setState(() => _filterWithoutSession = false),
+              selectedTypes: _selectedTypes,
+              onRemoveType: (t) => setState(() => _selectedTypes.remove(t)),
+              selectedCategoryIds: _selectedCategoryIds,
+              categories: widget.categories,
+              onRemoveCategory: (id) =>
+                  setState(() => _selectedCategoryIds.remove(id)),
+              selectedPersonIds: _selectedPersonIds,
+              people: widget.people,
+              onRemovePerson: (id) =>
+                  setState(() => _selectedPersonIds.remove(id)),
+              timezoneId: widget.timezoneId,
+            ),
+            onClearFilters: _clearFilters,
             searchBar: SmartSearchBar(
               controller: _searchController,
               labelText: 'Buscar en bitácora',
@@ -190,19 +237,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
               actionLabel: widget.entries.isEmpty ? null : 'Limpiar filtros',
               onAction: widget.entries.isEmpty
                   ? null
-                  : () {
-                      _searchController.clear();
-                      setState(() {
-                        _searchQuery = '';
-                        _dayFilter = const DayFilter.all();
-                        _selectedCategoryIds.clear();
-                        _selectedPersonIds.clear();
-                        _selectedTypes.clear();
-                        _selectedSessionIds.clear();
-                        _selectedShiftIds.clear();
-                        _filterWithoutSession = false;
-                      });
-                    },
+                  : () => _clearFilters(includeSearch: true),
             )
           else if (context.isCompact)
             for (final entry in filtered) ...[
@@ -441,16 +476,9 @@ class _MovementLogTabState extends State<MovementLogTab> {
         if (!_selectedPersonIds.remove(id)) _selectedPersonIds.add(id);
       }),
       onClearPeople: () => setState(_selectedPersonIds.clear),
-      onToggleSession: (id) => setState(() {
-        if (!_selectedSessionIds.remove(id)) {
-          _selectedSessionIds.add(id);
-        } else {
-          final shiftIds = widget.workShifts
-              .where((s) => s.sessionId == id)
-              .map((s) => s.id);
-          _selectedShiftIds.removeAll(shiftIds);
-        }
-      }),
+      onToggleSession: (id) => _selectedSessionIds.contains(id)
+          ? _removeSession(id)
+          : setState(() => _selectedSessionIds.add(id)),
       onToggleShift: (shiftId, sessionId) => setState(() {
         _selectedSessionIds.add(sessionId);
         if (!_selectedShiftIds.remove(shiftId)) {
@@ -464,15 +492,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
         _selectedShiftIds.clear();
         _filterWithoutSession = false;
       }),
-      onClearAll: () => setState(() {
-        _dayFilter = const DayFilter.all();
-        _selectedCategoryIds.clear();
-        _selectedPersonIds.clear();
-        _selectedTypes.clear();
-        _selectedSessionIds.clear();
-        _selectedShiftIds.clear();
-        _filterWithoutSession = false;
-      }),
+      onClearAll: _clearFilters,
       onClose: onClose,
     );
   }

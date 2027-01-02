@@ -214,13 +214,13 @@ void main() {
       await tester.tap(find.text('Abrir presentaciones'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(DropdownMenu<String>));
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Caja').last);
       await tester.pumpAndSettle();
 
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Cantidad que trae'),
+        find.widgetWithText(TextFormField, 'Cantidad'),
         '12',
       );
       await tester.tap(find.text('Guardar presentaciones'));

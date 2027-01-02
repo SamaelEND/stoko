@@ -21,6 +21,6 @@ class ProductPackages extends Table {
 
   @override
   List<Set<Column<Object>>> get uniqueKeys => [
-    {productId, packageId},
+    {productId, packageId, quantityPerPackageThousandths},
   ];
 }

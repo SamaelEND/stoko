@@ -5,7 +5,6 @@ import '../../../../core/presentation/widgets/app_list_toolbar.dart';
 import '../../../../core/presentation/widgets/app_page_header.dart';
 import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/presentation/widgets/smart_search_bar.dart';
-import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/extensions/notification_utils.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../people/domain/entities/person.dart';
@@ -214,7 +213,20 @@ class _SalesViewState extends State<SalesView> {
               .where((person) => person.id == openShift!.personId)
               .firstOrNull
               ?.displayName;
-    final mobileSubtitle = openSession != null
+    // Solo se ofertan productos activos con existencia en Venta.
+    final sellableItems = isInventorySynced
+        ? sellableItemsFor(invState.items)
+        : const <InventoryItem>[];
+    final countByCategory = countSellableByCategory(sellableItems);
+    final filtered = filterSellableItems(
+      sellableItems,
+      query: _searchQuery,
+      categoryIds: _selectedCategoryIds,
+    );
+    final entries = expandSellableEntries(filtered, query: _searchQuery);
+    final countText =
+        '${entries.length} ${entries.length == 1 ? 'producto' : 'productos'}';
+    final sessionHeaderText = openSession != null
         ? formatActiveSessionHeaderText(
             openSession,
             activeShift: openShift,
@@ -222,7 +234,12 @@ class _SalesViewState extends State<SalesView> {
             isFirstShift: isFirstShift,
             timezoneId: activePoint.timezone,
           )
-        : 'Punto de venta';
+        : null;
+    final headerSubtitle = !isInventorySynced
+        ? null
+        : (compact && sessionHeaderText != null
+              ? '$countText · $sessionHeaderText'
+              : countText);
 
     final onCustomerReturn = canOperate
         ? () => _runQuickOperation(
@@ -303,7 +320,7 @@ class _SalesViewState extends State<SalesView> {
                     timezoneId: activePoint.timezone,
                   ),
               ],
-              subtitle: compact ? mobileSubtitle : null,
+              subtitle: headerSubtitle,
               trailing: compact
                   ? buildSalesMobileOverflowMenu(
                       onCustomerReturn: onCustomerReturn,
@@ -362,30 +379,23 @@ class _SalesViewState extends State<SalesView> {
                     );
                   }
 
-                  // Solo se ofertan productos activos con existencia en Venta.
-                  final sellableItems = sellableItemsFor(invState.items);
-                  final countByCategory = countSellableByCategory(
-                    sellableItems,
-                  );
-                  final filtered = filterSellableItems(
-                    sellableItems,
-                    query: _searchQuery,
-                    categoryIds: _selectedCategoryIds,
-                  );
-                  final entries = expandSellableEntries(
-                    filtered,
-                    query: _searchQuery,
-                  );
-
-                  final narrowPane = MediaQuery.sizeOf(context).width < 700;
-                  final horizontalPad = compact || narrowPane
-                      ? AppInsets.lg
-                      : AppInsets.xl;
+                  final horizontalPad = context.pagePadding;
+                  final activeFilters = [
+                    for (final cat in activeCategories)
+                      if (_selectedCategoryIds.contains(cat.id))
+                        AppActiveFilterChip(
+                          label: cat.name,
+                          onRemove: () => setState(
+                            () =>
+                                _selectedCategoryIds = {..._selectedCategoryIds}
+                                  ..remove(cat.id),
+                          ),
+                        ),
+                  ];
                   final toolbar = AppListToolbar(
-                    count: entries.length,
-                    countLabel: entries.length == 1 ? 'producto' : 'productos',
-                    showCounter: !compact,
-                    subtitle: activePoint.name,
+                    activeFilters: activeFilters,
+                    onClearFilters: () =>
+                        setState(() => _selectedCategoryIds = const {}),
                     searchBar: SmartSearchBar(
                       controller: _searchController,
                       labelText: 'Buscar producto por SKU, nombre o categoría',

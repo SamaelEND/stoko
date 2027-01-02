@@ -9,19 +9,19 @@ import 'app_tokens.dart';
 abstract final class AppTheme {
   static const ColorScheme _lightColorScheme = ColorScheme.light(
     primary: AppPalette.accentPrimary,
-    onPrimary: Colors.white,
-    primaryContainer: Color(0xFFDBEAFE),
-    onPrimaryContainer: Color(0xFF1E3A8A),
+    onPrimary: Color(0xFFF8FAFC),
+    primaryContainer: Color(0xFFD6F0EC),
+    onPrimaryContainer: Color(0xFF0A4742),
     secondary: AppPalette.accentSecondary,
-    onSecondary: Colors.white,
-    secondaryContainer: Color(0xFFE0E7FF),
-    onSecondaryContainer: Color(0xFF312E81),
+    onSecondary: Color(0xFFF8FAFC),
+    secondaryContainer: Color(0xFFDAE6F2),
+    onSecondaryContainer: Color(0xFF132944),
     tertiary: AppPalette.accentSuccess,
-    onTertiary: Colors.white,
+    onTertiary: Color(0xFFF8FAFC),
     error: AppPalette.accentDanger,
-    onError: Colors.white,
-    errorContainer: Color(0xFFFEE2E2),
-    onErrorContainer: Color(0xFF7F1D1D),
+    onError: Color(0xFFF8FAFC),
+    errorContainer: Color(0xFFFCE4E7),
+    onErrorContainer: Color(0xFF7A1C27),
     surface: AppPalette.lightBgSecondary,
     onSurface: AppPalette.lightTextPrimary,
     surfaceContainerLowest: AppPalette.lightSurfaceContainerLowest,
@@ -34,24 +34,24 @@ abstract final class AppTheme {
     outlineVariant: AppPalette.lightOutlineVariant,
     inverseSurface: AppPalette.lightTextPrimary,
     onInverseSurface: AppPalette.lightBgSecondary,
-    inversePrimary: Color(0xFF60A5FA),
+    inversePrimary: AppPalette.accentPrimaryDark,
   );
 
   static const ColorScheme _darkColorScheme = ColorScheme.dark(
-    primary: AppPalette.accentPrimary,
-    onPrimary: Colors.white,
-    primaryContainer: Color(0xFF1E3A8A),
-    onPrimaryContainer: Color(0xFFDBEAFE),
-    secondary: AppPalette.accentSecondary,
-    onSecondary: Colors.white,
-    secondaryContainer: Color(0xFF312E81),
-    onSecondaryContainer: Color(0xFFE0E7FF),
-    tertiary: AppPalette.accentSuccess,
-    onTertiary: Colors.white,
-    error: AppPalette.accentDanger,
-    onError: Colors.white,
-    errorContainer: Color(0xFF7F1D1D),
-    onErrorContainer: Color(0xFFFEE2E2),
+    primary: AppPalette.accentPrimaryDark,
+    onPrimary: Color(0xFF082422),
+    primaryContainer: Color(0xFF133836),
+    onPrimaryContainer: Color(0xFFCCFBF1),
+    secondary: AppPalette.accentSecondaryDark,
+    onSecondary: Color(0xFF0E2033),
+    secondaryContainer: Color(0xFF1E3248),
+    onSecondaryContainer: Color(0xFFD6E6F5),
+    tertiary: AppPalette.accentSuccessDark,
+    onTertiary: Color(0xFF092814),
+    error: AppPalette.accentDangerDark,
+    onError: Color(0xFF3A0C12),
+    errorContainer: Color(0xFF4A1920),
+    onErrorContainer: Color(0xFFFFD9DD),
     surface: AppPalette.darkBgSecondary,
     onSurface: AppPalette.darkTextPrimary,
     surfaceContainerLowest: AppPalette.darkSurfaceContainerLowest,
@@ -64,7 +64,7 @@ abstract final class AppTheme {
     outlineVariant: AppPalette.darkOutlineVariant,
     inverseSurface: AppPalette.darkTextPrimary,
     onInverseSurface: AppPalette.darkBgSecondary,
-    inversePrimary: Color(0xFF2563EB),
+    inversePrimary: AppPalette.accentPrimary,
   );
 
   static ThemeData get lightTheme => _buildTheme(
@@ -73,6 +73,10 @@ abstract final class AppTheme {
     bgSecondary: AppPalette.lightBgSecondary,
     bgTertiary: AppPalette.lightBgTertiary,
     outlineVariant: AppPalette.lightOutlineVariant,
+    feedbackSuccess: AppPalette.accentSuccess,
+    feedbackWarning: AppPalette.accentWarning,
+    feedbackError: AppPalette.accentDanger,
+    feedbackInfo: AppPalette.accentInfo,
     badgeAlpha: 0.12,
   );
 
@@ -82,7 +86,11 @@ abstract final class AppTheme {
     bgSecondary: AppPalette.darkBgSecondary,
     bgTertiary: AppPalette.darkBgTertiary,
     outlineVariant: AppPalette.darkOutlineVariant,
-    badgeAlpha: 0.22,
+    feedbackSuccess: AppPalette.accentSuccessDark,
+    feedbackWarning: AppPalette.accentWarningDark,
+    feedbackError: AppPalette.accentDangerDark,
+    feedbackInfo: AppPalette.accentInfoDark,
+    badgeAlpha: 0.18,
   );
 
   static ThemeData _buildTheme({
@@ -91,11 +99,13 @@ abstract final class AppTheme {
     required Color bgSecondary,
     required Color bgTertiary,
     required Color outlineVariant,
+    required Color feedbackSuccess,
+    required Color feedbackWarning,
+    required Color feedbackError,
+    required Color feedbackInfo,
     required double badgeAlpha,
   }) {
-    final buttonShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadii.button),
-    );
+    const buttonShape = StadiumBorder();
     final fieldBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadii.field),
       borderSide: BorderSide(color: colorScheme.outline),
@@ -156,19 +166,29 @@ abstract final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 48),
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          elevation: 0,
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
           shape: buttonShape,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 48),
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          backgroundColor: bgSecondary,
+          foregroundColor: colorScheme.onSurface,
+          side: BorderSide(color: outlineVariant),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
           shape: buttonShape,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          minimumSize: const Size(0, 48),
+          minimumSize: const Size(0, 38),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
           shape: buttonShape,
         ),
       ),
@@ -240,20 +260,14 @@ abstract final class AppTheme {
       ),
       extensions: <ThemeExtension<dynamic>>[
         AppCustomColors(
-          feedbackSuccess: AppPalette.accentSuccess,
-          feedbackSuccessBg: AppPalette.accentSuccess.withValues(
-            alpha: badgeAlpha,
-          ),
-          feedbackWarning: AppPalette.accentWarning,
-          feedbackWarningBg: AppPalette.accentWarning.withValues(
-            alpha: badgeAlpha,
-          ),
-          feedbackError: AppPalette.accentDanger,
-          feedbackErrorBg: AppPalette.accentDanger.withValues(
-            alpha: badgeAlpha,
-          ),
-          feedbackInfo: AppPalette.accentInfo,
-          feedbackInfoBg: AppPalette.accentInfo.withValues(alpha: badgeAlpha),
+          feedbackSuccess: feedbackSuccess,
+          feedbackSuccessBg: feedbackSuccess.withValues(alpha: badgeAlpha),
+          feedbackWarning: feedbackWarning,
+          feedbackWarningBg: feedbackWarning.withValues(alpha: badgeAlpha),
+          feedbackError: feedbackError,
+          feedbackErrorBg: feedbackError.withValues(alpha: badgeAlpha),
+          feedbackInfo: feedbackInfo,
+          feedbackInfoBg: feedbackInfo.withValues(alpha: badgeAlpha),
           borderSubtle: outlineVariant,
           bgTertiary: bgTertiary,
         ),

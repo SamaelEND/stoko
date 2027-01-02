@@ -184,11 +184,32 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
 
           final compact = context.isCompact;
           final countLabel = filtered.length == 1 ? 'producto' : 'productos';
+          final activeFilters = <AppActiveFilterChip>[
+            if (_stockFilter != InventoryStockFilter.inPoint)
+              AppActiveFilterChip(
+                label: _stockFilter == InventoryStockFilter.withStock
+                    ? 'Con stock'
+                    : 'Todo el catálogo',
+                onRemove: () =>
+                    setState(() => _stockFilter = InventoryStockFilter.inPoint),
+              ),
+            for (final cat in activeCategories)
+              if (_selectedCategoryIds.contains(cat.id))
+                AppActiveFilterChip(
+                  label: cat.name,
+                  onRemove: () => setState(
+                    () =>
+                        _selectedCategoryIds = {..._selectedCategoryIds}
+                          ..remove(cat.id),
+                  ),
+                ),
+          ];
           final toolbar = AppListToolbar(
-            count: filtered.length,
-            countLabel: countLabel,
-            subtitle: 'En ${activePoint.name}',
-            showCounter: !compact,
+            activeFilters: activeFilters,
+            onClearFilters: () => setState(() {
+              _selectedCategoryIds = const {};
+              _stockFilter = InventoryStockFilter.inPoint;
+            }),
             searchBar: SmartSearchBar(
               controller: _searchController,
               labelText: 'Buscar por SKU, producto o categoría',
@@ -259,9 +280,7 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
                     });
                     context.read<InventoryCubit>().loadForServicePoint(id);
                   },
-                  subtitle: compact
-                      ? '${activePoint.name} · ${filtered.length} $countLabel'
-                      : null,
+                  subtitle: '${filtered.length} $countLabel',
                   onManageServicePoints: widget.onGoToServicePoints,
                   trailing: compact
                       ? AppActionPopover(
@@ -284,25 +303,19 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
                       : null,
                   actions: [
                     if (!compact)
-                      OutlinedButton.icon(
+                      OutlinedButton(
                         onPressed: widget.onOpenReportLog,
-                        icon: const Icon(Icons.assessment_outlined, size: 18),
-                        label: const Text('Ver reporte'),
+                        child: const Text('Reporte'),
                       ),
                     if (!compact && canQuickOperate) ...[
-                      OutlinedButton.icon(
+                      OutlinedButton(
                         onPressed: () =>
                             openDirect(MovementType.transferToSales),
-                        icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                        label: const Text('Surtir'),
+                        child: const Text('Surtir'),
                       ),
-                      FilledButton.icon(
+                      FilledButton(
                         onPressed: () => openDirect(MovementType.purchase),
-                        icon: const Icon(
-                          Icons.add_shopping_cart_rounded,
-                          size: 18,
-                        ),
-                        label: const Text('Comprar'),
+                        child: const Text('Comprar'),
                       ),
                     ],
                   ],

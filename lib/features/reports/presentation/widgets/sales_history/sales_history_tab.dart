@@ -21,6 +21,7 @@ import '../../../domain/entities/movement_log_entry.dart';
 import '../../../domain/utils/report_exporter.dart';
 import '../../../domain/utils/sales_history_filter.dart';
 import '../report_detail_page.dart';
+import '../report_active_filter_chips.dart';
 import 'sales_history_filter_panel.dart';
 
 /// Sub-sección de solo lectura `Reportes › Ventas`: historial de ventas y
@@ -108,23 +109,6 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
     return base;
   }
 
-  String _buildToolbarSubtitle(SalesHistoryResult result) {
-    final parts = <String>[];
-    if (_dayFilter.isActive) {
-      parts.add(_dayFilter.formatLabel(timezoneId: widget.timezoneId));
-    }
-    if (result.returnsCount > 0) {
-      final label = result.returnsCount == 1 ? 'devolución' : 'devoluciones';
-      parts.add('${result.returnsCount} $label');
-    }
-    if (result.hasMoney) {
-      final totalLabel = result.returnsCount > 0 ? 'Total neto' : 'Total';
-      parts.add('$totalLabel: ${Formatters.formatMoney(result.totalMoney)}');
-    }
-    if (parts.isEmpty) return 'En ${widget.servicePointName}';
-    return parts.join(' · ');
-  }
-
   @override
   Widget build(BuildContext context) {
     final criteria = SalesHistoryFilterCriteria(
@@ -145,15 +129,46 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
     final filtered = result.filteredEntries;
 
     return Padding(
-      padding: EdgeInsets.all(context.pagePadding),
+      padding: EdgeInsets.fromLTRB(
+        context.pagePadding,
+        context.pageTopPadding,
+        context.pagePadding,
+        0,
+      ),
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppInsets.xl),
         children: [
           AppListToolbar(
-            count: filtered.length,
-            countLabel: filtered.length == 1 ? 'registro' : 'registros',
-            showCounter: !context.isCompact,
-            subtitle: _buildToolbarSubtitle(result),
+            activeFilters: buildReportActiveFilterChips(
+              dayFilter: _dayFilter,
+              onResetDay: () =>
+                  setState(() => _dayFilter = const DayFilter.all()),
+              selectedSessionIds: _selectedSessionIds,
+              workSessions: widget.workSessions,
+              onRemoveSession: (id) => setState(() {
+                _selectedSessionIds.remove(id);
+                _selectedShiftIds.removeAll(
+                  widget.workShifts
+                      .where((s) => s.sessionId == id)
+                      .map((s) => s.id),
+                );
+              }),
+              filterWithoutSession: _filterWithoutSession,
+              onRemoveWithoutSession: () =>
+                  setState(() => _filterWithoutSession = false),
+              selectedCategoryIds: _selectedCategoryIds,
+              categories: widget.categories,
+              onRemoveCategory: (id) =>
+                  setState(() => _selectedCategoryIds.remove(id)),
+              timezoneId: widget.timezoneId,
+            ),
+            onClearFilters: () => setState(() {
+              _dayFilter = const DayFilter.all();
+              _selectedSessionIds.clear();
+              _selectedShiftIds.clear();
+              _filterWithoutSession = false;
+              _selectedCategoryIds.clear();
+            }),
             searchBar: SmartSearchBar(
               controller: _searchController,
               labelText: 'Buscar venta por SKU, producto o cliente',

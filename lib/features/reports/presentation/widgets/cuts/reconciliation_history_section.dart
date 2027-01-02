@@ -89,7 +89,12 @@ class ReconciliationHistorySection extends StatelessWidget {
 
     if (embedded) return content;
     return Padding(
-      padding: EdgeInsets.all(context.pagePadding),
+      padding: EdgeInsets.fromLTRB(
+        context.pagePadding,
+        context.pageTopPadding,
+        context.pagePadding,
+        0,
+      ),
       child: content,
     );
   }

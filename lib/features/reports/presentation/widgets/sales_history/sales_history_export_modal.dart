@@ -161,7 +161,7 @@ class _SalesHistoryExportModalState extends State<_SalesHistoryExportModal> {
         children: [
           if (showSessions) ...[
             AppFilterSectionLabel(
-              label: 'SESIONES A EXPORTAR',
+              label: 'Sesiones a exportar',
               actionLabel: allSessionsSelected ? 'Ninguna' : 'Todas',
               onAction: () => setState(() {
                 if (allSessionsSelected) {

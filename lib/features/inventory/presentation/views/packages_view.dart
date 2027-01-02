@@ -152,10 +152,14 @@ class _PackagesViewState extends State<PackagesView> {
             ? 'presentación'
             : 'presentaciones';
         final toolbar = AppListToolbar(
-          count: filtered.length,
-          countLabel: countLabel,
-          subtitle: 'Catálogo global',
-          showCounter: !compact,
+          activeFilters: [
+            if (_showInactive)
+              AppActiveFilterChip(
+                label: 'Todas',
+                onRemove: () => setState(() => _showInactive = false),
+              ),
+          ],
+          onClearFilters: () => setState(() => _showInactive = false),
           searchBar: SmartSearchBar(
             controller: _searchController,
             labelText: 'Buscar presentación',
@@ -178,7 +182,7 @@ class _PackagesViewState extends State<PackagesView> {
                     },
                     onClose: close,
                     children: [
-                      const AppFilterSectionLabel(label: 'VISIBILIDAD'),
+                      const AppFilterSectionLabel(label: 'Visibilidad'),
                       const SizedBox(height: AppInsets.sm),
                       AppFilterSegmentedBar<bool>(
                         selected: _showInactive,
@@ -220,9 +224,7 @@ class _PackagesViewState extends State<PackagesView> {
                 sectionLabel: 'Inventario',
                 title: 'Presentaciones',
                 showServicePointPill: false,
-                subtitle: compact
-                    ? 'Catálogo global · ${filtered.length} $countLabel'
-                    : null,
+                subtitle: '${filtered.length} $countLabel',
                 onManageServicePoints: widget.onGoToServicePoints,
                 actions: [
                   if (!compact)
@@ -231,7 +233,7 @@ class _PackagesViewState extends State<PackagesView> {
                           ? null
                           : () => _openForm(context),
                       icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Nueva presentación'),
+                      label: const Text('Agregar'),
                     ),
                 ],
               ),

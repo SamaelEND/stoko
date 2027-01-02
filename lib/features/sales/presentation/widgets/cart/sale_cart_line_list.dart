@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../../core/theme/app_tokens.dart';
 import '../../../domain/entities/sale_cart_line.dart';
 import 'sale_cart_line_tile.dart';
 
@@ -28,7 +27,7 @@ class SaleCartLineList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var index = 0; index < lines.length; index++) ...[
-          if (index > 0) const SizedBox(height: AppInsets.sm),
+          if (index > 0) const SizedBox(height: 6),
           SaleCartLineTile(
             key: ValueKey<String>(lines[index].lineKey),
             line: lines[index],

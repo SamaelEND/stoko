@@ -5,6 +5,7 @@ import 'package:stoko/core/database/app_database.dart';
 import 'package:stoko/core/database/daos/catalogs_dao.dart';
 import 'package:stoko/core/database/daos/service_points_dao.dart';
 import 'package:stoko/core/di/injection.dart';
+import 'package:stoko/core/presentation/widgets/app_desktop_sidebar.dart';
 import 'package:stoko/core/presentation/widgets/stoko_logo.dart';
 import 'package:stoko/main.dart';
 
@@ -151,19 +152,19 @@ void main() {
       await tester.tap(find.text('Existencias'));
       await tester.pumpAndSettle();
 
-      // En Inventario móvil hay NavigationBar con Existencias, Productos, Presentaciones y Categorías.
+      // En Inventario móvil hay NavigationBar (onlyShowSelected) con Empaques (ícono de Presentaciones).
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.text('Existencias'), findsOneWidget);
-      expect(find.text('Productos'), findsOneWidget);
-      expect(find.text('Presentaciones'), findsOneWidget);
-      expect(find.text('Categorías'), findsOneWidget);
+      expect(find.byIcon(Icons.view_module_outlined), findsOneWidget);
 
-      await tester.tap(find.text('Presentaciones'));
+      await tester.tap(find.byIcon(Icons.view_module_outlined));
       await tester.pumpAndSettle();
+      expect(find.text('Presentaciones'), findsOneWidget);
+      expect(find.text('Empaques'), findsOneWidget);
       expect(find.text('Caja'), findsWidgets);
 
       // Cambiar a Productos y abrir Nuevo producto desde el FAB móvil: cubre toda la pantalla sin NavigationBar.
-      await tester.tap(find.text('Productos'));
+      await tester.tap(find.byIcon(Icons.inventory_2_outlined));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Nuevo producto'));
       await tester.pumpAndSettle();
@@ -264,4 +265,44 @@ void main() {
     image = tester.widget<Image>(find.byType(Image));
     expect((image.image as AssetImage).assetName, StokoLogo.darkAsset);
   });
+
+  testWidgets(
+    'tablet pequeña 1200x1920 usa layout compacto en vertical y escritorio en horizontal sin repetir punto',
+    (tester) async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      await db.servicePointsDao.insertServicePoint(
+        CreateServicePointDaoParams(
+          name: 'Feria Peto',
+          startDate: DateTime(2026, 12, 12),
+        ),
+      );
+      await configureDependencies(database: db);
+
+      // Tablet pequeña en vertical: 1200x1920 @ 2.0 = 600x960 dp -> modo compacto.
+      tester.view.physicalSize = const Size(1200, 1920);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(const StokoApp());
+      await tester.pumpAndSettle();
+
+      // Sin sidebar fijo en pantalla, con botón de Drawer y conteo bajo el título.
+      expect(find.byType(AppDesktopSidebar), findsNothing);
+      expect(find.byTooltip('Abrir menú'), findsOneWidget);
+      expect(find.text('0 productos'), findsOneWidget);
+      // El punto aparece una sola vez (en la pastilla verde del header, no repetido).
+      expect(find.text('Feria Peto'), findsOneWidget);
+      expect(find.text('Historial'), findsNothing);
+
+      // Al rotar a horizontal: 1920x1200 @ 2.0 = 960x600 dp -> modo escritorio.
+      tester.view.physicalSize = const Size(1920, 1200);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppDesktopSidebar), findsOneWidget);
+      expect(find.text('Historial'), findsOneWidget);
+      expect(find.text('0 productos'), findsOneWidget);
+      expect(find.text('Feria Peto'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

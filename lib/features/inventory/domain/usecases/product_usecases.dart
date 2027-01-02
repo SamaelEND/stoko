@@ -1,6 +1,7 @@
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/utils/text_normalizer.dart';
+import '../../../../core/value_objects/quantity.dart';
 import '../entities/product.dart';
 import '../entities/product_package.dart';
 import '../repositories/catalogs_repository.dart';
@@ -140,17 +141,12 @@ class UpdateProductPackagesUseCase {
       );
     }
 
-    final seenPackageIds = <String>{};
+    final seenKeys = <(String, Quantity)>{};
     final normalizedPackages = <ProductPackage>[];
     for (final pkg in params.packages) {
       if (pkg.packageId.trim().isEmpty) {
         return const FailureResult(
           ValidationFailure('Selecciona una presentación válida.'),
-        );
-      }
-      if (!seenPackageIds.add(pkg.packageId)) {
-        return const FailureResult(
-          ValidationFailure('No puedes repetir la misma presentación.'),
         );
       }
       if (!pkg.quantityPerPackage.isPositive) {
@@ -164,6 +160,13 @@ class UpdateProductPackagesUseCase {
         return const FailureResult(
           ValidationFailure(
             'Si el producto no permite decimales, la presentación debe ser un número entero.',
+          ),
+        );
+      }
+      if (!seenKeys.add((pkg.packageId, pkg.quantityPerPackage))) {
+        return const FailureResult(
+          ValidationFailure(
+            'No puedes repetir la misma presentación con la misma cantidad.',
           ),
         );
       }

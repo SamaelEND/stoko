@@ -254,7 +254,7 @@ class _CutAuditModalState extends State<_CutAuditModal> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (_hasMixedUnits) ...[
-            const AppFilterSectionLabel(label: 'UNIDAD A CONTAR'),
+            const AppFilterSectionLabel(label: 'Unidad a contar'),
             const SizedBox(height: AppInsets.xs),
             Wrap(
               spacing: AppInsets.sm,
@@ -352,7 +352,7 @@ class _CutAuditModalState extends State<_CutAuditModal> {
             ),
           ),
           const SizedBox(height: AppInsets.md),
-          const AppFilterSectionLabel(label: 'ALCANCE DEL CONTEO MANUAL'),
+          const AppFilterSectionLabel(label: 'Alcance del conteo manual'),
           const SizedBox(height: AppInsets.xs),
           AppFilterSegmentedBar<ReconciliationCountTarget>(
             selected: _target,

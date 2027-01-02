@@ -16,6 +16,7 @@ import '../../../../inventory/domain/utils/product_sku_generator.dart';
 import '../../../domain/entities/reconciliation_row.dart';
 import '../../../domain/entities/reconciliation_snapshot.dart';
 import 'cut_audit_modal.dart';
+import '../report_active_filter_chips.dart';
 import 'cut_category_section.dart';
 import 'cuts_export_modal.dart';
 import 'reconciliation_history_section.dart';
@@ -113,7 +114,12 @@ class _CutHubTabState extends State<CutHubTab> {
         : null;
 
     return Padding(
-      padding: EdgeInsets.all(context.pagePadding),
+      padding: EdgeInsets.fromLTRB(
+        context.pagePadding,
+        context.pageTopPadding,
+        context.pagePadding,
+        0,
+      ),
       child: ListView(
         padding: const EdgeInsets.only(bottom: AppInsets.xl),
         children: [
@@ -208,9 +214,28 @@ class _CutHubTabState extends State<CutHubTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppListToolbar(
-          count: filtered.length,
-          countLabel: filtered.length == 1 ? 'producto' : 'productos',
-          showCounter: !context.isCompact,
+          activeFilters: [
+            if (_productStatusFilter != CutStatusFilter.all)
+              AppActiveFilterChip(
+                label: cutStatusFilterLabel(_productStatusFilter),
+                onRemove: () =>
+                    setState(() => _productStatusFilter = CutStatusFilter.all),
+              ),
+            for (final cat in filterCategories)
+              if (_selectedCategoryIds.contains(cat.id))
+                AppActiveFilterChip(
+                  label: cat.name,
+                  onRemove: () => setState(
+                    () =>
+                        _selectedCategoryIds = {..._selectedCategoryIds}
+                          ..remove(cat.id),
+                  ),
+                ),
+          ],
+          onClearFilters: () => setState(() {
+            _productStatusFilter = CutStatusFilter.all;
+            _selectedCategoryIds = const {};
+          }),
           searchBar: SmartSearchBar(
             controller: _searchController,
             labelText: 'Buscar producto o categoría',
@@ -262,7 +287,7 @@ class _CutHubTabState extends State<CutHubTab> {
                     },
                     onClose: close,
                     children: [
-                      const AppFilterSectionLabel(label: 'CORTE DE HOY'),
+                      const AppFilterSectionLabel(label: 'Corte de hoy'),
                       const SizedBox(height: AppInsets.sm),
                       AppFilterSegmentedBar<CutStatusFilter>(
                         selected: localStatus,
@@ -279,7 +304,7 @@ class _CutHubTabState extends State<CutHubTab> {
                       if (filterCategories.isNotEmpty) ...[
                         const SizedBox(height: AppInsets.lg),
                         AppFilterSectionLabel(
-                          label: 'CATEGORÍA',
+                          label: 'Categoría',
                           actionLabel: localCategoryIds.isNotEmpty
                               ? 'Todas'
                               : null,

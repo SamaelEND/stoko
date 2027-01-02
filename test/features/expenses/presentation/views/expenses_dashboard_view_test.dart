@@ -208,15 +208,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Filtros'));
+      await tester.tap(find.byTooltip('Filtros'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       final panel = find.byType(AppFilterPanelFrame);
       expect(panel, findsOneWidget);
-      expect(find.text('PERÍODO'), findsOneWidget);
+      expect(find.text('Período'), findsOneWidget);
       expect(find.text('Hoy'), findsOneWidget);
       expect(find.text('Semana'), findsOneWidget);
-      expect(find.text('PERSONA (GASTÓ)'), findsOneWidget);
+      expect(find.text('Persona (gastó)'), findsOneWidget);
       final pedroRow = find.descendant(of: panel, matching: find.text('Pedro'));
       expect(pedroRow, findsOneWidget);
 
@@ -274,12 +274,33 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Filtros'));
+      await tester.tap(find.byTooltip('Filtros'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('FILTROS'), findsOneWidget);
-      expect(find.text('PERÍODO'), findsOneWidget);
-      expect(find.text('PERSONA (GASTÓ)'), findsOneWidget);
+      final sheetPanel = find.byType(AppFilterPanelFrame);
+      expect(
+        find.descendant(of: sheetPanel, matching: find.text('Filtros')),
+        findsOneWidget,
+      );
+      expect(find.text('Período'), findsOneWidget);
+      expect(find.text('Persona (gastó)'), findsOneWidget);
+
+      // Tocar una categoría en el BottomSheet debe marcarla al instante sin cerrar el sheet.
+      final serviciosCheck = find.descendant(
+        of: sheetPanel,
+        matching: find.text('Servicios'),
+      );
+      await tester.ensureVisible(serviciosCheck);
+      await tester.pumpAndSettle();
+      await tester.tap(serviciosCheck);
+      await tester.pumpAndSettle();
+      final checkRow = tester.widget<AppFilterCheckRow>(
+        find.ancestor(
+          of: serviciosCheck,
+          matching: find.byType(AppFilterCheckRow),
+        ),
+      );
+      expect(checkRow.checked, isTrue);
 
       await tester.tap(find.text('Mes'));
       await tester.pumpAndSettle();

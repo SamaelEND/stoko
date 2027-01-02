@@ -71,7 +71,8 @@ class _AppPageHeaderState extends State<AppPageHeader> {
           final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
           final compact =
               constraints.maxWidth < 680 || isLargeText || context.isShort;
-          final horizontalPad = compact ? AppInsets.lg : AppInsets.xl;
+          final horizontalPad = compact ? AppInsets.md : AppInsets.lg;
+          final verticalPad = compact ? AppInsets.sm : 10.0;
 
           final hasDrawer = MobileShellDrawerScope.maybeOf(context) != null;
           final titleBlock = Row(
@@ -119,8 +120,8 @@ class _AppPageHeaderState extends State<AppPageHeader> {
                           widget.title,
                           style:
                               (compact
-                                      ? theme.textTheme.titleLarge
-                                      : theme.textTheme.headlineSmall)
+                                      ? theme.textTheme.titleMedium
+                                      : theme.textTheme.titleLarge)
                                   ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         if (widget.showServicePointPill)
@@ -157,7 +158,7 @@ class _AppPageHeaderState extends State<AppPageHeader> {
           return Padding(
             padding: EdgeInsets.symmetric(
               horizontal: horizontalPad,
-              vertical: AppInsets.md,
+              vertical: verticalPad,
             ),
             child: compact
                 ? Column(

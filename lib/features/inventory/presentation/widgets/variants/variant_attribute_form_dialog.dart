@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/presentation/dialogs/app_dialog.dart';
+import '../../../../../core/presentation/sheets/app_bottom_sheet.dart';
 import '../../../../../core/theme/app_tokens.dart';
 import '../../../domain/entities/variant_attribute.dart';
 
@@ -17,7 +18,7 @@ Future<bool?> showVariantAttributeFormDialog({
   })
   onSave,
 }) {
-  return showAppDialog<bool>(
+  return showAppBottomSheet<bool>(
     context: context,
     builder: (_) => _VariantAttributeFormDialog(
       initialAttribute: initialAttribute,
@@ -110,10 +111,9 @@ class _VariantAttributeFormDialogState
 
   @override
   Widget build(BuildContext context) {
-    return AppDialog(
+    return AppModalLayout(
       title: _isEditing ? 'Editar atributo' : 'Nuevo atributo de variante',
       confirmText: _isEditing ? 'Guardar cambios' : 'Crear atributo',
-      maxWidth: AppLayout.compactMaxWidth,
       isSubmitting: _isSubmitting,
       errorMessage: _errorMessage,
       onConfirm: _submit,
@@ -183,7 +183,7 @@ Future<bool?> showVariantValueFormDialog({
   VariantAttributeValue? initialValue,
   required Future<String?> Function(String name, bool isActive) onSave,
 }) {
-  return showAppDialog<bool>(
+  return showAppBottomSheet<bool>(
     context: context,
     builder: (_) => _VariantValueFormDialog(
       attributeName: attributeName,
@@ -253,12 +253,11 @@ class _VariantValueFormDialogState extends State<_VariantValueFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AppDialog(
+    return AppModalLayout(
       title: _isEditing
           ? 'Editar valor de ${widget.attributeName}'
           : 'Nuevo valor para ${widget.attributeName}',
       confirmText: _isEditing ? 'Guardar' : 'Agregar',
-      maxWidth: AppLayout.compactMaxWidth,
       isSubmitting: _isSubmitting,
       errorMessage: _errorMessage,
       onConfirm: _submit,

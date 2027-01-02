@@ -40,10 +40,9 @@ List<Widget> buildSalesDesktopHeaderActions({
 
   return [
     if (onOpenSalesHistory != null)
-      OutlinedButton.icon(
+      OutlinedButton(
         onPressed: onOpenSalesHistory,
-        icon: const Icon(Icons.history_rounded, size: 18),
-        label: const Text('Historial de ventas'),
+        child: const Text('Historial'),
       ),
     if (menuActions.isNotEmpty)
       AppActionPopover(

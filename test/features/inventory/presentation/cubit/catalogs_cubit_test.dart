@@ -285,26 +285,23 @@ void main() {
     expect(trackingCubit.state.errorMessage, isNotNull);
   });
 
-  test(
-    'loadAll emite failure si ocurre una excepción inesperada y evita carga infinita',
-    () async {
-      final trackingCubit = _buildCubit(repository, withCategoryTracking: true);
-      addTearDown(trackingCubit.close);
-      when(() => repository.getCategories())
-          .thenAnswer((_) async => const Success([sampleCategory]));
-      when(() => repository.getPackages())
-          .thenAnswer((_) async => const Success([]));
-      when(() => repository.getProducts())
-          .thenAnswer((_) async => const Success([]));
-      when(() => repository.getPeople())
-          .thenAnswer((_) async => const Success([]));
-      when(() => repository.getLastSelectedProductCategoryId())
-          .thenThrow(StateError('preferencia corrupta'));
+  test('loadAll emite failure si ocurre una excepción inesperada y evita carga infinita', () async {
+    final trackingCubit = _buildCubit(repository, withCategoryTracking: true);
+    addTearDown(trackingCubit.close);
+    when(() => repository.getCategories())
+        .thenAnswer((_) async => const Success([sampleCategory]));
+    when(() => repository.getPackages())
+        .thenAnswer((_) async => const Success([]));
+    when(() => repository.getProducts())
+        .thenAnswer((_) async => const Success([]));
+    when(() => repository.getPeople())
+        .thenAnswer((_) async => const Success([]));
+    when(() => repository.getLastSelectedProductCategoryId())
+        .thenThrow(StateError('preferencia corrupta'));
 
-      await trackingCubit.loadAll();
+    await trackingCubit.loadAll();
 
-      expect(trackingCubit.state.status, CatalogsStatus.failure);
-      expect(trackingCubit.state.errorMessage, isNotNull);
-    },
-  );
+    expect(trackingCubit.state.status, CatalogsStatus.failure);
+    expect(trackingCubit.state.errorMessage, isNotNull);
+  });
 }

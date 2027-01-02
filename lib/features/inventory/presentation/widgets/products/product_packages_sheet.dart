@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/presentation/dialogs/app_dialog.dart';
 import '../../../../../core/presentation/sheets/app_bottom_sheet.dart';
-import '../../../../../core/presentation/widgets/smart_dropdown_field.dart';
 import '../../../../../core/theme/app_tokens.dart';
 import '../../../../../core/value_objects/quantity.dart';
 import '../../../domain/entities/package.dart';
@@ -92,15 +91,11 @@ class _ProductPackagesSheetState extends State<_ProductPackagesSheet> {
     super.dispose();
   }
 
-  List<Package> get _availablePackages {
-    final assignedIds = _entries.map((e) => e.package.id).toSet();
-    return widget.catalogPackages
-        .where((pkg) => pkg.isActive && !assignedIds.contains(pkg.id))
-        .toList(growable: false);
-  }
+  List<Package> get _availablePackages => widget.catalogPackages
+      .where((pkg) => pkg.isActive)
+      .toList(growable: false);
 
-  bool get _hasActiveCatalog =>
-      widget.catalogPackages.any((pkg) => pkg.isActive);
+  bool get _hasActiveCatalog => _availablePackages.isNotEmpty;
 
   bool _addEntry() {
     final package = _availablePackages
@@ -115,8 +110,9 @@ class _ProductPackagesSheetState extends State<_ProductPackagesSheet> {
       setState(() => _errorMessage = 'Ingresa cuántas unidades trae.');
       return false;
     }
+    late final Quantity qty;
     try {
-      final qty = Quantity.parse(rawQuantity);
+      qty = Quantity.parse(rawQuantity);
       if (!qty.isPositive) {
         setState(() => _errorMessage = 'La cantidad debe ser mayor a cero.');
         return false;
@@ -130,6 +126,21 @@ class _ProductPackagesSheetState extends State<_ProductPackagesSheet> {
       }
     } on FormatException catch (error) {
       setState(() => _errorMessage = error.message);
+      return false;
+    }
+    final duplicate = _entries.any((entry) {
+      if (entry.package.id != package.id) return false;
+      try {
+        return Quantity.parse(entry.controller.text.trim()) == qty;
+      } on FormatException {
+        return false;
+      }
+    });
+    if (duplicate) {
+      setState(
+        () => _errorMessage =
+            'Ya agregaste ${package.name} con esa misma cantidad.',
+      );
       return false;
     }
     setState(() {
@@ -261,7 +272,7 @@ class _ProductPackagesSheetState extends State<_ProductPackagesSheet> {
           if (_entries.isNotEmpty) ...[
             for (var i = 0; i < _entries.length; i++)
               Padding(
-                padding: const EdgeInsets.only(bottom: AppInsets.md),
+                padding: const EdgeInsets.only(bottom: AppInsets.sm),
                 child: _PackageEntryCard(
                   entry: _entries[i],
                   baseUnit: baseUnit,
@@ -272,57 +283,102 @@ class _ProductPackagesSheetState extends State<_ProductPackagesSheet> {
               ),
           ],
           if (available.isNotEmpty) ...[
-            const Divider(),
-            const SizedBox(height: AppInsets.md),
+            if (_entries.isNotEmpty) ...[const Divider(height: AppInsets.lg)],
             Text(
               'Agregar presentación',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: AppInsets.sm),
-            SmartDropdownField<String>(
-              key: ValueKey(
-                'package_add_${_addFieldGeneration}_${available.map((p) => p.id).join(',')}',
-              ),
-              label: 'Presentación',
-              hintText: 'Selecciona una presentación',
-              enabled: !_isSubmitting,
-              initialValue: _selectedPackageId,
-              entries: available
-                  .map(
-                    (pkg) => DropdownMenuEntry<String>(
-                      value: pkg.id,
-                      label: pkg.name,
-                    ),
-                  )
-                  .toList(growable: false),
-              onSelected: (value) => setState(() => _selectedPackageId = value),
-            ),
-            const SizedBox(height: AppInsets.md),
-            TextFormField(
-              controller: _addQuantityController,
-              enabled: !_isSubmitting,
-              keyboardType: TextInputType.numberWithOptions(
-                decimal: widget.product.allowDecimals,
-              ),
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _addEntry(),
-              decoration: InputDecoration(
-                labelText: 'Cantidad que trae',
-                hintText: widget.product.allowDecimals ? 'Ej. 2.5' : 'Ej. 24',
-                suffixText: baseUnit,
-              ),
-            ),
-            const SizedBox(height: AppInsets.sm),
-            OutlinedButton.icon(
-              onPressed: _isSubmitting ? null : _addEntry,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Agregar a la lista'),
-            ),
+            _buildAddRow(context, available: available, baseUnit: baseUnit),
           ],
         ],
       ),
+    );
+  }
+
+  Widget _buildAddRow(
+    BuildContext context, {
+    required List<Package> available,
+    required String baseUnit,
+  }) {
+    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1.35;
+    final dropdown = DropdownButtonFormField<String>(
+      key: ValueKey('package_add_$_addFieldGeneration'),
+      initialValue: _selectedPackageId,
+      isExpanded: true,
+      decoration: const InputDecoration(
+        labelText: 'Presentación',
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: AppInsets.md,
+          vertical: 14,
+        ),
+      ),
+      items: available
+          .map(
+            (pkg) => DropdownMenuItem<String>(
+              value: pkg.id,
+              child: Text(pkg.name, overflow: TextOverflow.ellipsis),
+            ),
+          )
+          .toList(growable: false),
+      onChanged: _isSubmitting
+          ? null
+          : (value) => setState(() => _selectedPackageId = value),
+    );
+    final quantityField = TextFormField(
+      controller: _addQuantityController,
+      enabled: !_isSubmitting,
+      keyboardType: TextInputType.numberWithOptions(
+        decimal: widget.product.allowDecimals,
+      ),
+      textInputAction: TextInputAction.done,
+      onFieldSubmitted: (_) => _addEntry(),
+      decoration: InputDecoration(
+        labelText: 'Cantidad',
+        hintText: widget.product.allowDecimals ? '2.5' : '24',
+        suffixText: baseUnit,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppInsets.md,
+          vertical: 14,
+        ),
+      ),
+    );
+    final addButton = IconButton.filledTonal(
+      tooltip: 'Agregar a la lista',
+      onPressed: _isSubmitting ? null : _addEntry,
+      icon: const Icon(Icons.add_rounded),
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+    );
+
+    if (isLargeText) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          dropdown,
+          const SizedBox(height: AppInsets.sm),
+          Row(
+            children: [
+              Expanded(child: quantityField),
+              const SizedBox(width: AppInsets.sm),
+              addButton,
+            ],
+          ),
+        ],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 3, child: dropdown),
+        const SizedBox(width: AppInsets.sm),
+        Expanded(flex: 2, child: quantityField),
+        const SizedBox(width: AppInsets.xs),
+        addButton,
+      ],
     );
   }
 }
@@ -347,41 +403,56 @@ class _PackageEntryCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Container(
-      padding: const EdgeInsets.all(AppInsets.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppInsets.md,
+        vertical: AppInsets.sm,
+      ),
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadii.card),
+        borderRadius: BorderRadius.circular(AppRadii.field),
         border: Border.all(color: colors.outlineVariant),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  entry.package.name,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+          Expanded(
+            child: Text(
+              entry.package.name,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: AppInsets.sm),
+          SizedBox(
+            width: 112,
+            child: TextFormField(
+              controller: entry.controller,
+              enabled: !isSubmitting,
+              keyboardType: TextInputType.numberWithOptions(
+                decimal: allowDecimals,
+              ),
+              decoration: InputDecoration(
+                isDense: true,
+                suffixText: baseUnit,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppInsets.sm,
+                  vertical: 10,
                 ),
               ),
-              IconButton(
-                tooltip: 'Quitar presentación',
-                onPressed: isSubmitting ? null : onRemove,
-                icon: const Icon(Icons.delete_outline_rounded),
-              ),
-            ],
-          ),
-          TextFormField(
-            controller: entry.controller,
-            enabled: !isSubmitting,
-            keyboardType: TextInputType.numberWithOptions(
-              decimal: allowDecimals,
             ),
-            decoration: InputDecoration(
-              labelText: 'Cantidad que trae',
-              suffixText: baseUnit,
+          ),
+          const SizedBox(width: AppInsets.xs),
+          IconButton(
+            tooltip: 'Quitar presentación',
+            onPressed: isSubmitting ? null : onRemove,
+            icon: const Icon(Icons.delete_outline_rounded, size: 20),
+            color: colors.error,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            style: IconButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
           ),
         ],

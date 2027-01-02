@@ -302,7 +302,7 @@ class WorkSessionFilterSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppFilterSectionLabel(
-          label: 'SESIÓN DE TRABAJO',
+          label: 'Sesión de trabajo',
           actionLabel: hasAction ? (resetActionLabel ?? 'Todas') : null,
           onAction:
               onResetToDefault ??

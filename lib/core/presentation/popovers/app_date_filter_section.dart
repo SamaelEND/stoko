@@ -53,7 +53,7 @@ class AppDateFilterSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppFilterSectionLabel(
-          label: 'FECHA',
+          label: 'Fecha',
           actionLabel: selected.isActive ? 'Todas' : null,
           onAction: () => onChanged(const DayFilter.all()),
         ),

@@ -247,12 +247,33 @@ class _ExpensesDashboardViewState extends State<ExpensesDashboardView> {
           final compact = context.isCompact;
           final countLabel = state.expenses.length == 1 ? 'gasto' : 'gastos';
           final timezoneId = activePoint.timezone;
+          final activePeople = context
+              .watch<CatalogsCubit>()
+              .state
+              .people
+              .where((p) => p.isActive)
+              .toList(growable: false);
+          final cubit = context.read<ExpensesCubit>();
 
           final toolbar = AppListToolbar(
-            count: state.expenses.length,
-            countLabel: countLabel,
-            subtitle: 'En ${activePoint.name}',
-            showCounter: !compact,
+            activeFilters: ExpenseFilterAnchor.buildActiveChips(
+              period: state.period,
+              selectedCategoryIds: state.selectedCategoryIds,
+              categories: state.categories,
+              selectedPersonIds: state.selectedPersonIds,
+              people: activePeople,
+              selectedSessionIds: state.selectedSessionIds,
+              workSessions: state.workSessions,
+              timezoneId: timezoneId,
+              onPeriodChanged: cubit.setPeriod,
+              onCategoryIdsChanged: cubit.setCategoryIds,
+              onPersonIdsChanged: cubit.setPersonIds,
+              onSessionIdsChanged: cubit.setSessionIds,
+            ),
+            onClearFilters: () {
+              _searchController.clear();
+              cubit.clearFilters();
+            },
             searchBar: SmartSearchBar(
               controller: _searchController,
               labelText: 'Buscar concepto, nota o categoría',
@@ -262,28 +283,19 @@ class _ExpensesDashboardViewState extends State<ExpensesDashboardView> {
               period: state.period,
               selectedCategoryIds: state.selectedCategoryIds,
               categories: state.categories,
-              people: context
-                  .watch<CatalogsCubit>()
-                  .state
-                  .people
-                  .where((p) => p.isActive)
-                  .toList(growable: false),
+              people: activePeople,
               selectedPersonIds: state.selectedPersonIds,
               selectedSessionIds: state.selectedSessionIds,
               workSessions: state.workSessions,
               expenses: state.expenses,
               timezoneId: timezoneId,
-              onPeriodChanged: (value) =>
-                  context.read<ExpensesCubit>().setPeriod(value),
-              onCategoryIdsChanged: (value) =>
-                  context.read<ExpensesCubit>().setCategoryIds(value),
-              onPersonIdsChanged: (value) =>
-                  context.read<ExpensesCubit>().setPersonIds(value),
-              onSessionIdsChanged: (value) =>
-                  context.read<ExpensesCubit>().setSessionIds(value),
+              onPeriodChanged: cubit.setPeriod,
+              onCategoryIdsChanged: cubit.setCategoryIds,
+              onPersonIdsChanged: cubit.setPersonIds,
+              onSessionIdsChanged: cubit.setSessionIds,
               onClearAll: () {
                 _searchController.clear();
-                context.read<ExpensesCubit>().clearFilters();
+                cubit.clearFilters();
               },
             ),
           );
@@ -325,9 +337,7 @@ class _ExpensesDashboardViewState extends State<ExpensesDashboardView> {
                       timezoneId: point?.timezone,
                     );
                   },
-                  subtitle: compact
-                      ? '${activePoint.name} · ${state.expenses.length} $countLabel'
-                      : null,
+                  subtitle: '${state.expenses.length} $countLabel',
                   onManageServicePoints: widget.onGoToServicePoints,
                   actions: [
                     if (!compact)
@@ -336,7 +346,7 @@ class _ExpensesDashboardViewState extends State<ExpensesDashboardView> {
                             ? null
                             : () => _openForm(context),
                         icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text('Nuevo gasto'),
+                        label: const Text('Agregar'),
                       ),
                   ],
                 ),

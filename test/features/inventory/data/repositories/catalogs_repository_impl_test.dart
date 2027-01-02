@@ -323,23 +323,20 @@ void main() {
     );
   });
 
-  test(
-    'limpia y retorna null si SharedPreferences contiene un int legado previo a UUIDv7',
-    () async {
-      SharedPreferences.setMockInitialValues(<String, Object>{
-        'stoko_last_selected_product_category_id': 42,
-      });
-      final preferences = await SharedPreferences.getInstance();
-      final repo = CatalogsRepositoryImpl(
-        db.catalogsDao,
-        preferences: preferences,
-      );
+  test('limpia y retorna null si SharedPreferences contiene un int legado previo a UUIDv7', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'stoko_last_selected_product_category_id': 42,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final repo = CatalogsRepositoryImpl(
+      db.catalogsDao,
+      preferences: preferences,
+    );
 
-      expect(await repo.getLastSelectedProductCategoryId(), isNull);
-      expect(
-        preferences.containsKey('stoko_last_selected_product_category_id'),
-        isFalse,
-      );
-    },
-  );
+    expect(await repo.getLastSelectedProductCategoryId(), isNull);
+    expect(
+      preferences.containsKey('stoko_last_selected_product_category_id'),
+      isFalse,
+    );
+  });
 }

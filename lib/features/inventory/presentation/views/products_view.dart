@@ -2,8 +2,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/presentation/dialogs/app_confirm_dialog.dart';
-import '../../../../core/presentation/popovers/adaptive_filter_anchor.dart';
-import '../../../../core/presentation/popovers/app_filter_panel_components.dart';
 import '../../../../core/presentation/widgets/app_list_toolbar.dart';
 import '../../../../core/presentation/widgets/app_page_header.dart';
 import '../../../../core/presentation/widgets/app_speed_dial_fab.dart';
@@ -25,6 +23,7 @@ import '../widgets/catalog_cards.dart';
 import '../widgets/products/product_detail_sheet.dart';
 import '../widgets/products/product_form_dialog.dart';
 import '../widgets/products/product_actions.dart';
+import '../widgets/products/products_filter_anchor.dart';
 import '../widgets/products/products_table.dart';
 
 /// Vista del catálogo global de productos con búsqueda, panel de filtros y alta/edición.
@@ -224,76 +223,48 @@ class _ProductsViewState extends State<ProductsView> {
         final compact = context.isCompact;
         final countLabel = filtered.length == 1 ? 'producto' : 'productos';
         final toolbar = AppListToolbar(
-          count: filtered.length,
-          countLabel: countLabel,
-          subtitle: 'Catálogo global',
-          showCounter: !compact,
+          activeFilters: [
+            if (_showInactive)
+              AppActiveFilterChip(
+                label: 'Todos',
+                onRemove: () => setState(() => _showInactive = false),
+              ),
+            for (final c in selectableCategories)
+              if (_selectedCategoryIds.contains(c.id))
+                AppActiveFilterChip(
+                  label: c.name,
+                  onRemove: () => setState(
+                    () =>
+                        _selectedCategoryIds = {..._selectedCategoryIds}
+                          ..remove(c.id),
+                  ),
+                ),
+          ],
+          onClearFilters: () => setState(() {
+            _selectedCategoryIds = const {};
+            _showInactive = false;
+          }),
           searchBar: SmartSearchBar(
             controller: _searchController,
             labelText: 'Buscar por SKU, producto o categoría',
             onChanged: (value) => setState(() => _searchQuery = value),
           ),
-          filterAnchor: AdaptiveFilterAnchor(
+          filterAnchor: ProductsFilterAnchor(
             activeCount: _activeFilterCount,
-            sheetTitle: 'Filtrar productos',
-            contentBuilder: (_, close) => StatefulBuilder(
-              builder: (context, setPanelState) => AppFilterPanelFrame(
-                title: 'Filtros',
-                activeCount: _activeFilterCount,
-                filteredCount: filtered.length,
-                totalCount: state.products.length,
-                onClearAll: () {
-                  setState(() {
-                    _selectedCategoryIds = const {};
-                    _showInactive = false;
-                  });
-                  setPanelState(() {});
-                },
-                onClose: close,
-                children: [
-                  const AppFilterSectionLabel(label: 'VISIBILIDAD'),
-                  const SizedBox(height: AppInsets.sm),
-                  AppFilterSegmentedBar<bool>(
-                    selected: _showInactive,
-                    options: const [(false, 'Solo activos'), (true, 'Todos')],
-                    onChanged: (value) {
-                      setState(() => _showInactive = value);
-                      setPanelState(() {});
-                    },
-                  ),
-                  if (selectableCategories.isNotEmpty) ...[
-                    const SizedBox(height: AppInsets.lg),
-                    AppFilterSectionLabel(
-                      label: 'CATEGORÍA',
-                      actionLabel: _selectedCategoryIds.isNotEmpty
-                          ? 'Todas'
-                          : null,
-                      onAction: () {
-                        setState(() => _selectedCategoryIds = const {});
-                        setPanelState(() {});
-                      },
-                    ),
-                    const SizedBox(height: AppInsets.xs),
-                    for (final category in selectableCategories)
-                      AppFilterCheckRow(
-                        label: category.name,
-                        count: countByCategory[category.id] ?? 0,
-                        checked: _selectedCategoryIds.contains(category.id),
-                        onTap: () {
-                          setState(() {
-                            final next = {..._selectedCategoryIds};
-                            if (!next.add(category.id)) {
-                              next.remove(category.id);
-                            }
-                            _selectedCategoryIds = next;
-                          });
-                          setPanelState(() {});
-                        },
-                      ),
-                  ],
-                ],
-              ),
-            ),
+            showInactive: _showInactive,
+            selectedCategoryIds: _selectedCategoryIds,
+            selectableCategories: selectableCategories,
+            countByCategory: countByCategory,
+            filteredCount: filtered.length,
+            totalCount: state.products.length,
+            onShowInactiveChanged: (value) =>
+                setState(() => _showInactive = value),
+            onCategoriesChanged: (ids) =>
+                setState(() => _selectedCategoryIds = ids),
+            onClearAll: () => setState(() {
+              _selectedCategoryIds = const {};
+              _showInactive = false;
+            }),
           ),
         );
 
@@ -318,9 +289,7 @@ class _ProductsViewState extends State<ProductsView> {
                 sectionLabel: 'Inventario',
                 title: 'Productos',
                 showServicePointPill: false,
-                subtitle: compact
-                    ? 'Catálogo global · ${filtered.length} $countLabel'
-                    : null,
+                subtitle: '${filtered.length} $countLabel',
                 onManageServicePoints: widget.onGoToServicePoints,
                 actions: [
                   if (!compact && selectableCategories.isNotEmpty)
@@ -329,7 +298,7 @@ class _ProductsViewState extends State<ProductsView> {
                           ? null
                           : () => _openForm(context, selectableCategories),
                       icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Nuevo producto'),
+                      label: const Text('Agregar'),
                     ),
                 ],
               ),

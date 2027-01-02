@@ -12,8 +12,8 @@ class AppDataTableCard extends StatelessWidget {
     required this.columns,
     required this.rows,
     this.columnSpacing = AppInsets.lg,
-    this.horizontalMargin = AppInsets.lg,
-    this.dataRowMinHeight = 58,
+    this.horizontalMargin = AppInsets.md,
+    this.dataRowMinHeight = 48,
     this.showCheckboxColumn = false,
   });
 
@@ -27,6 +27,7 @@ class AppDataTableCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      margin: EdgeInsets.zero,
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -35,7 +36,7 @@ class AppDataTableCard extends StatelessWidget {
             child: DataTable(
               columnSpacing: columnSpacing,
               horizontalMargin: horizontalMargin,
-              headingRowHeight: MediaQuery.textScalerOf(context).scale(20) + 40,
+              headingRowHeight: MediaQuery.textScalerOf(context).scale(20) + 24,
               dataRowMinHeight: dataRowMinHeight,
               dataRowMaxHeight: double.infinity,
               dividerThickness: 1,

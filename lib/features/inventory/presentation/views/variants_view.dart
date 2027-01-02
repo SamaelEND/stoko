@@ -241,10 +241,14 @@ class _VariantsViewState extends State<VariantsView> {
         final compact = context.isCompact;
         final countLabel = filtered.length == 1 ? 'atributo' : 'atributos';
         final toolbar = AppListToolbar(
-          count: filtered.length,
-          countLabel: countLabel,
-          subtitle: 'Catálogo global',
-          showCounter: !compact,
+          activeFilters: [
+            if (_showInactive)
+              AppActiveFilterChip(
+                label: 'Todos',
+                onRemove: () => setState(() => _showInactive = false),
+              ),
+          ],
+          onClearFilters: () => setState(() => _showInactive = false),
           searchBar: SmartSearchBar(
             controller: _searchController,
             labelText: 'Buscar atributo o valor',
@@ -267,7 +271,7 @@ class _VariantsViewState extends State<VariantsView> {
                     },
                     onClose: close,
                     children: [
-                      const AppFilterSectionLabel(label: 'VISIBILIDAD'),
+                      const AppFilterSectionLabel(label: 'Visibilidad'),
                       const SizedBox(height: AppInsets.sm),
                       AppFilterSegmentedBar<bool>(
                         selected: _showInactive,
@@ -345,9 +349,7 @@ class _VariantsViewState extends State<VariantsView> {
                 sectionLabel: 'Inventario',
                 title: 'Variantes',
                 showServicePointPill: false,
-                subtitle: compact
-                    ? 'Catálogo global · ${filtered.length} $countLabel'
-                    : null,
+                subtitle: '${filtered.length} $countLabel',
                 onManageServicePoints: widget.onGoToServicePoints,
                 actions: [
                   if (!compact)
@@ -356,7 +358,7 @@ class _VariantsViewState extends State<VariantsView> {
                           ? null
                           : () => _openAttributeForm(context),
                       icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Nuevo atributo'),
+                      label: const Text('Agregar'),
                     ),
                 ],
               ),

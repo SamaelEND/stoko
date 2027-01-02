@@ -53,7 +53,7 @@ class SalesFilterAnchor extends StatelessWidget {
               children: [
                 if (activeCategories.isNotEmpty) ...[
                   AppFilterSectionLabel(
-                    label: 'CATEGORÍA',
+                    label: 'Categoría',
                     actionLabel: localCategoryIds.isNotEmpty ? 'Todas' : null,
                     onAction: () {
                       onCategoriesChanged(const {});

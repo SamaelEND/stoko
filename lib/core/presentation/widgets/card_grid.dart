@@ -6,7 +6,7 @@ import '../../theme/app_tokens.dart';
 import '../../utils/responsive.dart';
 
 /// Ancho estándar unificado para todas las cuadrículas de tarjetas en Stoko.
-const double kDefaultCardWidth = 300;
+const double kDefaultCardWidth = 260;
 
 /// Cuadrícula adaptable de cards sin librerías externas y sensible a la escala de texto.
 /// Mantiene `header` montado en el mismo `ListView.builder` incluso cuando `itemCount == 0`
@@ -37,7 +37,7 @@ class CardGrid extends StatelessWidget {
       builder: (context, box) {
         final compact = box.maxWidth < 600 || context.isShort;
         final fixed = !compact && box.maxWidth >= 900;
-        final gap = compact ? AppInsets.sm : AppInsets.lg;
+        final gap = compact ? AppInsets.sm : AppInsets.md;
         final factor = MediaQuery.textScalerOf(context).scale(14) / 14;
         final computedWidth = math.min(
           (compact ? 340.0 : cardWidth) * factor,
@@ -58,7 +58,7 @@ class CardGrid extends StatelessWidget {
           itemBuilder: (context, index) {
             if (hasHeader && index == 0) {
               return Padding(
-                padding: const EdgeInsets.only(bottom: AppInsets.md),
+                padding: EdgeInsets.only(bottom: compact ? AppInsets.sm : 10),
                 child: header!,
               );
             }

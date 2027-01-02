@@ -37,26 +37,20 @@ class AppFilterPanelFrame extends StatelessWidget {
         Padding(
           padding: EdgeInsets.fromLTRB(
             AppInsets.lg,
-            isSheet ? AppInsets.xs : AppInsets.sm,
+            isSheet ? 0 : AppInsets.sm,
             AppInsets.sm,
             isSheet ? AppInsets.xs : AppInsets.sm,
           ),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: BoxConstraints(minHeight: isSheet ? 36 : 44),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
-                    isSheet ? title.toUpperCase() : title,
-                    style: isSheet
-                        ? theme.textTheme.labelSmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.6,
-                          )
-                        : theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -69,6 +63,13 @@ class AppFilterPanelFrame extends StatelessWidget {
                   maintainState: true,
                   child: TextButton(
                     onPressed: activeCount > 0 ? onClearAll : null,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 36),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppInsets.sm,
+                      ),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     child: const Text('Limpiar todo'),
                   ),
                 ),
@@ -76,11 +77,14 @@ class AppFilterPanelFrame extends StatelessWidget {
             ),
           ),
         ),
-        if (!isSheet) Divider(height: 1, color: colors.outlineVariant),
+        Divider(height: 1, color: colors.outlineVariant),
         Flexible(
           child: SingleChildScrollView(
             primary: false,
-            padding: const EdgeInsets.all(AppInsets.lg),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppInsets.lg,
+              vertical: AppInsets.md,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -92,7 +96,7 @@ class AppFilterPanelFrame extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppInsets.lg,
-            vertical: AppInsets.md,
+            vertical: AppInsets.sm,
           ),
           child: Row(
             children: [
@@ -133,16 +137,15 @@ class AppFilterSectionLabel extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 32),
+      constraints: const BoxConstraints(minHeight: 28),
       child: Row(
         children: [
           Expanded(
             child: Text(
               label,
-              style: theme.textTheme.labelSmall?.copyWith(
+              style: theme.textTheme.labelLarge?.copyWith(
                 color: colors.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.4,
+                fontWeight: FontWeight.w600,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

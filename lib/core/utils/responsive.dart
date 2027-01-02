@@ -18,10 +18,15 @@ extension ResponsiveContext on BuildContext {
 
   bool get isShort => MediaQuery.sizeOf(this).height < 480;
 
-  bool get isCompact => screenClass == ScreenClass.mobile || isShort;
+  /// Modo compacto: móvil, tablet pequeña en vertical (< 840 dp) o pantallas bajas.
+  bool get isCompact =>
+      screenClass == ScreenClass.mobile ||
+      screenClass == ScreenClass.tabletSmall ||
+      isShort;
 
-  double get pagePadding =>
-      screenClass == ScreenClass.mobile ? AppInsets.lg : AppInsets.xl;
+  double get pagePadding => isCompact ? AppInsets.md : AppInsets.lg;
+
+  double get pageTopPadding => isCompact ? AppInsets.sm : AppInsets.md;
 
   /// Solo para ajustar interacción (hover/teclado), nunca para elegir el layout.
   bool get isDesktopPlatform => switch (defaultTargetPlatform) {

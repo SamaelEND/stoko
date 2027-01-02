@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_tokens.dart';
+import '../../utils/responsive.dart';
 
 /// Estado vacío o de error reutilizable con icono, mensaje claro y acción principal.
 class GenericEmptyState extends StatelessWidget {
@@ -26,10 +27,17 @@ class GenericEmptyState extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final accent = isError ? colors.error : colors.primary;
+    // Deja aire inferior en modo compacto para evitar cruces con el FAB.
+    final bottomPadding = context.isCompact ? 88.0 : AppInsets.xl;
 
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppInsets.xl),
+        padding: EdgeInsets.fromLTRB(
+          AppInsets.xl,
+          AppInsets.xl,
+          AppInsets.xl,
+          bottomPadding,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Column(

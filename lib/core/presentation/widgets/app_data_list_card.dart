@@ -11,7 +11,10 @@ class AppDataListCard extends StatelessWidget {
     super.key,
     required this.child,
     this.footer,
-    this.padding = const EdgeInsets.all(AppInsets.md),
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: AppInsets.md,
+      vertical: 10,
+    ),
     this.footerPadding = const EdgeInsets.symmetric(
       horizontal: AppInsets.md,
       vertical: AppInsets.sm,
@@ -51,6 +54,7 @@ class AppDataListCard extends StatelessWidget {
     );
 
     final card = Card(
+      margin: EdgeInsets.zero,
       elevation: 0,
       color: colors.surface,
       clipBehavior: Clip.antiAlias,

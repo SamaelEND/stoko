@@ -45,7 +45,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Acción de precio: el formulario de producto ya no contiene precio.
-      await tester.tap(find.text('Nuevo producto'));
+      await tester.tap(find.text('Agregar'));
       await tester.pumpAndSettle();
       expect(find.text('Precio de venta (opcional)'), findsNothing);
       expect(find.text('Maneja empaques / presentaciones'), findsNothing);
@@ -70,29 +70,43 @@ void main() {
       await tester.pumpAndSettle();
       expect(cubit.state.products.first.salePrice, Money.parse('18.50'));
 
-      // Acción de presentaciones: selecciona del catálogo base y captura cantidad.
+      // Acción de presentaciones: permite agregar la misma presentación con distinta cantidad.
       await tester.tap(find.text('Agua 600ml'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Editar presentaciones'));
       await tester.pumpAndSettle();
       expect(find.text('Presentaciones'), findsOneWidget);
-      await tester.tap(find.byType(DropdownMenu<String>));
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Caja').last);
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Cantidad que trae'),
+        find.widgetWithText(TextFormField, 'Cantidad'),
         '24',
       );
-      await tester.tap(find.text('Agregar a la lista'));
+      await tester.tap(find.byTooltip('Agregar a la lista'));
       await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Caja').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Cantidad'),
+        '12',
+      );
+      await tester.tap(find.byTooltip('Agregar a la lista'));
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('Guardar presentaciones'));
       await tester.pumpAndSettle();
 
       final updated = cubit.state.products.first;
-      expect(updated.packages, hasLength(1));
-      expect(updated.packages.single.name, 'Caja');
-      expect(updated.packages.single.quantityPerPackage, Quantity.fromInt(24));
+      expect(updated.packages, hasLength(2));
+      expect(updated.packages.map((p) => p.quantityPerPackage).toSet(), {
+        Quantity.fromInt(24),
+        Quantity.fromInt(12),
+      });
       expect(updated.salePrice, Money.parse('18.50'));
     },
   );
@@ -168,7 +182,7 @@ void main() {
       expect(find.text('Caja'), findsOneWidget);
       expect(find.text('Sistema'), findsOneWidget);
 
-      await tester.tap(find.text('Nueva presentación'));
+      await tester.tap(find.text('Agregar'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField).first, 'Costal');
       await tester.enterText(
