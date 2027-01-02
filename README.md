@@ -5,17 +5,17 @@
 <h1 align="center">Stoko</h1>
 
 <p align="center">
-  <strong>Control de inventarios y reportes por punto de servicio, 100 % offline-first.</strong><br/>
-  Pensado como una libreta operativa de inventario, movimientos y cuadre — con registro básico de ventas, sin la complejidad de un sistema de punto de venta (POS).
+  <strong>Control de inventarios, gastos operativos y reportes por punto de servicio, 100 % offline-first.</strong><br/>
+  Pensado como una libreta operativa de inventario, movimientos, gastos y cuadre — con registro ágil de ventas con carrito, sin la complejidad de un ERP o caja fiscal.
 </p>
 
 ---
 
 ## Propósito
 
-**Stoko** nace para operadores que necesitan llevar el control rápido y exacto de su mercancía en distintos lugares, eventos o jornadas (**Puntos de Servicio**): qué entra a **Bodega**, qué se surte a **Venta**, cuánto se vende, cuánto se consume internamente o se merma, y comprobar al cierre que las cuentas cuadren.
+**Stoko** nace para operadores que necesitan llevar el control rápido y exacto de su mercancía y gastos en distintos lugares, eventos o jornadas (**Puntos de Servicio**): qué entra a **Bodega**, qué se surte a **Venta**, cuánto se vende, cuánto se consume internamente, se merma o se gasta en operación, y comprobar al cierre que las cuentas cuadren.
 
-Aunque permite registrar **ventas de manera básica** (para descontar existencias y llevar su bitácora), **Stoko no es un sistema POS**: su foco principal es la **trazabilidad del inventario** y los **reportes de cuadre**.
+Aunque incluye una vista ágil de **Ventas con catálogo en tarjetas y carrito** (para descontar existencias y llevar su historial), **Stoko no es un sistema de facturación ni contabilidad**: su foco principal es la **trazabilidad del inventario**, el **control operativo diario** y los **reportes de cuadre**.
 
 ### Qué contempla y qué queda fuera de alcance
 
@@ -23,8 +23,8 @@ Aunque permite registrar **ventas de manera básica** (para descontar existencia
 | :--- | :--- |
 | Operación 100 % local y sin internet (SQLite) | Servidores, nube, APIs o sincronización remota |
 | Operador único sin fricción | Login, contraseñas, PINs o gestión de roles |
-| Registro básico de ventas (precio unitario opcional) y devoluciones de cliente | Facturación, impuestos, descuentos, tickets fiscales o caja compleja |
-| Control exacto de cantidades (enteras o decimales) y empaques | Cuentas por cobrar/pagar o contabilidad financiera |
+| Ventas ágiles con carrito, variantes, devoluciones de cliente y gastos operativos | Facturación, impuestos, descuentos, tickets fiscales o caja compleja |
+| Control exacto de cantidades (enteras o decimales), presentaciones múltiples y variantes | Cuentas por cobrar/pagar o contabilidad financiera |
 
 ---
 
@@ -32,7 +32,7 @@ Aunque permite registrar **ventas de manera básica** (para descontar existencia
 
 Stoko se organiza alrededor de cuatro ideas simples:
 
-1. **Catálogo global reutilizable:** das de alta tus categorías, productos (con unidad base, precio de venta opcional, decimales y presentaciones/empaques) y personal una sola vez (normalizados automáticamente a *Title Case*), y los usas en todos tus puntos de servicio.
+1. **Catálogo global reutilizable con semillas listas para operar:** das de alta tus categorías, productos (con unidad base, precio de venta opcional, decimales, **múltiples presentaciones** y **variantes**), categorías de gastos y personal una sola vez (normalizados automáticamente a *Title Case*), y los usas en todos tus puntos de servicio. Incluye registros semilla protegidos (`General`, `Servicios`, `Caja`, `Tipo` / `Estándar`) para empezar de inmediato.
 2. **Puntos de servicio con continuidad, sesiones y turnos:** cada jornada, sede o evento es un punto independiente (`Activo` o `Cerrado`) con su propia zona horaria y sesiones de trabajo (agrupadas por su fecha de apertura para jornadas que cruzan medianoche). Dentro de una misma sesión puedes registrar varios **turnos (relevos)** eligiendo quién atiende. Al abrir un punto nuevo puedes:
    - **Empezar en cero** (`Bodega = 0`, `Venta = 0`).
    - **Traer sobrante y pasar todo a Bodega** (suma `Bodega + Venta` del punto origen y lo carga en Bodega).
@@ -49,17 +49,21 @@ $$\text{Inicial} + \text{Compras} \pm \text{Ajustes} - \text{Ventas netas} - \te
 ## Qué tiene implementado actualmente
 
 ### Operación diaria
-- **Ventas (sesión y turno activos):**
+- **Ventas (sesión, turnos y carrito):**
   - Al iniciar sesión se selecciona obligatoriamente quién atiende el primer turno (si aún no hay personal habilitado, se guía directo a **Personal**), y durante la jornada puedes registrar relevos con **Cambiar turno** sin cerrar la sesión del día.
-  - Enfocada en la sesión abierta con **Nueva venta** (cantidad `1` por defecto, cliente **Cliente general** por defecto — independiente de quién atiende el turno — y monto total autocalculado editable si el producto tiene precio unitario), **Devolución de cliente** (disponible en menú y FAB móvil, eligiendo `Regresar a stock` o `Mandar a merma` en una sola transacción atómica), **Uso interno** (`Operación` vs. `Personal` con búsqueda por nombre/alias y atajo para crear personal), listado ocultable/visible y acceso rápido a **Reportes › Historial de ventas**.
-- **Inventario › Existencias:** tablero por producto con saldos separados de **Bodega** y **Venta** (en unidad base y equivalencia en empaques), acciones rápidas de *Compra*, *Surtir*, *Devolver a Bodega*, *Uso interno* (`Operación / Personal`), *Merma* y *Ajuste manual*.
-- **Selector local de Punto de Servicio:** en **Existencias** y **Reportes** puedes cambiar temporalmente el punto consultado mediante la pastilla del encabezado sin alterar el punto global de la app (el punto global solo se cambia en **Configuración › Puntos de servicio**).
+  - **Catálogo en tarjetas únicas por producto** con respaldo General automático, **selector adaptativo de variantes y atributos opcionales**, y **carrito de venta** (panel lateral en escritorio/tablet; barra resumen y hoja inferior en móvil) con cliente **Cliente general** por defecto — independiente de quién atiende el turno — y precio editable por línea.
+  - Operaciones rápidas de **Devolución de cliente** (`Regresar a stock` o `Mandar a merma` en una sola transacción atómica), **Uso interno** (`Operación` vs. `Personal` con búsqueda por nombre/alias y atajo para crear personal) y acceso directo a **Reportes › Historial de ventas**.
+- **Inventario › Existencias:** tablero por producto con saldos separados de **Bodega** y **Venta** (en unidad base, equivalencia en presentaciones y desglose por variantes con reparto general/variantes), vista de detalle y acciones rápidas de *Compra*, *Surtir*, *Devolver a Bodega*, *Uso interno*, *Merma* y *Ajuste manual*.
+- **Gastos operativos:** registro y consulta de gastos por punto de servicio asociados automáticamente a la sesión abierta, con atribución opcional a personal, registro de quién capturó el gasto, resumen con desglose por categoría y filtros por período (`Hoy`, `Esta semana`, `Este mes`, `Este año` o rango personalizado), categoría, persona y sesión.
+- **Selector local de Punto de Servicio:** en **Existencias**, **Gastos** y **Reportes** puedes cambiar temporalmente el punto consultado mediante la pastilla del encabezado sin alterar el punto global de la app (el punto global solo se cambia en **Configuración › Puntos de servicio**).
 
 ### Catálogo global
-- **Inventario › Productos (`Catálogo global`):** SKU autogenerado editable, unidad base (`pza`, `kg`, `lt`, `paq`, `bolsa` u otra), **precio de venta unitario opcional**, soporte de decimales y **múltiples presentaciones/empaques** por producto (ej. *Caja 24*, *Caja 12*).
-- **Inventario › Categorías:** alta, edición, código autogenerado en mayúsculas y activación/desactivación.
-- **Personal:** catálogo ligero con nombre, alias opcional y switch **Atiende turnos** (activado por defecto) para indicar quién puede abrir o relevar turnos en Ventas. Esta opción no afecta a quién se le vende el producto (que por defecto sigue siendo **Cliente general**, o cualquier persona activa).
-- **Normalización automática:** nombres de categorías, productos, empaques, personal, alias y puntos de servicio se normalizan automáticamente a *Title Case* al guardar.
+- **Inventario › Productos (`Catálogo global`):** SKU autogenerado editable, preselección de la última categoría usada, unidad base (`pza`, `kg`, `lt`, `paq`, `bolsa` u otra), soporte de decimales, **precio de venta editable en acción independiente**, asignación de **múltiples presentaciones** (incluso varias equivalencias del mismo tipo, ej. *Caja 12* y *Caja 24*) y configuración de **variantes** (con stock independiente por variante o atributos opcionales informativos).
+- **Inventario › Presentaciones:** catálogo global reutilizable de empaques con descripción opcional y semilla protegida `Caja`.
+- **Inventario › Variantes:** catálogo global de atributos y valores (ej. *Tipo*, *Color*, *Talla*) con semilla protegida `Tipo` → `Estándar`; al renombrar un valor del usuario se actualizan las etiquetas de variantes sin alterar el histórico de movimientos.
+- **Inventario › Categorías y Gastos › Categorías:** alta, edición, código autogenerado en mayúsculas, descripción breve opcional (hasta 120 caracteres), activación/desactivación y semillas protegidas (`General`/`GEN-001` y `Servicios`/`SER-001`).
+- **Personal:** catálogo ligero con nombre, alias opcional y switch **Atiende turnos** (activado por defecto) para indicar quién puede abrir o relevar turnos en Ventas, independiente del cliente en ventas.
+- **Normalización automática:** nombres de categorías (de productos y gastos), productos, presentaciones, atributos/valores de variantes, personal, alias y puntos de servicio se normalizan automáticamente a *Title Case* al guardar.
 
 ### Reportes y exportación
 - **Corte:** tabla comparativa de entradas, salidas, saldo esperado y guardado de cortes de auditoría por producto o por categoría (con historial de cortes).
@@ -68,26 +72,28 @@ $$\text{Inicial} + \text{Compras} \pm \text{Ajustes} - \text{Ventas netas} - \te
 - **Consumos:** consumo interno agrupado por persona y producto, filtrable por **Sesión de trabajo → Turnos**.
 - **Exportación offline:** **CSV** (con BOM UTF-8 compatible con Excel y zona horaria del punto) y **PDF** (tablas separadas por sesión con subtotales en *Historial de ventas*, encabezado de alcance y tablas por sesión en *Bitácora*, más exportación de *Cortes* y *Consumos*).
 
-### Configuración y respaldo
-- **Puntos de servicio:** creación con continuidad/arrastre selectivo, **edición de nombre**, selección de zona horaria de México, cambio del punto activo global y cierre de puntos (los puntos cerrados quedan en solo lectura para consulta histórica).
-- **Respaldo y restauración SQLite (`.db`):** exportación ejecutando `PRAGMA wal_checkpoint(TRUNCATE)` y restauración validando cabecera SQLite, integridad (`PRAGMA integrity_check`), `PRAGMA user_version == 1` y las 10 tablas del esquema de Stoko con rollback seguro ante errores.
-- **Apariencia, notificaciones y experiencia adaptativa:** tema **Claro / Oscuro** (Material 3) con logo adaptable, notificaciones adaptativas (`SnackBar` flotante en la parte superior en móvil para no tapar la navegación inferior y toast con `toastification` arriba a la derecha en escritorio/tablet), sidebar colapsable en escritorio/tablet, `Drawer` + `NavigationBar` en móvil, soporte de escalado de texto hasta 200 % e íconos nativos configurados para Android, iOS, Linux, Windows, macOS y Web.
+### Configuración, diseño y respaldo
+- **Configuración dedicada:** shell propio a pantalla completa con sidebar en escritorio/tablet y navegación apilada en móvil para **Puntos de servicio**, **Respaldo** y **Apariencia**.
+- **Puntos de servicio:** creación con continuidad/arrastre selectivo, edición de nombre, selección de zona horaria de México, cambio del punto activo global y cierre de puntos (los puntos cerrados quedan en solo lectura para consulta histórica).
+- **Respaldo y restauración SQLite (`.db`):** exportación ejecutando `PRAGMA wal_checkpoint(TRUNCATE)` y restauración validando cabecera SQLite, integridad (`PRAGMA integrity_check`), `PRAGMA user_version == 1` y las **18 tablas** del esquema de Stoko con rollback seguro ante errores.
+- **Identidad visual, notificaciones y experiencia adaptativa:** Material 3 en temas **Claro (Papel Frío)** y **Oscuro (Marino Grafito)** con paleta **Verde Pavo + Azul Marino**, botones pill (`StadiumBorder`), notificaciones adaptativas con `toastification` sobre el `Overlay` raíz siempre debajo de la cabecera en móvil y escritorio, barra de herramientas con chips de filtros activos en escritorio/tablet, layout compacto (`< 840 dp`) con orientación vertical fija en teléfonos (`shortestSide < 600 dp`), soporte de escalado de texto hasta 200 % e íconos nativos configurados para Android, iOS, Linux, Windows, macOS y Web.
 
 ---
 
 ## Arquitectura y precisión
 
-- **Arquitectura:** Clean Architecture + DDD por *feature* (`View → Cubit → UseCase → Repository → Drift DAO → SQLite`), con inyección de dependencias vía `get_it`, estado con `flutter_bloc` y navegación con `go_router`.
+- **Arquitectura:** Clean Architecture + DDD por *feature* (`View → Cubit → UseCase → Repository → Drift DAO → SQLite`), con `Result<T>` tipado, inyección de dependencias vía `get_it`, estado con `flutter_bloc` y navegación con `go_router`.
+- **Base de datos SQLite (Drift):** 18 tablas con claves primarias **UUID v7** (`TextColumn`, RFC 9562) ordenables cronológicamente e índices dedicados para operación rápida 100 % offline.
 - **Precisión matemática sin `double`:**
   - En dominio y UI se usan Value Objects inmutables sobre `Decimal` (`Quantity` con escala 3 y `Money` con escala 2).
-  - En SQLite (Drift) se almacenan enteros exactos en milésimas ($\times 1000$) para cantidades y centavos ($\times 100$) para montos.
+  - En SQLite (Drift) se almacenan enteros exactos en milésimas ($\times 1000$) para cantidades y centavos ($\times 100$) para costos, precios de venta y gastos.
 - **Documentación técnica del repositorio:**
-  - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — capas, esquema Drift y dependencias.
-  - [AGENTS.md](AGENTS.md) — reglas de desarrollo, UI y estándares del proyecto.
+  - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — capas, esquema Drift (18 tablas) y dependencias.
+  - [AGENTS.md](AGENTS.md) — reglas de desarrollo, diseño UI y estándares del proyecto.
 
 ---
 
-## Desarrollo y ejecución
+## Desarrollo, pruebas y releases
 
 El proyecto fija la versión de Flutter mediante **FVM** (`.fvmrc`: Flutter `3.50.1`).
 
@@ -107,7 +113,9 @@ fvm flutter analyze
 fvm flutter test
 ```
 
-> **Identificador de paquete:** `com.man.dev.stoko` · **Suite actual:** 210 pruebas unitarias, de DAOs en memoria, de widgets y de integración.
+Al publicar un tag `v*` (por ejemplo `v1.0.0`), GitHub Actions (`.github/workflows/release.yml`) compila y adjunta automáticamente al Release los APKs firmados de Android por arquitectura (`arm64-v8a`, `armeabi-v7a`, `x86_64`) y el paquete portable de Windows (`windows-x64.zip`).
+
+> **Identificador de paquete:** `com.man.dev.stoko` · **Suite actual:** 334 pruebas unitarias, de DAOs en memoria, de widgets y de integración.
 
 ---
 
