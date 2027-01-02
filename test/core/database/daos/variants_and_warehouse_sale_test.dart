@@ -7,9 +7,9 @@ import 'package:stoko/core/database/daos/service_points_dao.dart';
 import 'package:stoko/core/database/daos/variants_dao.dart';
 import 'package:stoko/core/error/result.dart';
 import 'package:stoko/core/value_objects/quantity.dart';
-import 'package:stoko/features/catalogs/domain/entities/product.dart';
-import 'package:stoko/features/catalogs/domain/entities/product_package.dart';
-import 'package:stoko/features/catalogs/domain/entities/product_variant.dart';
+import 'package:stoko/features/inventory/domain/entities/product.dart';
+import 'package:stoko/features/inventory/domain/entities/product_package.dart';
+import 'package:stoko/features/inventory/domain/entities/product_variant.dart';
 import 'package:stoko/features/inventory/data/repositories/inventory_repository_impl.dart';
 import 'package:stoko/features/inventory/domain/entities/movement_type.dart';
 import 'package:stoko/features/inventory/domain/entities/stock_zone.dart';
@@ -20,8 +20,8 @@ import 'package:stoko/features/reports/domain/entities/reconciliation_row.dart';
 
 void main() {
   late AppDatabase db;
-  late int pointId;
-  late int productId;
+  late String pointId;
+  late String productId;
 
   setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -53,13 +53,21 @@ void main() {
   test(
     'guarda variantes con stock independiente y registra ventas por variante',
     () async {
-      final attrs = await db.variantsDao.getVariantAttributes();
-      final colorAttr = attrs.firstWhere((a) => a.name == 'Color');
-      final colorValues = await db.variantsDao.getVariantAttributeValues(
-        attributeId: colorAttr.id,
+      final colorAttr = await db.variantsDao.insertVariantAttribute(
+        const CreateVariantAttributeDaoParams(name: 'Color'),
       );
-      final negro = colorValues.firstWhere((v) => v.name == 'Negro');
-      final azul = colorValues.firstWhere((v) => v.name == 'Azul');
+      final negro = await db.variantsDao.insertVariantAttributeValue(
+        CreateVariantAttributeValueDaoParams(
+          attributeId: colorAttr.id,
+          name: 'Negro',
+        ),
+      );
+      final azul = await db.variantsDao.insertVariantAttributeValue(
+        CreateVariantAttributeValueDaoParams(
+          attributeId: colorAttr.id,
+          name: 'Azul',
+        ),
+      );
 
       final saved = await db.variantsDao.saveProductVariants(
         SaveProductVariantsDaoParams(
@@ -223,9 +231,12 @@ void main() {
   });
 
   test('reparte stock general a variante, guarda atributos opcionales y cuadra Corte con Existencias', () async {
-    final attrs = await db.variantsDao.getVariantAttributes();
-    final colorAttr = attrs.firstWhere((a) => a.name == 'Color');
-    final tallaAttr = attrs.firstWhere((a) => a.name == 'Talla');
+    final colorAttr = await db.variantsDao.insertVariantAttribute(
+      const CreateVariantAttributeDaoParams(name: 'Color'),
+    );
+    final tallaAttr = await db.variantsDao.insertVariantAttribute(
+      const CreateVariantAttributeDaoParams(name: 'Talla'),
+    );
 
     final saved = await db.variantsDao.saveProductVariants(
       SaveProductVariantsDaoParams(
@@ -353,7 +364,7 @@ void main() {
         servicePointId: pointId,
         product: Product(
           id: productId,
-          categoryId: 1,
+          categoryId: '1',
           sku: 'GOR-PLA-001',
           name: 'Gorra Plana',
           baseUnit: 'pza',
@@ -369,9 +380,9 @@ void main() {
         destinationZone: StockZone.sales,
         quantity: Quantity.fromInt(2),
         selectedPackage: ProductPackage(
-          id: 1,
+          id: '1',
           productId: productId,
-          packageId: 1,
+          packageId: '1',
           name: 'Caja',
           quantityPerPackage: Quantity.fromInt(12),
         ),

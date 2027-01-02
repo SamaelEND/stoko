@@ -37,14 +37,14 @@ void main() {
 
   test('formatWorkSessionLabel omite descripción y usa mes en texto con cierre o Abierta', () {
     final openSession = WorkSession(
-      id: 1,
-      servicePointId: 1,
+      id: '1',
+      servicePointId: '1',
       description: 'Turno mañana muy largo',
       openedAt: DateTime.utc(2026, 1, 5, 14, 30),
     );
     final closedSession = WorkSession(
-      id: 2,
-      servicePointId: 1,
+      id: '2',
+      servicePointId: '1',
       description: 'Turno noche',
       openedAt: DateTime.utc(2026, 12, 30, 18, 15),
       closedAt: DateTime.utc(2026, 12, 30, 22, 45),

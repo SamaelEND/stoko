@@ -18,10 +18,10 @@ import 'package:stoko/features/reports/domain/repositories/reports_repository.da
 void main() {
   late AppDatabase db;
   late ReportsRepositoryImpl repository;
-  late int pointId;
-  late int sodaId;
-  late int tortillasId;
-  late int pedroId;
+  late String pointId;
+  late String sodaId;
+  late String tortillasId;
+  late String pedroId;
 
   setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());

@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:stoko/core/theme/app_theme.dart';
 import 'package:stoko/core/value_objects/money.dart';
 import 'package:stoko/core/value_objects/quantity.dart';
-import 'package:stoko/features/catalogs/domain/entities/product.dart';
+import 'package:stoko/features/inventory/domain/entities/product.dart';
 import 'package:stoko/features/inventory/domain/entities/movement.dart';
 import 'package:stoko/features/inventory/domain/entities/movement_type.dart';
 import 'package:stoko/features/inventory/domain/entities/stock_zone.dart';
@@ -13,13 +13,13 @@ import 'package:stoko/features/reports/domain/entities/movement_log_entry.dart';
 import 'package:stoko/features/reports/domain/utils/report_exporter.dart';
 import 'package:stoko/features/reports/domain/utils/report_pdf_exporter.dart';
 import 'package:stoko/features/reports/domain/utils/sales_history_pdf_exporter.dart';
-import 'package:stoko/features/reports/presentation/widgets/sales_history_export_modal.dart';
+import 'package:stoko/features/reports/presentation/widgets/sales_history/sales_history_export_modal.dart';
 import 'package:stoko/features/service_points/domain/entities/work_session.dart';
 
 void main() {
   const product = Product(
-    id: 1,
-    categoryId: 1,
+    id: '1',
+    categoryId: '1',
     sku: 'GOR-001',
     name: 'Gorra Negra',
     baseUnit: 'pza',
@@ -28,16 +28,16 @@ void main() {
   );
 
   MovementLogEntry makeEntry({
-    required int id,
+    required String id,
     required MovementType type,
-    int? sessionId,
+    String? sessionId,
     Money? cost,
     String? note,
   }) {
     return MovementLogEntry(
       movement: Movement(
         id: id,
-        servicePointId: 1,
+        servicePointId: '1',
         productId: product.id,
         sessionId: sessionId,
         type: type,
@@ -55,21 +55,21 @@ void main() {
 
   final entries = [
     makeEntry(
-      id: 1,
+      id: '1',
       type: MovementType.sale,
-      sessionId: 1,
+      sessionId: '1',
       cost: Money.parse('300.00'),
       note: 'Mostrador',
     ),
     makeEntry(
-      id: 2,
+      id: '2',
       type: MovementType.customerReturn,
-      sessionId: 2,
+      sessionId: '2',
       cost: Money.parse('150.00'),
       note: 'Cambio de talla',
     ),
     makeEntry(
-      id: 3,
+      id: '3',
       type: MovementType.sale,
       sessionId: null,
       cost: Money.parse('150.00'),
@@ -78,21 +78,21 @@ void main() {
 
   final sessions = [
     WorkSession(
-      id: 1,
-      servicePointId: 1,
+      id: '1',
+      servicePointId: '1',
       openedAt: DateTime.utc(2026, 12, 29, 17, 0),
       closedAt: DateTime.utc(2026, 12, 30, 9, 0),
     ),
     WorkSession(
-      id: 2,
-      servicePointId: 1,
+      id: '2',
+      servicePointId: '1',
       openedAt: DateTime.utc(2026, 12, 30, 17, 0),
     ),
   ];
 
   const labels = {
-    1: '29/dic/2026 11:00 – 03:00',
-    2: '30/dic/2026 11:00 · Abierta',
+    '1': '29/dic/2026 11:00 – 03:00',
+    '2': '30/dic/2026 11:00 · Abierta',
   };
 
   test(
@@ -121,12 +121,12 @@ void main() {
     () async {
       final groups = SalesHistoryPdfExporter.groupBySession(
         entries: entries,
-        orderedSessionIds: const [1, 2],
+        orderedSessionIds: ['1', '2'],
         sessionLabelsById: labels,
       );
       expect(groups.length, 3);
-      expect(groups[0].sessionLabel, labels[1]);
-      expect(groups[1].sessionLabel, labels[2]);
+      expect(groups[0].sessionLabel, labels['1']);
+      expect(groups[1].sessionLabel, labels['2']);
       expect(groups[2].sessionLabel, 'Sin sesión');
 
       final pdfBytes = await SalesHistoryPdfExporter.buildSalesHistoryPdf(
@@ -147,7 +147,7 @@ void main() {
         servicePointName: 'Feria Centro',
         entries: entries,
         sessionLabelsById: labels,
-        orderedSessionIds: const [1, 2],
+        orderedSessionIds: ['1', '2'],
         scopeSummary: 'Sesiones: Todas (2)',
         timezoneId: 'America/Merida',
         generatedAt: DateTime.utc(2026, 12, 31, 6, 0),
@@ -195,7 +195,7 @@ void main() {
       // Desmarcar todas con "Ninguna" y seleccionar únicamente la primera sesión.
       await tester.tap(find.text('Ninguna'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(labels[1]!));
+      await tester.tap(find.text(labels['1']!));
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(FilledButton, 'Exportar PDF'));
@@ -203,8 +203,8 @@ void main() {
 
       expect(selection, isNotNull);
       expect(selection!.entries.length, 1);
-      expect(selection!.entries.single.movement.sessionId, 1);
-      expect(selection!.sessionsSummary, labels[1]);
+      expect(selection!.entries.single.movement.sessionId, '1');
+      expect(selection!.sessionsSummary, labels['1']);
     },
   );
 }

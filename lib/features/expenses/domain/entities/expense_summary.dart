@@ -11,7 +11,7 @@ final class ExpenseCategoryTotal extends Equatable {
     required this.count,
   });
 
-  final int categoryId;
+  final String categoryId;
   final String categoryName;
   final Money totalAmount;
   final int count;

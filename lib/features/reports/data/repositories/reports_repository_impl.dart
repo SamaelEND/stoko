@@ -11,9 +11,9 @@ import '../../../../core/error/failures.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/value_objects/money.dart';
 import '../../../../core/value_objects/quantity.dart';
-import '../../../catalogs/data/models/catalog_mappers.dart';
-import '../../../catalogs/domain/entities/person.dart';
-import '../../../catalogs/domain/entities/product.dart';
+import '../../../inventory/data/models/catalog_mappers.dart';
+import '../../../people/domain/entities/person.dart';
+import '../../../inventory/domain/entities/product.dart';
 import '../../../inventory/data/models/inventory_mappers.dart';
 import '../../../inventory/domain/entities/movement_type.dart';
 import '../../domain/entities/movement_log_entry.dart';
@@ -59,13 +59,13 @@ class ReportsRepositoryImpl implements ReportsRepository {
         _catalogsDao.getPeople(),
       ).wait;
 
-      final productsById = <int, Product>{
+      final productsById = <String, Product>{
         for (final p in products) p.id: CatalogMappers.productFromData(p),
       };
-      final categoryNames = <int, String>{
+      final categoryNames = <String, String>{
         for (final c in categories) c.id: c.name,
       };
-      final peopleById = <int, Person>{
+      final peopleById = <String, Person>{
         for (final pe in people) pe.id: CatalogMappers.personFromData(pe),
       };
 
@@ -95,11 +95,11 @@ class ReportsRepositoryImpl implements ReportsRepository {
 
   @override
   Future<Result<List<PersonConsumptionSummary>>> getConsumptionByPerson({
-    required int servicePointId,
-    int? personId,
-    int? sessionId,
-    Set<int>? sessionIds,
-    Set<int>? shiftIds,
+    required String servicePointId,
+    String? personId,
+    String? sessionId,
+    Set<String>? sessionIds,
+    Set<String>? shiftIds,
     bool onlyWithoutSession = false,
   }) async {
     try {
@@ -116,14 +116,14 @@ class ReportsRepositoryImpl implements ReportsRepository {
         _catalogsDao.getPeople(),
       ).wait;
 
-      final productsById = <int, Product>{
+      final productsById = <String, Product>{
         for (final p in products) p.id: CatalogMappers.productFromData(p),
       };
-      final peopleById = <int, Person>{
+      final peopleById = <String, Person>{
         for (final pe in people) pe.id: CatalogMappers.personFromData(pe),
       };
 
-      final grouped = <int, List<PersonConsumptionItem>>{};
+      final grouped = <String, List<PersonConsumptionItem>>{};
       for (final row in rows) {
         final product = productsById[row.productId];
         if (product == null || !peopleById.containsKey(row.personId)) continue;
@@ -156,8 +156,8 @@ class ReportsRepositoryImpl implements ReportsRepository {
 
   @override
   Future<Result<ReconciliationReport>> getReconciliationReport({
-    required int servicePointId,
-    int? categoryId,
+    required String servicePointId,
+    String? categoryId,
   }) async {
     try {
       final point = await _servicePointsDao.getServicePointById(servicePointId);
@@ -179,12 +179,12 @@ class ReportsRepositoryImpl implements ReportsRepository {
         _catalogsDao.getCategories(),
       ).wait;
 
-      final categoryNames = <int, String>{
+      final categoryNames = <String, String>{
         for (final c in categories) c.id: c.name,
       };
       // Suma todas las filas de `point_stocks` por producto (general + variantes)
       // para que el Corte siempre cuadre con el total de Existencias.
-      final stockTotalsByProduct = <int, ({int warehouse, int sales})>{};
+      final stockTotalsByProduct = <String, ({int warehouse, int sales})>{};
       for (final s in stocks) {
         final prev = stockTotalsByProduct[s.productId];
         stockTotalsByProduct[s.productId] = (
@@ -193,7 +193,7 @@ class ReportsRepositoryImpl implements ReportsRepository {
         );
       }
 
-      final aggregatesByProduct = <int, List<MovementAggregateRow>>{};
+      final aggregatesByProduct = <String, List<MovementAggregateRow>>{};
       for (final agg in aggregates) {
         aggregatesByProduct.putIfAbsent(agg.productId, () => []).add(agg);
       }
@@ -280,7 +280,7 @@ class ReportsRepositoryImpl implements ReportsRepository {
 
   @override
   Future<Result<List<ReconciliationSnapshot>>> getReconciliationSnapshots(
-    int servicePointId,
+    String servicePointId,
   ) async {
     try {
       final rows = await _reportsDao.getReconciliationSnapshots(servicePointId);

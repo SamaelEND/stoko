@@ -344,7 +344,7 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
-  Future<MovementData?> getMovementById(int id) {
+  Future<MovementData?> getMovementById(String id) {
     return (select(
       movements,
     )..where((table) => table.id.equals(id))).getSingleOrNull();
@@ -393,7 +393,7 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<({WorkSessionData? openSession, WorkShiftData? openShift})>
-  _findOpenSessionAndShift(int servicePointId) async {
+  _findOpenSessionAndShift(String servicePointId) async {
     final openSession =
         await (select(workSessions)
               ..where(
@@ -419,9 +419,9 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<PointStockData> _getOrCreatePointStock({
-    required int servicePointId,
-    required int productId,
-    int? variantId,
+    required String servicePointId,
+    required String productId,
+    String? variantId,
   }) async {
     final existing =
         await (select(pointStocks)..where(

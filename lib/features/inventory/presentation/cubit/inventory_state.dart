@@ -16,7 +16,7 @@ final class InventoryState extends Equatable {
   });
 
   final InventoryStatus status;
-  final int? servicePointId;
+  final String? servicePointId;
   final List<InventoryItem> items;
   final List<Movement> recentMovements;
   final bool isSubmitting;
@@ -24,7 +24,7 @@ final class InventoryState extends Equatable {
 
   InventoryState copyWith({
     InventoryStatus? status,
-    int? servicePointId,
+    String? servicePointId,
     bool clearServicePointId = false,
     List<InventoryItem>? items,
     List<Movement>? recentMovements,

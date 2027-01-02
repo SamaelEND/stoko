@@ -105,7 +105,8 @@ final class BackupRepositoryImpl implements BackupRepository {
       final exists = dbFile.existsSync();
       final sizeBytes = exists ? dbFile.lengthSync() : 0;
       final lastModified = exists ? dbFile.lastModifiedSync() : null;
-      final lastBackupIso = _preferences?.getString(_lastBackupKey);
+      final rawBackupIso = _preferences?.get(_lastBackupKey);
+      final lastBackupIso = rawBackupIso is String ? rawBackupIso : null;
       final lastBackupAt = lastBackupIso == null
           ? null
           : DateTime.tryParse(lastBackupIso);
@@ -324,7 +325,7 @@ final class BackupRepositoryImpl implements BackupRepository {
       await targetFile.parent.create(recursive: true);
       await File(sourcePath).copy(targetFile.path);
 
-      // Reabrir AppDatabase sobre el archivo restaurado (esquema v2).
+      // Reabrir AppDatabase sobre el archivo restaurado (esquema v1).
       await _onDatabaseReopen();
 
       if (hasSafetyBackup && await safetyBackup.exists()) {

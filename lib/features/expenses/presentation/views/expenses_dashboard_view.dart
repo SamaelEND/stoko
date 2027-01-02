@@ -14,7 +14,7 @@ import '../../../../core/presentation/widgets/smart_search_bar.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/extensions/notification_utils.dart';
 import '../../../../core/utils/responsive.dart';
-import '../../../catalogs/presentation/cubit/catalogs_cubit.dart';
+import '../../../inventory/presentation/cubit/catalogs_cubit.dart';
 import '../../../service_points/domain/entities/service_point.dart';
 import '../../../service_points/presentation/cubit/service_points_cubit.dart';
 import '../../../service_points/presentation/cubit/service_points_state.dart';
@@ -22,11 +22,11 @@ import '../../domain/entities/expense.dart';
 import '../../domain/repositories/expenses_repository.dart';
 import '../cubit/expenses_cubit.dart';
 import '../cubit/expenses_state.dart';
-import '../widgets/expense_cards.dart';
-import '../widgets/expense_detail_sheet.dart';
-import '../widgets/expense_filter_anchor.dart';
-import '../widgets/expense_form_dialog.dart';
-import '../widgets/expenses_table.dart';
+import '../widgets/expenses/expense_cards.dart';
+import '../widgets/expenses/expense_detail_sheet.dart';
+import '../widgets/expenses/expense_filter_anchor.dart';
+import '../widgets/expenses/expense_form_dialog.dart';
+import '../widgets/expenses/expenses_table.dart';
 
 /// Historial de gastos del punto seleccionado (ámbito local): filtros por
 /// período/categoría/persona/sesión, resumen con desglose y CRUD completo.
@@ -47,8 +47,8 @@ class ExpensesDashboardView extends StatefulWidget {
 class _ExpensesDashboardViewState extends State<ExpensesDashboardView> {
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
-  int? _localPointId;
-  int? _loadedPointId;
+  String? _localPointId;
+  String? _loadedPointId;
   bool _hasSyncedActivePoint = false;
 
   @override
@@ -58,7 +58,7 @@ class _ExpensesDashboardViewState extends State<ExpensesDashboardView> {
     super.dispose();
   }
 
-  void _syncWithActivePoint(int? targetId, String? timezoneId) {
+  void _syncWithActivePoint(String? targetId, String? timezoneId) {
     // El primer estado sin punto activo (null == null) también debe disparar
     // la carga de categorías globales para no dejar la vista en carga infinita.
     if (_hasSyncedActivePoint && _loadedPointId == targetId) return;

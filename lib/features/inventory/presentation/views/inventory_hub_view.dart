@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/router/app_navigation_routes.dart';
 import '../../../../core/utils/responsive.dart';
-import '../../../catalogs/presentation/views/categories_view.dart';
-import '../../../catalogs/presentation/views/packages_view.dart';
-import '../../../catalogs/presentation/views/products_view.dart';
-import '../../../catalogs/presentation/views/variants_view.dart';
+import 'categories_view.dart';
+import 'packages_view.dart';
+import 'products_view.dart';
+import 'variants_view.dart';
 import 'inventory_dashboard_view.dart';
 
 /// Sub-secciones del módulo Inventario sincronizadas entre el submenú del sidebar

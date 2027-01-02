@@ -39,16 +39,16 @@ abstract final class SalesHistoryPdfExporter {
   /// (y dejando `Sin sesión` al final si existen registros sin sesión).
   static List<SalesSessionPdfGroup> groupBySession({
     required List<MovementLogEntry> entries,
-    required List<int> orderedSessionIds,
-    required Map<int, String> sessionLabelsById,
+    required List<String> orderedSessionIds,
+    required Map<String, String> sessionLabelsById,
   }) {
-    final grouped = <int?, List<MovementLogEntry>>{};
+    final grouped = <String?, List<MovementLogEntry>>{};
     for (final entry in entries) {
       grouped.putIfAbsent(entry.movement.sessionId, () => []).add(entry);
     }
 
     final result = <SalesSessionPdfGroup>[];
-    final visited = <int>{};
+    final visited = <String>{};
     for (final id in orderedSessionIds) {
       final list = grouped[id];
       if (list == null || list.isEmpty) continue;

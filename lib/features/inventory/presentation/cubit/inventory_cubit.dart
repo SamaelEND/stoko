@@ -27,7 +27,7 @@ class InventoryCubit extends Cubit<InventoryState> {
   final AllocateGeneralStockToVariantUseCase? _allocateGeneralStockToVariant;
   final ConsolidateVariantsToGeneralUseCase? _consolidateVariantsToGeneral;
 
-  Future<void> loadForServicePoint(int? servicePointId) async {
+  Future<void> loadForServicePoint(String? servicePointId) async {
     if (servicePointId == null) {
       emit(
         const InventoryState(
@@ -47,6 +47,14 @@ class InventoryCubit extends Cubit<InventoryState> {
       ),
     );
     await _reloadData(servicePointId);
+  }
+
+  /// Recarga silenciosamente el punto actualmente cargado (ej. tras editar
+  /// productos o variantes en `CatalogsCubit`) sin mostrar spinner completo.
+  Future<void> reloadCurrentPoint() async {
+    final currentPointId = state.servicePointId;
+    if (currentPointId == null) return;
+    await _reloadData(currentPointId);
   }
 
   Future<String?> registerMovement(RegisterMovementRequest request) async {
@@ -148,8 +156,8 @@ class InventoryCubit extends Cubit<InventoryState> {
   }
 
   Future<String?> consolidateVariantsToGeneral({
-    required int servicePointId,
-    required int productId,
+    required String servicePointId,
+    required String productId,
   }) async {
     final useCase = _consolidateVariantsToGeneral;
     if (useCase == null) {
@@ -179,35 +187,46 @@ class InventoryCubit extends Cubit<InventoryState> {
     }
   }
 
-  Future<void> _reloadData(int servicePointId) async {
-    final (inventoryResult, movementsResult) = await (
-      _getPointInventory(servicePointId),
-      _getRecentMovements(servicePointId),
-    ).wait;
-    if (isClosed) return;
+  Future<void> _reloadData(String servicePointId) async {
+    try {
+      final (inventoryResult, movementsResult) = await (
+        _getPointInventory(servicePointId),
+        _getRecentMovements(servicePointId),
+      ).wait;
+      if (isClosed) return;
 
-    if (inventoryResult case FailureResult(:final failure)) {
+      if (inventoryResult case FailureResult(:final failure)) {
+        emit(
+          state.copyWith(
+            status: InventoryStatus.failure,
+            isSubmitting: false,
+            errorMessage: failure.message,
+          ),
+        );
+        return;
+      }
+
+      emit(
+        state.copyWith(
+          status: InventoryStatus.loaded,
+          servicePointId: servicePointId,
+          isSubmitting: false,
+          items: (inventoryResult as Success<List<InventoryItem>>).value,
+          recentMovements: movementsResult is Success<List<Movement>>
+              ? movementsResult.value
+              : state.recentMovements,
+          clearError: true,
+        ),
+      );
+    } catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: InventoryStatus.failure,
           isSubmitting: false,
-          errorMessage: failure.message,
+          errorMessage: 'No se pudo cargar el inventario: $error',
         ),
       );
-      return;
     }
-
-    emit(
-      state.copyWith(
-        status: InventoryStatus.loaded,
-        servicePointId: servicePointId,
-        isSubmitting: false,
-        items: (inventoryResult as Success<List<InventoryItem>>).value,
-        recentMovements: movementsResult is Success<List<Movement>>
-            ? movementsResult.value
-            : state.recentMovements,
-        clearError: true,
-      ),
-    );
   }
 }

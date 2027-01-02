@@ -18,8 +18,8 @@ import '../../domain/entities/expense_category.dart';
 import '../../domain/repositories/expenses_repository.dart';
 import '../cubit/expenses_cubit.dart';
 import '../cubit/expenses_state.dart';
-import '../widgets/expense_category_form_dialog.dart';
-import '../widgets/expense_category_widgets.dart';
+import '../widgets/categories/expense_category_form_dialog.dart';
+import '../widgets/categories/expense_category_widgets.dart';
 
 /// Vista CRUD de categorías de gasto (catálogo global, móvil y escritorio).
 class ExpenseCategoriesView extends StatefulWidget {

@@ -3,18 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:stoko/core/theme/app_theme.dart';
 import 'package:stoko/core/value_objects/money.dart';
 import 'package:stoko/core/value_objects/quantity.dart';
-import 'package:stoko/features/catalogs/domain/entities/person.dart';
-import 'package:stoko/features/catalogs/domain/entities/product.dart';
+import 'package:stoko/features/people/domain/entities/person.dart';
+import 'package:stoko/features/inventory/domain/entities/product.dart';
 import 'package:stoko/features/inventory/domain/entities/inventory_item.dart';
 import 'package:stoko/features/inventory/domain/entities/movement_type.dart';
 import 'package:stoko/features/inventory/domain/repositories/inventory_repository.dart';
-import 'package:stoko/features/inventory/presentation/widgets/movement_bottom_sheet.dart';
+import 'package:stoko/features/inventory/presentation/widgets/stock/movement_bottom_sheet.dart';
 import 'package:stoko/features/inventory/presentation/widgets/quick_sale_sheet.dart';
 
 void main() {
   final product = Product(
-    id: 1,
-    categoryId: 1,
+    id: '1',
+    categoryId: '1',
     sku: 'GOR-001',
     name: 'Gorra Negra',
     baseUnit: 'pza',
@@ -46,7 +46,7 @@ void main() {
               builder: (context) => FilledButton(
                 onPressed: () => showQuickSaleSheet(
                   context: context,
-                  servicePointId: 1,
+                  servicePointId: '1',
                   items: [item],
                   people: const [],
                   type: MovementType.sale,
@@ -114,7 +114,7 @@ void main() {
               builder: (context) => FilledButton(
                 onPressed: () => showQuickSaleSheet(
                   context: context,
-                  servicePointId: 1,
+                  servicePointId: '1',
                   items: [item],
                   people: const <Person>[],
                   type: MovementType.internalUse,
@@ -160,7 +160,7 @@ void main() {
               builder: (context) => FilledButton(
                 onPressed: () => showMovementBottomSheet(
                   context: context,
-                  servicePointId: 1,
+                  servicePointId: '1',
                   item: item,
                   type: MovementType.internalUse,
                   people: const <Person>[],

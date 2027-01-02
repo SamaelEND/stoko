@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stoko/core/value_objects/money.dart';
 import 'package:stoko/core/value_objects/quantity.dart';
-import 'package:stoko/features/catalogs/domain/entities/product.dart';
+import 'package:stoko/features/inventory/domain/entities/product.dart';
 import 'package:stoko/features/reports/domain/entities/reconciliation_row.dart';
 import 'package:stoko/features/reports/domain/entities/reconciliation_snapshot.dart';
 import 'package:stoko/features/reports/domain/utils/report_pdf_exporter.dart';
@@ -14,8 +14,8 @@ void main() {
   final boldFont = File('assets/fonts/Roboto-Bold.ttf').readAsBytesSync();
 
   final sampleProduct = Product(
-    id: 1,
-    categoryId: 1,
+    id: '1',
+    categoryId: '1',
     sku: 'COCA-001',
     name: 'Coca-Cola 600ml',
     baseUnit: 'pza',
@@ -24,7 +24,7 @@ void main() {
   );
 
   final sampleReport = ReconciliationReport(
-    servicePointId: 1,
+    servicePointId: '1',
     servicePointName: 'Feria Sábado',
     rows: [
       ReconciliationRow(
@@ -58,9 +58,9 @@ void main() {
 
   test('genera bytes PDF válidos incluyendo historial con faltante', () async {
     final snapshot = ReconciliationSnapshot(
-      id: 1,
-      servicePointId: 1,
-      categoryId: 1,
+      id: '1',
+      servicePointId: '1',
+      categoryId: '1',
       scopeLabel: 'Refrescos',
       baseUnit: 'pza',
       allowDecimals: false,
@@ -89,9 +89,9 @@ void main() {
 
   test('genera PDF solo de cuadre o solo de historial', () async {
     final snapshot = ReconciliationSnapshot(
-      id: 1,
-      servicePointId: 1,
-      categoryId: 1,
+      id: '1',
+      servicePointId: '1',
+      categoryId: '1',
       scopeLabel: 'Refrescos',
       baseUnit: 'pza',
       allowDecimals: false,

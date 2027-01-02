@@ -1,7 +1,7 @@
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/converters/quantity_mapper.dart';
 import '../../../../core/database/daos/service_points_dao.dart';
-import '../../../catalogs/data/models/catalog_mappers.dart';
+import '../../../inventory/data/models/catalog_mappers.dart';
 import '../../domain/entities/carry_over_mode.dart';
 import '../../domain/entities/service_point.dart';
 import '../../domain/entities/service_point_status.dart';
@@ -46,7 +46,7 @@ abstract final class ServicePointMappers {
   /// Construye candidatos de arrastre filtrando únicamente productos con saldo positivo.
   static List<CarryOverCandidate> buildCandidates({
     required List<PointStockData> stocks,
-    required Map<int, ProductData> productsById,
+    required Map<String, ProductData> productsById,
   }) {
     final candidates = <CarryOverCandidate>[];
     for (final stock in stocks) {
@@ -76,7 +76,7 @@ abstract final class ServicePointMappers {
   static List<CarryOverStockDaoItem> buildCarryOverItems({
     required CarryOverMode mode,
     required List<PointStockData> originStocks,
-    required Set<int> selectedProductIds,
+    required Set<String> selectedProductIds,
   }) {
     if (mode == CarryOverMode.startEmpty || selectedProductIds.isEmpty) {
       return const [];

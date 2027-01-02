@@ -44,10 +44,10 @@ final class ReconciliationSnapshot extends Equatable {
     required this.createdAt,
   });
 
-  final int id;
-  final int servicePointId;
-  final int? categoryId;
-  final int? productId;
+  final String id;
+  final String servicePointId;
+  final String? categoryId;
+  final String? productId;
   final ReconciliationCountTarget countTarget;
   final String scopeLabel;
   final String baseUnit;
@@ -119,9 +119,9 @@ final class CreateReconciliationSnapshotParams extends Equatable {
     required this.createdAt,
   });
 
-  final int servicePointId;
-  final int? categoryId;
-  final int? productId;
+  final String servicePointId;
+  final String? categoryId;
+  final String? productId;
   final ReconciliationCountTarget countTarget;
   final String scopeLabel;
   final String baseUnit;

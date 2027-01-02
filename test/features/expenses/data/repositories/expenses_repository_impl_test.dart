@@ -14,16 +14,18 @@ import 'package:stoko/features/expenses/domain/repositories/expenses_repository.
 void main() {
   late AppDatabase db;
   late ExpensesRepositoryImpl repository;
-  late int pointId;
-  late int categoryId;
+  late String pointId;
+  late String personId;
+  late String categoryId;
 
   setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     repository = ExpensesRepositoryImpl(db.expensesDao);
 
-    await db.catalogsDao.insertPerson(
+    final person = await db.catalogsDao.insertPerson(
       const CreatePersonDaoParams(name: 'Pedro'),
     );
+    personId = person.id;
     final point = await db.servicePointsDao.insertServicePoint(
       CreateServicePointDaoParams(
         name: 'Punto 1',
@@ -31,10 +33,10 @@ void main() {
       ),
     );
     pointId = point.id;
-    final categories = await repository.getExpenseCategories();
-    categoryId = (categories as Success<List<ExpenseCategory>>).value
-        .firstWhere((c) => c.code == 'INS-001')
-        .id;
+    final createdCat = await repository.createExpenseCategory(
+      const CreateExpenseCategoryParams(name: 'Insumos', code: 'INS-001'),
+    );
+    categoryId = (createdCat as Success<ExpenseCategory>).value.id;
   });
 
   tearDown(() async {
@@ -60,12 +62,12 @@ void main() {
 
     test('rechaza nombre duplicado y código duplicado', () async {
       final duplicateName = await repository.createExpenseCategory(
-        const CreateExpenseCategoryParams(name: 'Insumos'),
+        const CreateExpenseCategoryParams(name: 'Servicios'),
       );
       expect(duplicateName, isA<FailureResult<ExpenseCategory>>());
 
       final duplicateCode = await repository.createExpenseCategory(
-        const CreateExpenseCategoryParams(name: 'Nueva', code: 'INS-001'),
+        const CreateExpenseCategoryParams(name: 'Nueva', code: 'SER-001'),
       );
       expect(duplicateCode, isA<FailureResult<ExpenseCategory>>());
     });
@@ -86,7 +88,7 @@ void main() {
 
       final missing = await repository.updateExpenseCategory(
         const UpdateExpenseCategoryParams(
-          id: 999,
+          id: '999',
           code: 'XXX-001',
           name: 'X',
           isActive: true,
@@ -106,7 +108,7 @@ void main() {
             amount: Money.parse('150.50'),
             categoryId: categoryId,
             servicePointId: pointId,
-            personId: 1,
+            personId: personId,
             createdAt: DateTime.utc(2026, 3, 11, 15),
           ),
         );
@@ -140,7 +142,7 @@ void main() {
         CreateExpenseParams(
           concept: 'Sin categoría',
           amount: Money.parse('10'),
-          categoryId: 999,
+          categoryId: '999',
           servicePointId: pointId,
           createdAt: DateTime.utc(2026, 3, 11),
         ),

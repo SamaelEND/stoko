@@ -7,9 +7,9 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/value_objects/money.dart';
 import '../../../../core/value_objects/quantity.dart';
-import '../../../catalogs/domain/entities/person.dart';
-import '../../../catalogs/domain/entities/product_package.dart';
-import '../../../catalogs/domain/utils/product_sku_generator.dart';
+import '../../../people/domain/entities/person.dart';
+import '../../domain/entities/product_package.dart';
+import '../../domain/utils/product_sku_generator.dart';
 import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/movement_type.dart';
 import '../../domain/entities/stock_zone.dart';
@@ -20,7 +20,7 @@ import 'quick_sale_person_section.dart';
 /// Compra, Surtir a Venta, Venta, Devolución de cliente o Uso interno.
 Future<bool?> showQuickSaleSheet({
   required BuildContext context,
-  required int servicePointId,
+  required String servicePointId,
   required List<InventoryItem> items,
   required List<Person> people,
   required MovementType type,
@@ -50,7 +50,7 @@ class _QuickSaleSheet extends StatefulWidget {
     this.onGoToPeople,
   });
 
-  final int servicePointId;
+  final String servicePointId;
   final List<InventoryItem> items;
   final List<Person> people;
   final MovementType type;
@@ -70,7 +70,7 @@ class _QuickSaleSheetState extends State<_QuickSaleSheet> {
   InventoryItem? _selectedItem;
   ProductPackage? _selectedPackage;
   late StockZone _zone;
-  int? _selectedPersonId;
+  String? _selectedPersonId;
   bool _assignInternalUseToPerson = false;
   bool _sendToWaste = false;
   bool _userEditedQuantity = false;

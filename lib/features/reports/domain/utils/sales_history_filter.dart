@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../core/utils/day_filter.dart';
 import '../../../../core/value_objects/money.dart';
-import '../../../catalogs/domain/utils/product_sku_generator.dart';
+import '../../../inventory/domain/utils/product_sku_generator.dart';
 import '../../../inventory/domain/entities/movement_type.dart';
 import '../../../service_points/domain/entities/work_session.dart';
 import '../../../service_points/domain/entities/work_shift.dart';
@@ -20,10 +20,10 @@ final class SalesHistoryFilterCriteria extends Equatable {
   });
 
   final DayFilter dayFilter;
-  final Set<int> selectedSessionIds;
-  final Set<int> selectedShiftIds;
+  final Set<String> selectedSessionIds;
+  final Set<String> selectedShiftIds;
   final bool filterWithoutSession;
-  final Set<int> selectedCategoryIds;
+  final Set<String> selectedCategoryIds;
   final String searchQuery;
 
   bool get hasSessionSelection =>
@@ -39,9 +39,9 @@ final class SalesHistoryFilterCriteria extends Equatable {
       selectedCategoryIds.length;
 
   bool matchesSession(
-    int? sessionId, {
-    int? shiftId,
-    Map<int, int> shiftSessionById = const {},
+    String? sessionId, {
+    String? shiftId,
+    Map<String, String> shiftSessionById = const {},
   }) {
     if (!hasSessionSelection) return true;
     if (sessionId == null) return filterWithoutSession;
@@ -85,10 +85,10 @@ final class SalesHistoryResult {
   final List<MovementLogEntry> allSalesEntries;
   final List<MovementLogEntry> filteredEntries;
   final List<WorkSession> visibleSessions;
-  final Map<int, int> countBySessionId;
-  final Map<int, int> countByShiftId;
+  final Map<String, int> countBySessionId;
+  final Map<String, int> countByShiftId;
   final int withoutSessionCount;
-  final Map<int, int> countByCategory;
+  final Map<String, int> countByCategory;
   final int activeSalesCount;
   final int returnsCount;
   final Money totalMoney;
@@ -112,10 +112,10 @@ abstract final class SalesHistoryFilter {
         .where((e) => isSalesHistoryType(e.movement.type))
         .toList(growable: false);
 
-    final sessionsById = <int, WorkSession>{
+    final sessionsById = <String, WorkSession>{
       for (final s in workSessions) s.id: s,
     };
-    final shiftSessionById = <int, int>{
+    final shiftSessionById = <String, String>{
       for (final sh in workShifts) sh.id: sh.sessionId,
     };
 
@@ -141,8 +141,8 @@ abstract final class SalesHistoryFilter {
         )
         .toList(growable: false);
 
-    final countBySessionId = <int, int>{};
-    final countByShiftId = <int, int>{};
+    final countBySessionId = <String, int>{};
+    final countByShiftId = <String, int>{};
     var withoutSessionCount = 0;
     for (final entry in dayEntries) {
       final sid = entry.movement.sessionId;
@@ -173,7 +173,7 @@ abstract final class SalesHistoryFilter {
               .toList(growable: false)
         : workSessions;
 
-    final countByCategory = <int, int>{};
+    final countByCategory = <String, int>{};
     for (final entry in dayEntries) {
       if (!criteria.matchesSession(
         entry.movement.sessionId,

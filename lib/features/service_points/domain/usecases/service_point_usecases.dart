@@ -23,8 +23,8 @@ class GetCarryOverCandidatesUseCase {
 
   final ServicePointsRepository _repository;
 
-  Future<Result<List<CarryOverCandidate>>> call(int originPointId) async {
-    if (originPointId <= 0) {
+  Future<Result<List<CarryOverCandidate>>> call(String originPointId) async {
+    if (originPointId.trim().isEmpty) {
       return const FailureResult(
         ValidationFailure('Selecciona un punto de servicio de origen válido.'),
       );
@@ -46,7 +46,8 @@ class CreateServicePointUseCase {
       );
     }
     if (params.carryOverMode != CarryOverMode.startEmpty &&
-        (params.originPointId == null || params.originPointId! <= 0)) {
+        (params.originPointId == null ||
+            params.originPointId!.trim().isEmpty)) {
       return const FailureResult(
         ValidationFailure(
           'Selecciona el punto de servicio de origen para arrastrar sobrante.',
@@ -77,7 +78,7 @@ class RenameServicePointUseCase {
   final ServicePointsRepository _repository;
 
   Future<Result<ServicePoint>> call(RenameServicePointParams params) async {
-    if (params.id <= 0) {
+    if (params.id.trim().isEmpty) {
       return const FailureResult(
         ValidationFailure('Punto de servicio inválido.'),
       );
@@ -100,7 +101,7 @@ class CloseServicePointUseCase {
   final ServicePointsRepository _repository;
 
   Future<Result<ServicePoint>> call(CloseServicePointParams params) async {
-    if (params.id <= 0) {
+    if (params.id.trim().isEmpty) {
       return const FailureResult(
         ValidationFailure('Punto de servicio inválido.'),
       );
@@ -114,7 +115,7 @@ class GetActiveServicePointIdUseCase {
 
   final ServicePointsRepository _repository;
 
-  Future<int?> call() => _repository.getActiveServicePointId();
+  Future<String?> call() => _repository.getActiveServicePointId();
 }
 
 class SetActiveServicePointIdUseCase {
@@ -122,7 +123,7 @@ class SetActiveServicePointIdUseCase {
 
   final ServicePointsRepository _repository;
 
-  Future<void> call(int? servicePointId) =>
+  Future<void> call(String? servicePointId) =>
       _repository.setActiveServicePointId(servicePointId);
 }
 
@@ -131,8 +132,8 @@ class GetWorkSessionsUseCase {
 
   final ServicePointsRepository _repository;
 
-  Future<Result<List<WorkSession>>> call(int servicePointId) {
-    if (servicePointId <= 0) {
+  Future<Result<List<WorkSession>>> call(String servicePointId) {
+    if (servicePointId.trim().isEmpty) {
       return Future.value(
         const FailureResult(
           ValidationFailure('Selecciona un punto de servicio válido.'),
@@ -149,7 +150,7 @@ class OpenWorkSessionUseCase {
   final ServicePointsRepository _repository;
 
   Future<Result<WorkSession>> call(OpenWorkSessionParams params) {
-    if (params.servicePointId <= 0) {
+    if (params.servicePointId.trim().isEmpty) {
       return Future.value(
         const FailureResult(
           ValidationFailure('Selecciona un punto de servicio válido.'),
@@ -165,8 +166,8 @@ class GetWorkShiftsUseCase {
 
   final ServicePointsRepository _repository;
 
-  Future<Result<List<WorkShift>>> call(int servicePointId) {
-    if (servicePointId <= 0) {
+  Future<Result<List<WorkShift>>> call(String servicePointId) {
+    if (servicePointId.trim().isEmpty) {
       return Future.value(
         const FailureResult(
           ValidationFailure('Selecciona un punto de servicio válido.'),
@@ -183,7 +184,7 @@ class SwitchWorkShiftUseCase {
   final ServicePointsRepository _repository;
 
   Future<Result<WorkShift>> call(SwitchWorkShiftParams params) {
-    if (params.sessionId <= 0) {
+    if (params.sessionId.trim().isEmpty) {
       return Future.value(
         const FailureResult(ValidationFailure('Sesión de trabajo inválida.')),
       );
@@ -198,7 +199,7 @@ class CloseWorkSessionUseCase {
   final ServicePointsRepository _repository;
 
   Future<Result<WorkSession>> call(CloseWorkSessionParams params) {
-    if (params.sessionId <= 0) {
+    if (params.sessionId.trim().isEmpty) {
       return Future.value(
         const FailureResult(ValidationFailure('Sesión de trabajo inválida.')),
       );

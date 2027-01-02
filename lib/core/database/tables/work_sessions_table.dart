@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../utils/uuid_v7.dart';
 import 'service_points_table.dart';
 
 /// Sesiones de trabajo (turnos o jornadas) dentro de un punto de servicio.
@@ -9,10 +10,13 @@ import 'service_points_table.dart';
   columns: {#servicePointId, #closedAt},
 )
 class WorkSessions extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get servicePointId =>
-      integer().references(ServicePoints, #id, onDelete: KeyAction.cascade)();
+  TextColumn get id => text().clientDefault(UuidV7.generate)();
+  TextColumn get servicePointId =>
+      text().references(ServicePoints, #id, onDelete: KeyAction.cascade)();
   TextColumn get description => text().nullable()();
   DateTimeColumn get openedAt => dateTime()();
   DateTimeColumn get closedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
 }

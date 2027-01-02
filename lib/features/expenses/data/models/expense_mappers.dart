@@ -16,6 +16,7 @@ abstract final class ExpenseMappers {
       name: data.name,
       description: data.description,
       isActive: data.isActive,
+      isSystem: data.isSystem,
       createdAt: data.createdAt,
     );
   }
@@ -116,7 +117,7 @@ abstract final class ExpenseMappers {
   /// Construye el resumen total + desglose por categoría a partir del GROUP BY.
   static ExpenseSummary summaryFromCategoryTotals(
     List<ExpenseCategoryTotalDaoRow> rows, {
-    required Map<int, String> categoryNames,
+    required Map<String, String> categoryNames,
   }) {
     var totalCents = 0;
     var totalCount = 0;

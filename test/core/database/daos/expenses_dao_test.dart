@@ -9,10 +9,10 @@ import 'package:stoko/core/database/daos/work_sessions_dao.dart';
 void main() {
   late AppDatabase db;
   late ExpensesDao dao;
-  late int pointId;
-  late int personId;
-  late int insumosId;
-  late int transporteId;
+  late String pointId;
+  late String personId;
+  late String insumosId;
+  late String transporteId;
 
   setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -31,10 +31,23 @@ void main() {
     );
     pointId = point.id;
 
-    // Categorías semilla del esquema v2.
-    final categories = await dao.getExpenseCategories();
-    insumosId = categories.firstWhere((c) => c.code == 'INS-001').id;
-    transporteId = categories.firstWhere((c) => c.code == 'TRA-001').id;
+    // Crea categorías de gasto de prueba además de la semilla SER-001.
+    final insumos = await dao.insertExpenseCategory(
+      CreateExpenseCategoryDaoParams(
+        code: 'INS-001',
+        name: 'Insumos',
+        createdAt: DateTime.utc(2026, 3, 10),
+      ),
+    );
+    final transporte = await dao.insertExpenseCategory(
+      CreateExpenseCategoryDaoParams(
+        code: 'TRA-001',
+        name: 'Transporte',
+        createdAt: DateTime.utc(2026, 3, 10),
+      ),
+    );
+    insumosId = insumos.id;
+    transporteId = transporte.id;
   });
 
   tearDown(() async {
@@ -306,7 +319,7 @@ void main() {
         expect(
           await dao.updateExpense(
             UpdateExpenseDaoParams(
-              id: 9999,
+              id: '9999',
               concept: 'Nada',
               amountCents: 100,
               categoryId: insumosId,
@@ -332,7 +345,7 @@ void main() {
       expect(created.description, 'Equipos y refacciones');
 
       final codes = await dao.getExpenseCategoryCodes();
-      expect(codes, containsAll({'INS-001', 'MAN-001'}));
+      expect(codes, containsAll({'SER-001', 'MAN-001'}));
 
       expect(
         await dao.updateExpenseCategory(

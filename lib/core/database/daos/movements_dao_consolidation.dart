@@ -7,8 +7,8 @@ extension MovementsDaoConsolidation on MovementsDao {
   /// saldo general (`variantId == null`) conservando cada zona (Bodega → Bodega
   /// general, Venta → Venta general) mediante ajustes compensados en transacción.
   Future<void> consolidateVariantsToGeneral({
-    required int servicePointId,
-    required int productId,
+    required String servicePointId,
+    required String productId,
     required DateTime createdAt,
   }) {
     return transaction(() async {
@@ -39,7 +39,7 @@ extension MovementsDaoConsolidation on MovementsDao {
           .toList(growable: false);
       if (nonZero.isEmpty) return;
 
-      final variantLabels = <int, String>{};
+      final variantLabels = <String, String>{};
       final allVariants = await attachedDatabase.variantsDao
           .getVariantsForProduct(productId);
       for (final v in allVariants) {
@@ -162,13 +162,13 @@ extension MovementsDaoConsolidation on MovementsDao {
   /// producto (priorizando Venta general y luego Bodega general) hacia la
   /// variante [variantId] en zona Venta dentro de una transacción de venta.
   Future<int> pullFromGeneralForSale({
-    required int servicePointId,
-    required int productId,
-    required int variantId,
+    required String servicePointId,
+    required String productId,
+    required String variantId,
     required String? variantLabel,
     required int shortfall,
-    required int? sessionId,
-    required int? shiftId,
+    required String? sessionId,
+    required String? shiftId,
     required DateTime utcNow,
   }) async {
     if (shortfall <= 0) return 0;
@@ -255,12 +255,12 @@ extension MovementsDaoConsolidation on MovementsDao {
 
   /// Resuelve faltantes de Venta en cascada: Bodega propia -> Venta general -> Bodega general.
   Future<({int warehouse, int sales})> fulfillSaleShortfall({
-    required int servicePointId,
+    required String servicePointId,
     required RecordSaleLineDaoParams line,
     required int currentWarehouse,
     required int currentSales,
-    required int? sessionId,
-    required int? shiftId,
+    required String? sessionId,
+    required String? shiftId,
     required DateTime utcNow,
   }) async {
     var warehouse = currentWarehouse;

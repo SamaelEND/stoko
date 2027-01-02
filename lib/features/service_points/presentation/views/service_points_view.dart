@@ -123,7 +123,7 @@ class _ServicePointsViewState extends State<ServicePointsView> {
           );
         }
 
-        final nameById = <int, String>{
+        final nameById = <String, String>{
           for (final point in state.servicePoints) point.id: point.name,
         };
         final query = _searchQuery.trim().toLowerCase();
@@ -280,7 +280,7 @@ class _ServicePointsViewState extends State<ServicePointsView> {
     BuildContext context,
     ServicePoint point,
     ServicePointsState state,
-    Map<int, String> nameById,
+    Map<String, String> nameById,
   ) {
     return ServicePointCard(
       servicePoint: point,

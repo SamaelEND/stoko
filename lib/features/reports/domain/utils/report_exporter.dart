@@ -91,7 +91,7 @@ abstract final class ReportExporter {
   /// Exporta el Historial de ventas y devoluciones a formato CSV plano.
   static String buildSalesHistoryCsv(
     List<MovementLogEntry> entries, {
-    Map<int, String> sessionLabelsById = const {},
+    Map<String, String> sessionLabelsById = const {},
     String? timezoneId,
   }) {
     final table = <List<Object?>>[
@@ -140,7 +140,7 @@ abstract final class ReportExporter {
   /// Exporta la Bitácora filtrada a formato CSV estándar.
   static String buildMovementLogCsv(
     List<MovementLogEntry> entries, {
-    Map<int, String> sessionLabelsById = const {},
+    Map<String, String> sessionLabelsById = const {},
     String? timezoneId,
   }) {
     final includeSession = sessionLabelsById.isNotEmpty;
@@ -189,7 +189,7 @@ abstract final class ReportExporter {
   static String buildMovementLogWhatsAppSummary({
     required String servicePointName,
     required List<MovementLogEntry> entries,
-    Map<int, String> sessionLabelsById = const {},
+    Map<String, String> sessionLabelsById = const {},
     String? timezoneId,
   }) {
     final buffer = StringBuffer()

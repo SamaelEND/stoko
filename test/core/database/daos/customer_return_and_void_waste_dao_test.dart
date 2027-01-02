@@ -14,8 +14,8 @@ import 'package:stoko/features/reports/domain/entities/reconciliation_row.dart';
 void main() {
   late AppDatabase db;
   late ReportsRepositoryImpl reportsRepo;
-  late int pointId;
-  late int productId;
+  late String pointId;
+  late String productId;
 
   setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());

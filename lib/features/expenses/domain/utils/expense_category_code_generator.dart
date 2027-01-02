@@ -1,4 +1,4 @@
-import '../../../catalogs/domain/utils/category_code_generator.dart';
+import '../../../inventory/domain/utils/category_code_generator.dart';
 
 /// Reglas de código para categorías de gasto (`<PREFIJO>-NNN`, ej. `INS-001`).
 /// Reutiliza el generador de categorías de producto y resuelve colisiones.

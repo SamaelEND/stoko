@@ -97,7 +97,7 @@ final class ExpensesRepositoryImpl implements ExpensesRepository {
   }
 
   @override
-  Future<Result<void>> deleteExpense(int id) async {
+  Future<Result<void>> deleteExpense(String id) async {
     try {
       final deleted = await _dao.deleteExpense(id);
       if (!deleted) {
@@ -193,6 +193,22 @@ final class ExpensesRepositoryImpl implements ExpensesRepository {
     UpdateExpenseCategoryParams params,
   ) async {
     try {
+      final current = await _dao.getExpenseCategoryById(params.id);
+      if (current == null) {
+        return const FailureResult(
+          NotFoundFailure('No se encontró la categoría de gasto seleccionada.'),
+        );
+      }
+      if (current.isSystem &&
+          (current.code != params.code ||
+              current.name != params.name ||
+              current.description != params.description)) {
+        return const FailureResult(
+          ValidationFailure(
+            'Este registro es del sistema y no se puede editar; solo puedes desactivarlo.',
+          ),
+        );
+      }
       final updated = await _dao.updateExpenseCategory(
         ExpenseMappers.toUpdateExpenseCategoryDaoParams(params),
       );

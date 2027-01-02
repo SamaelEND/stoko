@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../core/value_objects/money.dart';
 import '../../../../core/value_objects/quantity.dart';
-import '../../../catalogs/domain/entities/product.dart';
+import '../../../inventory/domain/entities/product.dart';
 
 /// Fila del Cuadrante de Cuadre por producto con aritmética decimal exacta.
 final class ReconciliationRow extends Equatable {
@@ -67,7 +67,7 @@ final class ReconciliationReport extends Equatable {
     required this.rows,
   });
 
-  final int servicePointId;
+  final String servicePointId;
   final String servicePointName;
   final List<ReconciliationRow> rows;
 

@@ -14,25 +14,25 @@ final class ServicePoint extends Equatable {
     this.originPointId,
   });
 
-  final int id;
+  final String id;
   final String name;
   final DateTime startDate;
   final DateTime? endDate;
   final ServicePointStatus status;
   final String timezone;
-  final int? originPointId;
+  final String? originPointId;
 
   bool get isActive => status == ServicePointStatus.active;
 
   ServicePoint copyWith({
-    int? id,
+    String? id,
     String? name,
     DateTime? startDate,
     DateTime? endDate,
     bool clearEndDate = false,
     ServicePointStatus? status,
     String? timezone,
-    int? originPointId,
+    String? originPointId,
     bool clearOriginPointId = false,
   }) {
     return ServicePoint(

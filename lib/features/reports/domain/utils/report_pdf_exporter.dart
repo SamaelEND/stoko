@@ -135,8 +135,8 @@ abstract final class ReportPdfExporter {
   static Future<Uint8List> buildMovementLogPdf({
     required String servicePointName,
     required List<MovementLogEntry> entries,
-    Map<int, String> sessionLabelsById = const {},
-    List<int> orderedSessionIds = const [],
+    Map<String, String> sessionLabelsById = const {},
+    List<String> orderedSessionIds = const [],
     String? scopeSummary,
     String? timezoneId,
     DateTime? generatedAt,

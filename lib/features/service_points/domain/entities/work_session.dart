@@ -10,8 +10,8 @@ final class WorkSession extends Equatable {
     this.closedAt,
   });
 
-  final int id;
-  final int servicePointId;
+  final String id;
+  final String servicePointId;
   final String? description;
   final DateTime openedAt;
   final DateTime? closedAt;

@@ -9,13 +9,13 @@ import 'package:stoko/core/presentation/sheets/app_detail_sheet.dart';
 import 'package:stoko/core/presentation/widgets/app_data_table_card.dart';
 import 'package:stoko/core/theme/app_theme.dart';
 import 'package:stoko/core/value_objects/money.dart';
-import 'package:stoko/features/catalogs/data/repositories/catalogs_repository_impl.dart';
-import 'package:stoko/features/catalogs/domain/repositories/catalogs_repository.dart';
-import 'package:stoko/features/catalogs/domain/usecases/category_usecases.dart';
-import 'package:stoko/features/catalogs/domain/usecases/person_usecases.dart';
-import 'package:stoko/features/catalogs/domain/usecases/package_usecases.dart';
-import 'package:stoko/features/catalogs/domain/usecases/product_usecases.dart';
-import 'package:stoko/features/catalogs/presentation/cubit/catalogs_cubit.dart';
+import 'package:stoko/features/inventory/data/repositories/catalogs_repository_impl.dart';
+import 'package:stoko/features/inventory/domain/repositories/catalogs_repository.dart';
+import 'package:stoko/features/inventory/domain/usecases/category_usecases.dart';
+import 'package:stoko/features/people/domain/usecases/person_usecases.dart';
+import 'package:stoko/features/inventory/domain/usecases/package_usecases.dart';
+import 'package:stoko/features/inventory/domain/usecases/product_usecases.dart';
+import 'package:stoko/features/inventory/presentation/cubit/catalogs_cubit.dart';
 import 'package:stoko/features/expenses/data/repositories/expenses_repository_impl.dart';
 import 'package:stoko/features/expenses/domain/entities/expense_category.dart';
 import 'package:stoko/features/expenses/domain/repositories/expenses_repository.dart';
@@ -23,7 +23,7 @@ import 'package:stoko/features/expenses/domain/usecases/expense_category_usecase
 import 'package:stoko/features/expenses/domain/usecases/expense_usecases.dart';
 import 'package:stoko/features/expenses/presentation/cubit/expenses_cubit.dart';
 import 'package:stoko/features/expenses/presentation/views/expenses_dashboard_view.dart';
-import 'package:stoko/features/expenses/presentation/widgets/expense_cards.dart';
+import 'package:stoko/features/expenses/presentation/widgets/expenses/expense_cards.dart';
 import 'package:stoko/features/service_points/data/repositories/service_points_repository_impl.dart';
 import 'package:stoko/features/service_points/domain/repositories/service_points_repository.dart';
 import 'package:stoko/features/service_points/domain/usecases/service_point_usecases.dart';
@@ -231,13 +231,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(pedroRow);
       await tester.pumpAndSettle();
-      final insumosRow = find.descendant(
+      final serviciosRow = find.descendant(
         of: panel,
-        matching: find.text('Insumos'),
+        matching: find.text('Servicios'),
       );
-      await tester.ensureVisible(insumosRow);
+      await tester.ensureVisible(serviciosRow);
       await tester.pumpAndSettle();
-      await tester.tap(insumosRow);
+      await tester.tap(serviciosRow);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
@@ -325,17 +325,17 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(1), '85.50');
       await tester.pumpAndSettle();
 
-      // Selecciona la categoría semilla "Insumos" en el dropdown (TextField #3).
+      // Selecciona la categoría semilla "Servicios" en el dropdown (TextField #3).
       final sheetFields = find.descendant(
         of: find.byType(BottomSheet),
         matching: find.byType(TextField),
       );
       await tester.tap(sheetFields.at(2));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Insumos').last);
+      await tester.tap(find.text('Servicios').last);
       await tester.pumpAndSettle();
       expect(
-        find.text('Materiales, empaques y artículos de consumo operativo.'),
+        find.text('Renta, luz, agua, internet y servicios contratados.'),
         findsOneWidget,
       );
 

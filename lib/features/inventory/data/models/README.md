@@ -1,5 +1,7 @@
-# features/inventory/data/models
+# `inventory/data/models`
 
 | Archivo | Qué hace | Dónde/cuándo se utiliza |
 | :--- | :--- | :--- |
-| `inventory_mappers.dart` | Mapea entre filas Drift (`PointStockData`, `MovementData`), `RecordMovementDaoParams`, `RecordSaleDaoParams` y entidades puras. | En `InventoryRepositoryImpl`. |
+| `catalog_mappers.dart` | Mappers Drift Row ↔ Entity para categorías, productos, presentaciones y personal. | En `CatalogsRepositoryImpl`. |
+| `inventory_mappers.dart` | Mappers Drift Row ↔ Entity para existencias y movimientos. | En `InventoryRepositoryImpl`. |
+| `variant_mappers.dart` | Mappers Drift Row ↔ Entity para atributos y variantes de producto. | En `VariantsRepositoryImpl`. |

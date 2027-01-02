@@ -18,7 +18,8 @@ ThemeMode _platformThemeMode() {
 /// Inicializa [appThemeMode] leyendo `SharedPreferences` o conservando el modo actual.
 void initThemeMode(SharedPreferences? preferences) {
   _themePrefs = preferences;
-  final saved = preferences?.getString(_themeModePrefsKey);
+  final rawSaved = preferences?.get(_themeModePrefsKey);
+  final saved = rawSaved is String ? rawSaved : null;
   appThemeMode.value = switch (saved) {
     'light' => ThemeMode.light,
     'dark' => ThemeMode.dark,

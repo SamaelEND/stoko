@@ -1,19 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stoko/core/value_objects/money.dart';
 import 'package:stoko/core/value_objects/quantity.dart';
-import 'package:stoko/features/catalogs/domain/entities/product.dart';
+import 'package:stoko/features/inventory/domain/entities/product.dart';
 import 'package:stoko/features/reports/domain/entities/reconciliation_row.dart';
 import 'package:stoko/features/reports/domain/utils/report_exporter.dart';
 
 void main() {
   final sampleReport = ReconciliationReport(
-    servicePointId: 1,
+    servicePointId: '1',
     servicePointName: 'Feria Sábado',
     rows: [
       ReconciliationRow(
         product: const Product(
-          id: 1,
-          categoryId: 1,
+          id: '1',
+          categoryId: '1',
           name: 'Coca-Cola 600ml',
           baseUnit: 'pza',
         ),

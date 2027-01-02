@@ -47,7 +47,7 @@ class ExpensesCubit extends Cubit<ExpensesState> {
 
   /// Carga categorías, sesiones/turnos del punto y el historial con resumen.
   Future<void> loadForServicePoint(
-    int? servicePointId, {
+    String? servicePointId, {
     String? timezoneId,
   }) async {
     if (servicePointId == null) {
@@ -57,7 +57,7 @@ class ExpensesCubit extends Cubit<ExpensesState> {
           status: ExpensesStatus.loading,
           clearServicePointId: true,
           clearTimezoneId: true,
-          selectedSessionIds: const <int>{},
+          selectedSessionIds: const <String>{},
           expenses: const [],
           clearSummary: true,
           categories: const [],
@@ -78,47 +78,58 @@ class ExpensesCubit extends Cubit<ExpensesState> {
         timezoneId: timezoneId,
         clearTimezoneId: timezoneId == null,
         selectedSessionIds: changedPoint
-            ? const <int>{}
+            ? const <String>{}
             : state.selectedSessionIds,
         clearError: true,
       ),
     );
 
-    final categoriesRes = await _getExpenseCategories();
-    final (sessionsRes, shiftsRes) = await (
-      _getWorkSessions != null
-          ? _getWorkSessions(servicePointId)
-          : Future.value(const Success<List<WorkSession>>([])),
-      _getWorkShifts != null
-          ? _getWorkShifts(servicePointId)
-          : Future.value(const Success<List<WorkShift>>([])),
-    ).wait;
-    if (isClosed || state.servicePointId != servicePointId) return;
+    try {
+      final categoriesRes = await _getExpenseCategories();
+      final (sessionsRes, shiftsRes) = await (
+        _getWorkSessions != null
+            ? _getWorkSessions(servicePointId)
+            : Future.value(const Success<List<WorkSession>>([])),
+        _getWorkShifts != null
+            ? _getWorkShifts(servicePointId)
+            : Future.value(const Success<List<WorkShift>>([])),
+      ).wait;
+      if (isClosed || state.servicePointId != servicePointId) return;
 
-    if (categoriesRes case FailureResult(:final failure)) {
+      if (categoriesRes case FailureResult(:final failure)) {
+        emit(
+          state.copyWith(
+            status: ExpensesStatus.failure,
+            errorMessage: failure.message,
+          ),
+        );
+        return;
+      }
+
+      final categories =
+          (categoriesRes as Success<List<ExpenseCategory>>).value;
+      emit(
+        state.copyWith(
+          categories: categories,
+          workSessions: sessionsRes is Success<List<WorkSession>>
+              ? sessionsRes.value
+              : const [],
+          workShifts: shiftsRes is Success<List<WorkShift>>
+              ? shiftsRes.value
+              : const [],
+        ),
+      );
+
+      await _reloadEntries();
+    } catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: ExpensesStatus.failure,
-          errorMessage: failure.message,
+          errorMessage: 'No se pudieron cargar los gastos: $error',
         ),
       );
-      return;
     }
-
-    final categories = (categoriesRes as Success<List<ExpenseCategory>>).value;
-    emit(
-      state.copyWith(
-        categories: categories,
-        workSessions: sessionsRes is Success<List<WorkSession>>
-            ? sessionsRes.value
-            : const [],
-        workShifts: shiftsRes is Success<List<WorkShift>>
-            ? shiftsRes.value
-            : const [],
-      ),
-    );
-
-    await _reloadEntries();
   }
 
   /// Re-consulta categorías globales y, si hay punto activo, historial y resumen.
@@ -137,7 +148,7 @@ class ExpensesCubit extends Cubit<ExpensesState> {
     await _reloadEntries();
   }
 
-  Future<void> setCategoryIds(Set<int> categoryIds) async {
+  Future<void> setCategoryIds(Set<String> categoryIds) async {
     emit(
       state.copyWith(
         selectedCategoryIds: Set.unmodifiable(categoryIds),
@@ -147,7 +158,7 @@ class ExpensesCubit extends Cubit<ExpensesState> {
     await _reloadEntries();
   }
 
-  Future<void> setPersonIds(Set<int> personIds) async {
+  Future<void> setPersonIds(Set<String> personIds) async {
     emit(
       state.copyWith(
         selectedPersonIds: Set.unmodifiable(personIds),
@@ -157,7 +168,7 @@ class ExpensesCubit extends Cubit<ExpensesState> {
     await _reloadEntries();
   }
 
-  Future<void> setSessionIds(Set<int> sessionIds) async {
+  Future<void> setSessionIds(Set<String> sessionIds) async {
     emit(
       state.copyWith(
         selectedSessionIds: Set.unmodifiable(sessionIds),
@@ -197,7 +208,7 @@ class ExpensesCubit extends Cubit<ExpensesState> {
     return _submitAndReload(() => _updateExpense(params));
   }
 
-  Future<String?> deleteExpense(int id) {
+  Future<String?> deleteExpense(String id) {
     return _submitAndReload(() => _deleteExpense(id));
   }
 

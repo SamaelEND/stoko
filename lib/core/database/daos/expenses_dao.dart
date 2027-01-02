@@ -32,7 +32,7 @@ class ExpensesDao extends DatabaseAccessor<AppDatabase>
     return query.get();
   }
 
-  Future<ExpenseCategoryData?> getExpenseCategoryById(int id) {
+  Future<ExpenseCategoryData?> getExpenseCategoryById(String id) {
     return (select(
       expenseCategories,
     )..where((table) => table.id.equals(id))).getSingleOrNull();
@@ -141,7 +141,7 @@ class ExpensesDao extends DatabaseAccessor<AppDatabase>
     return updatedRows > 0;
   }
 
-  Future<bool> deleteExpense(int id) async {
+  Future<bool> deleteExpense(String id) async {
     final deletedRows = await (delete(
       expenses,
     )..where((table) => table.id.equals(id))).go();
@@ -156,10 +156,10 @@ class ExpensesDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// Gasto individual por id con nombres mostrables (para el detalle).
-  Future<ExpenseDaoRow?> getExpenseById(int id) async {
+  Future<ExpenseDaoRow?> getExpenseById(String id) async {
     final rows = await customSelect(
       _expenseRowsSql(whereClause: 'e.id = ?'),
-      variables: [Variable.withInt(id)],
+      variables: [Variable.withString(id)],
       readsFrom: {expenses, expenseCategories, people, workSessions},
     ).get();
     if (rows.isEmpty) return null;
@@ -193,7 +193,7 @@ class ExpensesDao extends DatabaseAccessor<AppDatabase>
     return rows
         .map(
           (row) => ExpenseCategoryTotalDaoRow(
-            categoryId: row.read<int>('category_id'),
+            categoryId: row.read<String>('category_id'),
             totalAmountCents: row.read<int>('total_amount_cents'),
             count: row.read<int>('total_count'),
           ),
@@ -250,7 +250,7 @@ class ExpensesDao extends DatabaseAccessor<AppDatabase>
   ) {
     final whereClauses = <String>['e.service_point_id = ?'];
     final variables = <Variable<Object>>[
-      Variable.withInt(filter.servicePointId),
+      Variable.withString(filter.servicePointId),
     ];
 
     // Fecha efectiva: la sesión abierta agrupa el gasto en su día de apertura.
@@ -292,32 +292,32 @@ class ExpensesDao extends DatabaseAccessor<AppDatabase>
   /// Cláusula `columna IN (?, ...)` con sus variables enlazadas.
   String _inClause(
     String column,
-    Set<int> ids,
+    Set<String> ids,
     List<Variable<Object>> variables,
   ) {
     final placeholders = List.filled(ids.length, '?').join(', ');
     for (final id in ids) {
-      variables.add(Variable.withInt(id));
+      variables.add(Variable.withString(id));
     }
     return '$column IN ($placeholders)';
   }
 
   ExpenseDaoRow _rowFromQuery(QueryRow row) {
     return ExpenseDaoRow(
-      id: row.read<int>('id'),
+      id: row.read<String>('id'),
       concept: row.read<String>('concept'),
       amountCents: row.read<int>('amount_cents'),
-      categoryId: row.read<int>('category_id'),
+      categoryId: row.read<String>('category_id'),
       categoryCode: row.read<String>('category_code'),
       categoryName: row.read<String>('category_name'),
-      servicePointId: row.read<int>('service_point_id'),
-      personId: row.read<int?>('person_id'),
+      servicePointId: row.read<String>('service_point_id'),
+      personId: row.read<String?>('person_id'),
       personName: row.read<String?>('person_name'),
       personAlias: row.read<String?>('person_alias'),
-      registeredByPersonId: row.read<int?>('registered_by_person_id'),
+      registeredByPersonId: row.read<String?>('registered_by_person_id'),
       registeredByName: row.read<String?>('registered_by_name'),
       registeredByAlias: row.read<String?>('registered_by_alias'),
-      sessionId: row.read<int?>('session_id'),
+      sessionId: row.read<String?>('session_id'),
       sessionOpenedAt: row.readNullable<DateTime>('session_opened_at'),
       sessionClosedAt: row.readNullable<DateTime>('session_closed_at'),
       note: row.read<String?>('note'),

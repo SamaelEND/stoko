@@ -17,7 +17,7 @@ import '../../features/inventory/data/repositories/inventory_repository_impl.dar
 import '../../features/inventory/domain/repositories/inventory_repository.dart';
 import '../../features/inventory/domain/usecases/inventory_usecases.dart';
 import '../../features/inventory/presentation/cubit/inventory_cubit.dart';
-import '../../features/inventory/presentation/cubit/sale_cart_cubit.dart';
+import '../../features/sales/presentation/cubit/sale_cart_cubit.dart';
 import '../../features/reports/data/repositories/reports_repository_impl.dart';
 import '../../features/reports/domain/repositories/reports_repository.dart';
 import '../../features/reports/domain/usecases/report_usecases.dart';

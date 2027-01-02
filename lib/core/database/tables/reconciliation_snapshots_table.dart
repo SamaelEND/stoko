@@ -1,23 +1,27 @@
 import 'package:drift/drift.dart';
 
+import '../../utils/uuid_v7.dart';
 import 'categories_table.dart';
 import 'product_variants_table.dart';
 import 'products_table.dart';
 import 'service_points_table.dart';
 
-/// Tabla de historial inmutable de cortes (por producto o categoría) con cantidades en milésimas.
+/// Instantáneas guardadas del Cuadrante de Cuadre (por categoría o producto).
 @DataClassName('ReconciliationSnapshotData')
 @TableIndex(
   name: 'idx_reconciliation_snapshots_point_created',
   columns: {#servicePointId, #createdAt},
 )
+@TableIndex(
+  name: 'idx_reconciliation_snapshots_point_product',
+  columns: {#servicePointId, #productId},
+)
 class ReconciliationSnapshots extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get servicePointId => integer().references(ServicePoints, #id)();
-  IntColumn get categoryId =>
-      integer().nullable().references(Categories, #id)();
-  IntColumn get productId => integer().nullable().references(Products, #id)();
-  IntColumn get variantId => integer().nullable().references(
+  TextColumn get id => text().clientDefault(UuidV7.generate)();
+  TextColumn get servicePointId => text().references(ServicePoints, #id)();
+  TextColumn get categoryId => text().nullable().references(Categories, #id)();
+  TextColumn get productId => text().nullable().references(Products, #id)();
+  TextColumn get variantId => text().nullable().references(
     ProductVariants,
     #id,
     onDelete: KeyAction.setNull,
@@ -36,4 +40,7 @@ class ReconciliationSnapshots extends Table {
   IntColumn get differenceThousandths => integer()();
   TextColumn get note => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
 }

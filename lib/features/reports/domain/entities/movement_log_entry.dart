@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-import '../../../catalogs/domain/entities/person.dart';
-import '../../../catalogs/domain/entities/product.dart';
+import '../../../people/domain/entities/person.dart';
+import '../../../inventory/domain/entities/product.dart';
 import '../../../inventory/domain/entities/movement.dart';
 
 /// Entrada enriquecida de bitácora uniendo movimiento, producto, categoría y persona.

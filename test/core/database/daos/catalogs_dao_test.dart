@@ -46,7 +46,7 @@ void main() {
 
         expect(
           all.map((c) => c.name),
-          containsAll(['Aguas', 'Refrescos Fríos', 'Abarrotes', 'Bebidas']),
+          containsAll(['Aguas', 'Refrescos Fríos', 'General']),
         );
         expect(activeOnly.map((c) => c.id), contains(waters.id));
         expect(activeOnly.map((c) => c.id), isNot(contains(drinks.id)));
@@ -103,7 +103,7 @@ void main() {
       await expectLater(
         () => dao.insertProduct(
           const CreateProductDaoParams(
-            categoryId: 999,
+            categoryId: '999',
             name: 'Coca-Cola',
             baseUnit: 'pza',
           ),

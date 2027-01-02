@@ -19,24 +19,34 @@ class BackupCubit extends Cubit<BackupState> {
 
   Future<void> loadInfo() async {
     emit(state.copyWith(status: BackupStatus.loading, clearError: true));
-    final result = await _getBackupInfo();
-    if (isClosed) return;
-    switch (result) {
-      case Success(:final value):
-        emit(
-          state.copyWith(
-            status: BackupStatus.ready,
-            info: value,
-            clearError: true,
-          ),
-        );
-      case FailureResult(:final failure):
-        emit(
-          state.copyWith(
-            status: BackupStatus.failure,
-            errorMessage: failure.message,
-          ),
-        );
+    try {
+      final result = await _getBackupInfo();
+      if (isClosed) return;
+      switch (result) {
+        case Success(:final value):
+          emit(
+            state.copyWith(
+              status: BackupStatus.ready,
+              info: value,
+              clearError: true,
+            ),
+          );
+        case FailureResult(:final failure):
+          emit(
+            state.copyWith(
+              status: BackupStatus.failure,
+              errorMessage: failure.message,
+            ),
+          );
+      }
+    } catch (error) {
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          status: BackupStatus.failure,
+          errorMessage: 'No se pudo consultar el respaldo: $error',
+        ),
+      );
     }
   }
 

@@ -15,7 +15,7 @@ final class ServicePointsState extends Equatable {
 
   final ServicePointsStatus status;
   final List<ServicePoint> servicePoints;
-  final int? activePointId;
+  final String? activePointId;
   final bool isSubmitting;
   final String? errorMessage;
 
@@ -33,7 +33,7 @@ final class ServicePointsState extends Equatable {
   ServicePointsState copyWith({
     ServicePointsStatus? status,
     List<ServicePoint>? servicePoints,
-    int? activePointId,
+    String? activePointId,
     bool clearActivePointId = false,
     bool? isSubmitting,
     String? errorMessage,

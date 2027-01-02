@@ -52,8 +52,7 @@ void main() {
 
       await tester.tap(find.text('Categorías'));
       await tester.pumpAndSettle();
-      expect(find.text('Abarrotes'), findsOneWidget);
-      expect(find.text('Bebidas'), findsOneWidget);
+      expect(find.text('General'), findsOneWidget);
 
       await tester.tap(find.text('Personal'));
       await tester.pumpAndSettle();

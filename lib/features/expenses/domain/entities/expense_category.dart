@@ -8,23 +8,26 @@ final class ExpenseCategory extends Equatable {
     required this.name,
     this.description,
     this.isActive = true,
+    this.isSystem = false,
     required this.createdAt,
   });
 
-  final int id;
+  final String id;
   final String code;
   final String name;
   final String? description;
   final bool isActive;
+  final bool isSystem;
   final DateTime createdAt;
 
   ExpenseCategory copyWith({
-    int? id,
+    String? id,
     String? code,
     String? name,
     String? description,
     bool clearDescription = false,
     bool? isActive,
+    bool? isSystem,
     DateTime? createdAt,
   }) {
     return ExpenseCategory(
@@ -33,10 +36,19 @@ final class ExpenseCategory extends Equatable {
       name: name ?? this.name,
       description: clearDescription ? null : (description ?? this.description),
       isActive: isActive ?? this.isActive,
+      isSystem: isSystem ?? this.isSystem,
       createdAt: createdAt ?? this.createdAt,
     );
   }
 
   @override
-  List<Object?> get props => [id, code, name, description, isActive, createdAt];
+  List<Object?> get props => [
+    id,
+    code,
+    name,
+    description,
+    isActive,
+    isSystem,
+    createdAt,
+  ];
 }

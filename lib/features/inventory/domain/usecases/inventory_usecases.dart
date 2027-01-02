@@ -14,8 +14,8 @@ class GetPointInventoryUseCase {
 
   final InventoryRepository _repository;
 
-  Future<Result<List<InventoryItem>>> call(int servicePointId) async {
-    if (servicePointId <= 0) {
+  Future<Result<List<InventoryItem>>> call(String servicePointId) async {
+    if (servicePointId.trim().isEmpty) {
       return const FailureResult(
         ValidationFailure('Selecciona un punto de servicio válido.'),
       );
@@ -29,7 +29,7 @@ class GetRecentMovementsUseCase {
 
   final InventoryRepository _repository;
 
-  Future<Result<List<Movement>>> call(int servicePointId, {int limit = 30}) {
+  Future<Result<List<Movement>>> call(String servicePointId, {int limit = 30}) {
     return _repository.getRecentMovements(servicePointId, limit: limit);
   }
 }
@@ -171,7 +171,7 @@ class RegisterSaleUseCase {
   final InventoryRepository _repository;
 
   Future<Result<List<Movement>>> call(RegisterSaleRequest request) async {
-    if (request.servicePointId <= 0) {
+    if (request.servicePointId.trim().isEmpty) {
       return const FailureResult(
         ValidationFailure('Selecciona un punto de servicio válido.'),
       );
@@ -182,8 +182,8 @@ class RegisterSaleUseCase {
       );
     }
 
-    final aggregateByStockKey = <(int, int?), Quantity>{};
-    final displayNames = <(int, int?), String>{};
+    final aggregateByStockKey = <(String, String?), Quantity>{};
+    final displayNames = <(String, String?), String>{};
     final lines = <RecordSaleLineParams>[];
 
     for (final line in request.lines) {
@@ -231,8 +231,8 @@ class RegisterSaleUseCase {
     }
 
     // Valida stock disponible en Venta + Bodega + respaldo General por (producto, variante).
-    final generalShortfallByProduct = <int, Quantity>{};
-    final generalAvailableByProduct = <int, Quantity>{};
+    final generalShortfallByProduct = <String, Quantity>{};
+    final generalAvailableByProduct = <String, Quantity>{};
 
     for (final entry in aggregateByStockKey.entries) {
       final (productId, stockVariantId) = entry.key;
@@ -383,7 +383,7 @@ class AllocateGeneralStockToVariantUseCase {
   final InventoryRepository _repository;
 
   Future<Result<void>> call(AllocateGeneralStockRequest request) async {
-    if (request.servicePointId <= 0) {
+    if (request.servicePointId.trim().isEmpty) {
       return const FailureResult(
         ValidationFailure('Selecciona un punto de servicio válido.'),
       );
@@ -434,11 +434,11 @@ class ConsolidateVariantsToGeneralUseCase {
   final InventoryRepository _repository;
 
   Future<Result<void>> call({
-    required int servicePointId,
-    required int productId,
+    required String servicePointId,
+    required String productId,
     required DateTime createdAt,
   }) {
-    if (servicePointId <= 0) {
+    if (servicePointId.trim().isEmpty) {
       return Future.value(
         const FailureResult(
           ValidationFailure('Selecciona un punto de servicio válido.'),

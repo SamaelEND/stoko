@@ -20,7 +20,7 @@ final class WorkSessionFilter extends Equatable {
       shiftIds = const {},
       includeWithoutSession = true;
 
-  WorkSessionFilter.session(int id)
+  WorkSessionFilter.session(String id)
     : sessionIds = {id},
       shiftIds = const {},
       includeWithoutSession = false;
@@ -31,8 +31,8 @@ final class WorkSessionFilter extends Equatable {
     this.includeWithoutSession = false,
   });
 
-  final Set<int> sessionIds;
-  final Set<int> shiftIds;
+  final Set<String> sessionIds;
+  final Set<String> shiftIds;
   final bool includeWithoutSession;
 
   bool get isActive =>
@@ -41,15 +41,15 @@ final class WorkSessionFilter extends Equatable {
   bool get onlyWithoutSession =>
       includeWithoutSession && sessionIds.isEmpty && shiftIds.isEmpty;
 
-  int? get sessionId =>
+  String? get sessionId =>
       !includeWithoutSession && shiftIds.isEmpty && sessionIds.length == 1
       ? sessionIds.first
       : null;
 
   bool matches(
-    int? movementSessionId, {
-    int? movementShiftId,
-    Map<int, int> shiftSessionById = const {},
+    String? movementSessionId, {
+    String? movementShiftId,
+    Map<String, String> shiftSessionById = const {},
   }) {
     return matchesSessionAndShiftFilter(
       sessionId: movementSessionId,
@@ -68,8 +68,8 @@ final class WorkSessionFilter extends Equatable {
   );
 
   WorkSessionFilter toggleSession(
-    int id, {
-    Iterable<int> sessionShiftIds = const [],
+    String id, {
+    Iterable<String> sessionShiftIds = const [],
   }) {
     final nextSessions = {...sessionIds};
     final nextShifts = {...shiftIds};
@@ -84,7 +84,7 @@ final class WorkSessionFilter extends Equatable {
     );
   }
 
-  WorkSessionFilter toggleShift(int shiftId, {required int sessionId}) {
+  WorkSessionFilter toggleShift(String shiftId, {required String sessionId}) {
     final nextSessions = {...sessionIds, sessionId};
     final nextShifts = {...shiftIds};
     if (!nextShifts.add(shiftId)) {
@@ -99,10 +99,10 @@ final class WorkSessionFilter extends Equatable {
 
   /// Devuelve los IDs de sesión completos (sin turnos específicos marcados)
   /// y los IDs de turnos seleccionados para consultas SQL.
-  ({Set<int> fullSessionIds, Set<int> selectedShiftIds}) resolveSqlScope(
+  ({Set<String> fullSessionIds, Set<String> selectedShiftIds}) resolveSqlScope(
     List<WorkShift> allShifts,
   ) {
-    final sessionsWithSelectedShifts = <int>{};
+    final sessionsWithSelectedShifts = <String>{};
     for (final shift in allShifts) {
       if (shiftIds.contains(shift.id)) {
         sessionsWithSelectedShifts.add(shift.sessionId);
@@ -122,12 +122,12 @@ final class WorkSessionFilter extends Equatable {
 /// Si una sesión está seleccionada sin turnos específicos, incluye toda la sesión;
 /// si tiene uno o más turnos marcados, filtra solo esos turnos de esa sesión.
 bool matchesSessionAndShiftFilter({
-  required int? sessionId,
-  required int? shiftId,
-  required Set<int> selectedSessionIds,
-  required Set<int> selectedShiftIds,
+  required String? sessionId,
+  required String? shiftId,
+  required Set<String> selectedSessionIds,
+  required Set<String> selectedShiftIds,
   required bool includeWithoutSession,
-  required Map<int, int> shiftSessionById,
+  required Map<String, String> shiftSessionById,
 }) {
   if (selectedSessionIds.isEmpty &&
       selectedShiftIds.isEmpty &&
@@ -164,7 +164,7 @@ String formatWorkSessionLabel(WorkSession session, {String? timezoneId}) {
 String formatWorkShiftLabel(
   WorkShift shift, {
   required int index,
-  Map<int, String> personNamesById = const {},
+  Map<String, String> personNamesById = const {},
   String? timezoneId,
 }) {
   final personName = shift.personId == null
@@ -194,16 +194,16 @@ String formatWorkShiftLabel(
 List<Widget> buildSessionAndShiftFilterRows({
   required List<WorkSession> sessions,
   required List<WorkShift> shifts,
-  required Set<int> selectedSessionIds,
-  required Set<int> selectedShiftIds,
-  required ValueChanged<int> onToggleSession,
-  required void Function(int shiftId, int sessionId) onToggleShift,
-  Map<int, int>? countBySessionId,
-  Map<int, int>? countByShiftId,
-  Map<int, String> personNamesById = const {},
+  required Set<String> selectedSessionIds,
+  required Set<String> selectedShiftIds,
+  required ValueChanged<String> onToggleSession,
+  required void Function(String shiftId, String sessionId) onToggleShift,
+  Map<String, int>? countBySessionId,
+  Map<String, int>? countByShiftId,
+  Map<String, String> personNamesById = const {},
   String? timezoneId,
 }) {
-  final shiftsBySession = <int, List<WorkShift>>{};
+  final shiftsBySession = <String, List<WorkShift>>{};
   for (final shift in shifts) {
     shiftsBySession.putIfAbsent(shift.sessionId, () => []).add(shift);
   }
@@ -273,11 +273,11 @@ class WorkSessionFilterSection extends StatelessWidget {
 
   final List<WorkSession> sessions;
   final List<WorkShift> shifts;
-  final Map<int, String> personNamesById;
+  final Map<String, String> personNamesById;
   final WorkSessionFilter? selected;
   final ValueChanged<WorkSessionFilter> onChanged;
-  final Map<int, int>? countBySessionId;
-  final Map<int, int>? countByShiftId;
+  final Map<String, int>? countBySessionId;
+  final Map<String, int>? countByShiftId;
   final int? withoutSessionCount;
   final int? allCount;
   final bool showAllOption;

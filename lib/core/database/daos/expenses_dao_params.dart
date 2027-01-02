@@ -28,7 +28,7 @@ final class UpdateExpenseCategoryDaoParams extends Equatable {
     required this.isActive,
   });
 
-  final int id;
+  final String id;
   final String code;
   final String name;
   final String? description;
@@ -52,10 +52,10 @@ final class CreateExpenseDaoParams extends Equatable {
 
   final String concept;
   final int amountCents;
-  final int categoryId;
-  final int servicePointId;
-  final int? personId;
-  final int? registeredByPersonId;
+  final String categoryId;
+  final String servicePointId;
+  final String? personId;
+  final String? registeredByPersonId;
   final String? note;
   final DateTime createdAt;
 
@@ -83,12 +83,12 @@ final class UpdateExpenseDaoParams extends Equatable {
     this.note,
   });
 
-  final int id;
+  final String id;
   final String concept;
   final int amountCents;
-  final int categoryId;
-  final int? personId;
-  final int? registeredByPersonId;
+  final String categoryId;
+  final String? personId;
+  final String? registeredByPersonId;
   final String? note;
 
   @override
@@ -116,10 +116,10 @@ final class ExpenseFilterDaoParams extends Equatable {
     this.searchText,
   });
 
-  final int servicePointId;
-  final Set<int> categoryIds;
-  final Set<int> personIds;
-  final Set<int> sessionIds;
+  final String servicePointId;
+  final Set<String> categoryIds;
+  final Set<String> personIds;
+  final Set<String> sessionIds;
   final DateTime? fromDate;
   final DateTime? toDate;
   final String? searchText;
@@ -159,20 +159,20 @@ final class ExpenseDaoRow extends Equatable {
     required this.createdAt,
   });
 
-  final int id;
+  final String id;
   final String concept;
   final int amountCents;
-  final int categoryId;
+  final String categoryId;
   final String categoryCode;
   final String categoryName;
-  final int servicePointId;
-  final int? personId;
+  final String servicePointId;
+  final String? personId;
   final String? personName;
   final String? personAlias;
-  final int? registeredByPersonId;
+  final String? registeredByPersonId;
   final String? registeredByName;
   final String? registeredByAlias;
-  final int? sessionId;
+  final String? sessionId;
   final DateTime? sessionOpenedAt;
   final DateTime? sessionClosedAt;
   final String? note;
@@ -209,7 +209,7 @@ final class ExpenseCategoryTotalDaoRow extends Equatable {
     required this.count,
   });
 
-  final int categoryId;
+  final String categoryId;
   final int totalAmountCents;
   final int count;
 

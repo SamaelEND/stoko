@@ -30,7 +30,7 @@ class ServicePointsRepositoryImpl implements ServicePointsRepository {
   final CatalogsDao _catalogsDao;
   final WorkSessionsDao? _workSessionsDao;
   final SharedPreferences? _preferences;
-  int? _inMemoryActivePointId;
+  String? _inMemoryActivePointId;
 
   @override
   Future<Result<List<ServicePoint>>> getServicePoints({
@@ -48,7 +48,7 @@ class ServicePointsRepositoryImpl implements ServicePointsRepository {
 
   @override
   Future<Result<List<CarryOverCandidate>>> getCarryOverCandidates(
-    int originPointId,
+    String originPointId,
   ) async {
     try {
       final origin = await _servicePointsDao.getServicePointById(originPointId);
@@ -63,7 +63,7 @@ class ServicePointsRepositoryImpl implements ServicePointsRepository {
         _catalogsDao.getProducts(),
       ).wait;
 
-      final productsById = <int, ProductData>{
+      final productsById = <String, ProductData>{
         for (final product in products) product.id: product,
       };
       return Success(
@@ -191,26 +191,34 @@ class ServicePointsRepositoryImpl implements ServicePointsRepository {
   }
 
   @override
-  Future<int?> getActiveServicePointId() async {
+  Future<String?> getActiveServicePointId() async {
     if (_preferences != null) {
-      return _preferences.getInt(_activePointKey);
+      final raw = _preferences.get(_activePointKey);
+      if (raw is String) return raw;
+      if (raw != null) {
+        // Limpia claves legadas (ej. `int` previo a UUIDv7) para evitar TypeError.
+        await _preferences.remove(_activePointKey);
+      }
+      return null;
     }
     return _inMemoryActivePointId;
   }
 
   @override
-  Future<void> setActiveServicePointId(int? servicePointId) async {
+  Future<void> setActiveServicePointId(String? servicePointId) async {
     _inMemoryActivePointId = servicePointId;
     if (_preferences == null) return;
     if (servicePointId == null) {
       await _preferences.remove(_activePointKey);
     } else {
-      await _preferences.setInt(_activePointKey, servicePointId);
+      await _preferences.setString(_activePointKey, servicePointId);
     }
   }
 
   @override
-  Future<Result<List<WorkSession>>> getWorkSessions(int servicePointId) async {
+  Future<Result<List<WorkSession>>> getWorkSessions(
+    String servicePointId,
+  ) async {
     final dao = _workSessionsDao;
     if (dao == null) return const Success(<WorkSession>[]);
     try {
@@ -226,7 +234,7 @@ class ServicePointsRepositoryImpl implements ServicePointsRepository {
   }
 
   @override
-  Future<Result<List<WorkShift>>> getWorkShifts(int servicePointId) async {
+  Future<Result<List<WorkShift>>> getWorkShifts(String servicePointId) async {
     final dao = _workSessionsDao;
     if (dao == null) return const Success(<WorkShift>[]);
     try {

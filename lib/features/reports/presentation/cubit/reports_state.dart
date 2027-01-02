@@ -23,7 +23,7 @@ final class ReportsState extends Equatable {
   });
 
   final ReportsStatus status;
-  final int? servicePointId;
+  final String? servicePointId;
   final ReconciliationReport? reconciliation;
   final List<MovementLogEntry> movementLog;
   final List<PersonConsumptionSummary> personConsumption;
@@ -56,7 +56,7 @@ final class ReportsState extends Equatable {
 
   ReportsState copyWith({
     ReportsStatus? status,
-    int? servicePointId,
+    String? servicePointId,
     ReconciliationReport? reconciliation,
     bool clearReconciliation = false,
     List<MovementLogEntry>? movementLog,

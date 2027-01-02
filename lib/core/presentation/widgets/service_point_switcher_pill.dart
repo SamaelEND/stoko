@@ -19,11 +19,11 @@ class ServicePointSwitcherPill extends StatelessWidget {
   });
 
   /// Punto resaltado en la vista actual; si es `null`, refleja el `activePointId` global.
-  final int? selectedPointId;
+  final String? selectedPointId;
 
   /// Callback opcional para aplicar el cambio localmente sin alterar el punto global.
   /// Si es `null`, la pastilla se renderiza en modo solo lectura.
-  final ValueChanged<int>? onSelected;
+  final ValueChanged<String>? onSelected;
 
   final VoidCallback? onManagePoints;
 
@@ -102,7 +102,7 @@ class ServicePointSwitcherPill extends StatelessWidget {
 
         if (!canOpen) return pillChild;
 
-        return PopupMenuButton<int>(
+        return PopupMenuButton<String>(
           tooltip: 'Cambiar punto de servicio activo',
           constraints: const BoxConstraints(minWidth: 220, maxWidth: 300),
           position: PopupMenuPosition.under,
@@ -116,14 +116,14 @@ class ServicePointSwitcherPill extends StatelessWidget {
             side: BorderSide(color: colors.outlineVariant),
           ),
           onSelected: (value) {
-            if (value == -1) {
+            if (value == '__manage__') {
               onManagePoints?.call();
               return;
             }
             onSelected?.call(value);
           },
           itemBuilder: (menuContext) => [
-            PopupMenuItem<int>(
+            PopupMenuItem<String>(
               enabled: false,
               height: 28,
               child: Text(
@@ -136,7 +136,7 @@ class ServicePointSwitcherPill extends StatelessWidget {
               ),
             ),
             for (final point in points)
-              PopupMenuItem<int>(
+              PopupMenuItem<String>(
                 value: point.id,
                 child: Row(
                   children: [
@@ -176,8 +176,8 @@ class ServicePointSwitcherPill extends StatelessWidget {
               ),
             if (onManagePoints != null) ...[
               const PopupMenuDivider(height: 12),
-              PopupMenuItem<int>(
-                value: -1,
+              PopupMenuItem<String>(
+                value: '__manage__',
                 child: Row(
                   children: [
                     Icon(Icons.tune_rounded, size: 18, color: colors.primary),
@@ -204,7 +204,7 @@ class ServicePointSwitcherPill extends StatelessWidget {
     );
   }
 
-  ServicePoint? _resolvePoint(List<ServicePoint> points, int? id) {
+  ServicePoint? _resolvePoint(List<ServicePoint> points, String? id) {
     if (points.isEmpty) return null;
     if (id != null) {
       for (final point in points) {

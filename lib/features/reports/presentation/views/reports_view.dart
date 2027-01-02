@@ -7,7 +7,7 @@ import '../../../../core/presentation/widgets/content_bounds.dart';
 import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/router/app_navigation_routes.dart';
 import '../../../../core/utils/responsive.dart';
-import '../../../catalogs/presentation/cubit/catalogs_cubit.dart';
+import '../../../inventory/presentation/cubit/catalogs_cubit.dart';
 import '../../../inventory/presentation/cubit/inventory_cubit.dart';
 import '../../../inventory/presentation/cubit/inventory_state.dart';
 import '../../../service_points/presentation/cubit/service_points_cubit.dart';
@@ -16,11 +16,11 @@ import '../../../service_points/presentation/widgets/work_session_filter_section
 import '../cubit/reports_cubit.dart';
 import '../cubit/reports_state.dart';
 import '../../domain/utils/sales_history_filter.dart';
-import '../widgets/cut_hub_tab.dart';
-import '../widgets/movement_log_tab.dart';
-import '../widgets/person_consumption_tab.dart';
+import '../widgets/cuts/cut_hub_tab.dart';
+import '../widgets/movement_log/movement_log_tab.dart';
+import '../widgets/person_consumption/person_consumption_tab.dart';
 import '../widgets/reports_header_actions.dart';
-import '../widgets/sales_history_tab.dart';
+import '../widgets/sales_history/sales_history_tab.dart';
 
 /// Sub-secciones del módulo Reportes sincronizadas entre el submenú del sidebar
 /// en escritorio y la barra inferior (`NavigationBar`) en móvil.
@@ -96,8 +96,8 @@ class _ReportsViewState extends State<ReportsView> {
 
   late ReportSection _currentSection = widget.initialSection;
   late CutSegment _cutSegment = widget.initialCutSegment;
-  int? _localPointId;
-  int? _loadedPointId;
+  String? _localPointId;
+  String? _loadedPointId;
   WorkSessionFilter _consumptionSessionFilter = const WorkSessionFilter.all();
 
   @override
@@ -115,7 +115,7 @@ class _ReportsViewState extends State<ReportsView> {
     GoRouter.maybeOf(context)?.go(section.route);
   }
 
-  void _syncWithActivePoint(BuildContext context, int? targetId) {
+  void _syncWithActivePoint(BuildContext context, String? targetId) {
     if (_loadedPointId == targetId) return;
     _loadedPointId = targetId;
     _consumptionSessionFilter = const WorkSessionFilter.all();

@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/value_objects/quantity.dart';
-import '../../../catalogs/domain/entities/product.dart';
+import '../../../inventory/domain/entities/product.dart';
 
 /// Modalidades de inicio al crear un nuevo punto de servicio.
 enum CarryOverMode {

@@ -22,20 +22,20 @@ void main() {
   final fixedNow = DateTime.utc(2026, 3, 11, 15, 30);
 
   final sampleCategory = ExpenseCategory(
-    id: 2,
+    id: '2',
     code: 'TRA-001',
     name: 'Transporte',
     description: 'Combustible y fletes',
     createdAt: DateTime.utc(2026, 1, 1),
   );
   final sampleExpense = Expense(
-    id: 1,
+    id: '1',
     concept: 'Gasolina',
     amount: Money.parse('150.50'),
-    categoryId: 2,
+    categoryId: '2',
     categoryCode: 'TRA-001',
     categoryName: 'Transporte',
-    servicePointId: 7,
+    servicePointId: '7',
     createdAt: DateTime.utc(2026, 3, 11, 15),
   );
   final sampleSummary = ExpenseSummary(
@@ -43,7 +43,7 @@ void main() {
     count: 1,
     byCategory: [
       ExpenseCategoryTotal(
-        categoryId: 2,
+        categoryId: '2',
         categoryName: 'Transporte',
         totalAmount: Money.parse('150.50'),
         count: 1,
@@ -52,28 +52,28 @@ void main() {
   );
 
   setUpAll(() {
-    registerFallbackValue(const ExpenseFilterParams(servicePointId: 1));
+    registerFallbackValue(const ExpenseFilterParams(servicePointId: '1'));
     registerFallbackValue(
       CreateExpenseParams(
         concept: 'Fallback',
         amount: Money.parse('1'),
-        categoryId: 1,
-        servicePointId: 1,
+        categoryId: '1',
+        servicePointId: '1',
         createdAt: DateTime(2026),
       ),
     );
     registerFallbackValue(
       UpdateExpenseParams(
-        id: 1,
+        id: '1',
         concept: 'Fallback',
         amount: Money.parse('1'),
-        categoryId: 1,
+        categoryId: '1',
       ),
     );
     registerFallbackValue(const CreateExpenseCategoryParams(name: 'Fallback'));
     registerFallbackValue(
       const UpdateExpenseCategoryParams(
-        id: 1,
+        id: '1',
         code: 'FAL-001',
         name: 'Fallback',
         isActive: true,
@@ -114,10 +114,10 @@ void main() {
     'loadForServicePoint carga con período mes actual y resumen',
     setUp: stubHappyPath,
     build: () => cubit,
-    act: (c) => c.loadForServicePoint(7, timezoneId: 'America/Merida'),
+    act: (c) => c.loadForServicePoint('7', timezoneId: 'America/Merida'),
     verify: (c) {
       expect(c.state.status, ExpensesStatus.loaded);
-      expect(c.state.servicePointId, 7);
+      expect(c.state.servicePointId, '7');
       expect(c.state.period.kind, PeriodFilterKind.thisMonth);
       expect(c.state.expenses, [sampleExpense]);
       expect(c.state.summary, sampleSummary);
@@ -126,7 +126,7 @@ void main() {
       final captured =
           verify(() => repository.getExpenses(captureAny())).captured.last
               as ExpenseFilterParams;
-      expect(captured.servicePointId, 7);
+      expect(captured.servicePointId, '7');
       expect(captured.fromDate, DateTime.utc(2026, 3, 1, 6));
       expect(captured.toDate, DateTime.utc(2026, 4, 1, 5, 59, 59, 999));
       expect(captured.categoryIds, isEmpty);
@@ -140,7 +140,7 @@ void main() {
     'setPeriod, filtros y búsqueda recargan con el filtro actualizado',
     () async {
       stubHappyPath();
-      await cubit.loadForServicePoint(7, timezoneId: 'America/Merida');
+      await cubit.loadForServicePoint('7', timezoneId: 'America/Merida');
 
       await cubit.setPeriod(const PeriodFilter.today());
       var captured =
@@ -149,16 +149,16 @@ void main() {
       expect(captured.fromDate, DateTime.utc(2026, 3, 11, 6));
       expect(captured.toDate, DateTime.utc(2026, 3, 12, 5, 59, 59, 999));
 
-      await cubit.setCategoryIds({2});
-      await cubit.setPersonIds({5});
-      await cubit.setSessionIds({9});
+      await cubit.setCategoryIds({'2'});
+      await cubit.setPersonIds({'5'});
+      await cubit.setSessionIds({'9'});
       await cubit.setSearchText('  gasolina  ');
       captured =
           verify(() => repository.getExpenses(captureAny())).captured.last
               as ExpenseFilterParams;
-      expect(captured.categoryIds, {2});
-      expect(captured.personIds, {5});
-      expect(captured.sessionIds, {9});
+      expect(captured.categoryIds, {'2'});
+      expect(captured.personIds, {'5'});
+      expect(captured.sessionIds, {'9'});
       expect(captured.searchText, 'gasolina');
       expect(cubit.state.activeFilterCount, 4);
 
@@ -179,7 +179,7 @@ void main() {
     'createExpense exitoso recarga lista+resumen; fallo devuelve mensaje',
     () async {
       stubHappyPath();
-      await cubit.loadForServicePoint(7);
+      await cubit.loadForServicePoint('7');
       when(() => repository.createExpense(any()))
           .thenAnswer((_) async => Success(sampleExpense));
 
@@ -187,8 +187,8 @@ void main() {
         CreateExpenseParams(
           concept: 'Gasolina',
           amount: Money.parse('150.50'),
-          categoryId: 2,
-          servicePointId: 7,
+          categoryId: '2',
+          servicePointId: '7',
           createdAt: fixedNow,
         ),
       );
@@ -205,8 +205,8 @@ void main() {
         CreateExpenseParams(
           concept: 'Gasolina',
           amount: Money.parse('1'),
-          categoryId: 2,
-          servicePointId: 7,
+          categoryId: '2',
+          servicePointId: '7',
           createdAt: fixedNow,
         ),
       );
@@ -217,10 +217,10 @@ void main() {
 
   test('deleteExpense y CRUD de categorías actualizan estado', () async {
     stubHappyPath();
-    await cubit.loadForServicePoint(7);
-    when(() => repository.deleteExpense(1))
+    await cubit.loadForServicePoint('7');
+    when(() => repository.deleteExpense('1'))
         .thenAnswer((_) async => const Success(null));
-    expect(await cubit.deleteExpense(1), isNull);
+    expect(await cubit.deleteExpense('1'), isNull);
 
     when(() => repository.createExpenseCategory(any()))
         .thenAnswer((_) async => Success(sampleCategory));
@@ -291,7 +291,7 @@ void main() {
     when(() => repository.getExpenseSummary(any()))
         .thenAnswer((_) async => Success(sampleSummary));
 
-    await cubit.loadForServicePoint(7);
+    await cubit.loadForServicePoint('7');
     expect(cubit.state.status, ExpensesStatus.failure);
     expect(cubit.state.errorMessage, 'Error SQLite');
   });

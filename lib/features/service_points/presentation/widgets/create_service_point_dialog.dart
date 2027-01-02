@@ -14,7 +14,9 @@ import '../../domain/repositories/service_points_repository.dart';
 Future<bool?> showCreateServicePointDialog({
   required BuildContext context,
   required List<ServicePoint> existingPoints,
-  required Future<Result<List<CarryOverCandidate>>> Function(int originPointId)
+  required Future<Result<List<CarryOverCandidate>>> Function(
+    String originPointId,
+  )
   onLoadCandidates,
   required Future<String?> Function(CreateServicePointParams params) onSave,
 }) {
@@ -37,7 +39,7 @@ class _CreateServicePointDialog extends StatefulWidget {
   });
 
   final List<ServicePoint> existingPoints;
-  final Future<Result<List<CarryOverCandidate>>> Function(int originPointId)
+  final Future<Result<List<CarryOverCandidate>>> Function(String originPointId)
   onLoadCandidates;
   final Future<String?> Function(CreateServicePointParams params) onSave;
 
@@ -52,11 +54,11 @@ class _CreateServicePointDialogState extends State<_CreateServicePointDialog> {
 
   CarryOverMode _mode = CarryOverMode.startEmpty;
   late String _selectedTimezone = detectDefaultMexicoTimezone();
-  int? _originPointId;
+  String? _originPointId;
   bool _loadingCandidates = false;
   String? _candidatesError;
   List<CarryOverCandidate> _candidates = const [];
-  Set<int> _selectedProductIds = {};
+  Set<String> _selectedProductIds = {};
   bool _isSubmitting = false;
   String? _errorMessage;
 
@@ -87,7 +89,7 @@ class _CreateServicePointDialogState extends State<_CreateServicePointDialog> {
     }
   }
 
-  Future<void> _loadCandidates(int originPointId) async {
+  Future<void> _loadCandidates(String originPointId) async {
     setState(() {
       _loadingCandidates = true;
       _candidatesError = null;
@@ -226,13 +228,13 @@ class _CreateServicePointDialogState extends State<_CreateServicePointDialog> {
             ),
             if (_mode != CarryOverMode.startEmpty && _hasOriginPoints) ...[
               const SizedBox(height: AppInsets.lg),
-              SmartDropdownField<int>(
+              SmartDropdownField<String>(
                 label: 'Punto de servicio de origen',
                 initialValue: _originPointId,
                 enabled: !_isSubmitting,
                 entries: widget.existingPoints
                     .map(
-                      (point) => DropdownMenuEntry<int>(
+                      (point) => DropdownMenuEntry<String>(
                         value: point.id,
                         label: point.name,
                       ),

@@ -10,7 +10,7 @@ class GetExpensesUseCase {
   final ExpensesRepository _repository;
 
   Future<Result<List<Expense>>> call(ExpenseFilterParams filter) {
-    if (filter.servicePointId <= 0) {
+    if (filter.servicePointId.trim().isEmpty) {
       return Future.value(
         const FailureResult(
           ValidationFailure('Selecciona un punto de servicio válido.'),
@@ -27,7 +27,7 @@ class GetExpenseSummaryUseCase {
   final ExpensesRepository _repository;
 
   Future<Result<ExpenseSummary>> call(ExpenseFilterParams filter) {
-    if (filter.servicePointId <= 0) {
+    if (filter.servicePointId.trim().isEmpty) {
       return Future.value(
         const FailureResult(
           ValidationFailure('Selecciona un punto de servicio válido.'),
@@ -55,12 +55,12 @@ class CreateExpenseUseCase {
         ValidationFailure('El monto del gasto debe ser mayor a cero.'),
       );
     }
-    if (params.categoryId <= 0) {
+    if (params.categoryId.trim().isEmpty) {
       return const FailureResult(
         ValidationFailure('Selecciona una categoría de gasto.'),
       );
     }
-    if (params.servicePointId <= 0) {
+    if (params.servicePointId.trim().isEmpty) {
       return const FailureResult(
         ValidationFailure('Selecciona un punto de servicio válido.'),
       );
@@ -86,7 +86,7 @@ class UpdateExpenseUseCase {
   final ExpensesRepository _repository;
 
   Future<Result<Expense>> call(UpdateExpenseParams params) async {
-    if (params.id <= 0) {
+    if (params.id.trim().isEmpty) {
       return const FailureResult(
         ValidationFailure('El gasto seleccionado no es válido.'),
       );
@@ -102,7 +102,7 @@ class UpdateExpenseUseCase {
         ValidationFailure('El monto del gasto debe ser mayor a cero.'),
       );
     }
-    if (params.categoryId <= 0) {
+    if (params.categoryId.trim().isEmpty) {
       return const FailureResult(
         ValidationFailure('Selecciona una categoría de gasto.'),
       );
@@ -126,8 +126,8 @@ class DeleteExpenseUseCase {
 
   final ExpensesRepository _repository;
 
-  Future<Result<void>> call(int id) {
-    if (id <= 0) {
+  Future<Result<void>> call(String id) {
+    if (id.trim().isEmpty) {
       return Future.value(
         const FailureResult(
           ValidationFailure('El gasto seleccionado no es válido.'),

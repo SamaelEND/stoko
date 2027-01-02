@@ -59,14 +59,20 @@ lib/
 │   │   ├── converters/
 │   │   │   ├── quantity_mapper.dart      # Quantity <-> int (thousandths)
 │   │   │   └── money_mapper.dart         # Money <-> int (cents)
-│   │   ├── tables/                       # Tablas Drift (@DataClassName('*Data'))
+│   │   ├── tables/                       # 18 tablas Drift (@DataClassName('*Data'))
 │   │   │   ├── categories_table.dart
 │   │   │   ├── products_table.dart
 │   │   │   ├── packages_table.dart
 │   │   │   ├── product_packages_table.dart
+│   │   │   ├── variant_attributes_table.dart
+│   │   │   ├── variant_attribute_values_table.dart
+│   │   │   ├── product_variants_table.dart
+│   │   │   ├── product_variant_values_table.dart
+│   │   │   ├── product_optional_attributes_table.dart
 │   │   │   ├── people_table.dart
 │   │   │   ├── service_points_table.dart
 │   │   │   ├── work_sessions_table.dart
+│   │   │   ├── work_shifts_table.dart
 │   │   │   ├── point_stocks_table.dart
 │   │   │   ├── movements_table.dart
 │   │   │   ├── reconciliation_snapshots_table.dart
@@ -74,9 +80,13 @@ lib/
 │   │   │   └── expenses_table.dart
 │   │   └── daos/                         # DAOs con métodos tipados por *DaoParams
 │   │       ├── catalogs_dao.dart
+│   │       ├── variants_dao.dart
+│   │       ├── variants_dao_params.dart
 │   │       ├── service_points_dao.dart
 │   │       ├── work_sessions_dao.dart
 │   │       ├── movements_dao.dart
+│   │       ├── movements_dao_consolidation.dart
+│   │       ├── movements_dao_params.dart
 │   │       ├── reports_dao.dart
 │   │       ├── expenses_dao.dart
 │   │       └── expenses_dao_params.dart
@@ -103,25 +113,28 @@ lib/
 │   │   ├── formatters.dart               # Formateo de fechas (dd/mmm/yyyy), cantidades y montos (intl)
 │   │   ├── responsive.dart               # ScreenClass, ResponsiveContext (mobile/tablet/desktop)
 │   │   ├── text_normalizer.dart          # Normalización Title Case en español
-│   │   └── timezone_controller.dart      # Zonas horarias IANA de México 100% offline
+│   │   ├── timezone_controller.dart      # Zonas horarias IANA de México 100% offline
+│   │   └── uuid_v7.dart                  # Generador UUID v7 (RFC 9562) monotónico offline
 │   └── value_objects/
 │       ├── quantity.dart                 # Envuelve Decimal (escala 3)
 │       └── money.dart                    # Envuelve Decimal (escala 2)
 └── features/
-    ├── catalogs/                         # Categorías, Presentaciones, Productos y Personal
+    ├── sales/                            # Ventas del turno activo, carrito, cobro y turnos
+    ├── inventory/                        # Existencias, Productos, Presentaciones, Variantes y Categorías
     │   ├── domain/
     │   │   ├── entities/
     │   │   ├── repositories/
-    │   │   └── usecases/
+    │   │   ├── usecases/
+    │   │   └── utils/
     │   ├── data/
     │   │   ├── models/                   # Mappers Drift Row <-> Entity y *DaoParams
     │   │   └── repositories/
     │   └── presentation/
     │       ├── cubit/
     │       ├── views/                    # Pantallas adaptativas
-    │       └── widgets/                  # Piezas reutilizables de la feature
+    │       └── widgets/                  # Compartidos en raíz + subcarpetas por sub-módulo
+    ├── people/                           # Gestión de personal y clientes frecuentes
     ├── service_points/                   # Creación, edición de nombre, cierre, arrastre y sesiones
-    ├── inventory/                        # Ventas del turno activo, Existencias Bodega/Venta y movimientos
     ├── expenses/                         # Gastos operativos: historial por período, resumen y categorías
     ├── reports/                          # Corte, Historial de ventas, Bitácora, Consumos, CSV y PDF
     ├── settings/                         # Configuración (Apariencia, Puntos de servicio, Respaldo)
@@ -132,6 +145,8 @@ lib/
 
 ## 4. Esquema de Tablas en Drift (SQLite)
 
+Todas las 18 tablas usan **`id: TextColumn` con UUID versión 7 (`UuidV7.generate`, RFC 9562)** como clave primaria ordenable cronológicamente (`primaryKey => {id}`) y claves foráneas `TextColumn`, acompañadas de índices dedicados en FKs y columnas de búsqueda local para consultas rápidas sin conexión.
+
 ### `categories` (`@DataClassName('CategoryData')`)
 
 * `id`: `IntColumn` (PK, autoincrement)
@@ -139,7 +154,8 @@ lib/
 * `name`: `TextColumn` (unique)
 * `description`: `TextColumn` (nullable, máximo 120 caracteres; guía breve de los productos de la categoría)
 * `isActive`: `BoolColumn` (default `true`)
-* *Semillas:* `Abarrotes` (`ABA-001`), `Accesorios` (`ACC-001`), `Bebidas` (`BEB-001`), `Botanas` (`BOT-001`), `Limpieza` (`LIM-001`) y `Ropa` (`ROP-001`), cada una con descripción breve.
+* `isSystem`: `BoolColumn` (default `false`; registros semilla del sistema no se pueden editar, solo desactivar)
+* *Semilla:* `General` (`GEN-001`, `isSystem: true`).
 
 ### `products` (`@DataClassName('ProductData')`)
 
@@ -150,6 +166,7 @@ lib/
 * `baseUnit`: `TextColumn` (ej. `'pza'`, `'kg'`, `'lt'`, `'paq'`)
 * `allowDecimals`: `BoolColumn` (default `false`)
 * `salePriceCents`: `IntColumn` (nullable, precio de venta por unidad base en centavos $\times 100$; se edita en acción independiente)
+* `trackStockByVariant`: `BoolColumn` (default `false`; habilita control de existencias independiente por variante)
 * `isActive`: `BoolColumn` (default `true`)
 
 ### `packages` (`@DataClassName('PackageData')`)
@@ -158,7 +175,8 @@ lib/
 * `name`: `TextColumn` (unique, normalizado en Title Case; ej. `'Caja'`, `'Paquete'`, `'Docena'`)
 * `description`: `TextColumn` (nullable, máximo 120 caracteres)
 * `isActive`: `BoolColumn` (default `true`)
-* *Semillas:* Caja, Paquete, Bolsa, Reja y Docena.
+* `isSystem`: `BoolColumn` (default `false`)
+* *Semilla:* `Caja` (`isSystem: true`).
 
 ### `product_packages` (`@DataClassName('ProductPackageData')`)
 
@@ -167,6 +185,45 @@ lib/
 * `packageId`: `IntColumn` (FK $\rightarrow$ `packages.id`, `ON DELETE RESTRICT`)
 * `quantityPerPackageThousandths`: `IntColumn` (escala $\times 1000$, equivalencia propia del producto; ej. `24000`, `12000`, `8000`)
 * *Índice único compuesto:* `(productId, packageId)` (varios productos comparten la misma presentación con distinta cantidad)
+
+### `variant_attributes` (`@DataClassName('VariantAttributeData')`)
+
+* `id`: `IntColumn` (PK, autoincrement)
+* `name`: `TextColumn` (unique, normalizado en Title Case; ej. `'Tipo'`, `'Color'`, `'Talla'`)
+* `description`: `TextColumn` (nullable, máximo 120 caracteres)
+* `isActive`: `BoolColumn` (default `true`)
+* `isSystem`: `BoolColumn` (default `false`)
+* *Semilla:* `Tipo` (`isSystem: true`).
+
+### `variant_attribute_values` (`@DataClassName('VariantAttributeValueData')`)
+
+* `id`: `IntColumn` (PK, autoincrement)
+* `attributeId`: `IntColumn` (FK $\rightarrow$ `variant_attributes.id`, `ON DELETE CASCADE`)
+* `name`: `TextColumn` (normalizado en Title Case; único por atributo)
+* `isActive`: `BoolColumn` (default `true`)
+* `isSystem`: `BoolColumn` (default `false`)
+* *Semilla:* `Estándar` en `Tipo` (`isSystem: true`). Al renombrar un valor del usuario (`isSystem == false`), se propagan las etiquetas en `product_variants.label` dentro de transacción sin alterar `movements.variant_label` por auditoría.
+
+### `product_variants` (`@DataClassName('ProductVariantData')`)
+
+* `id`: `IntColumn` (PK, autoincrement)
+* `productId`: `IntColumn` (FK $\rightarrow$ `products.id`, `ON DELETE CASCADE`)
+* `sku`: `TextColumn` (unique)
+* `label`: `TextColumn` (etiqueta compuesta de la variante)
+* `salePriceCents`: `IntColumn` (nullable; precio propio opcional de la variante)
+* `isActive`: `BoolColumn` (default `true`)
+
+### `product_variant_values` (`@DataClassName('ProductVariantValueData')`)
+
+* `productVariantId`: `IntColumn` (FK $\rightarrow$ `product_variants.id`, `ON DELETE CASCADE`)
+* `attributeValueId`: `IntColumn` (FK $\rightarrow$ `variant_attribute_values.id`, `ON DELETE RESTRICT`)
+* *PK compuesta:* `(productVariantId, attributeValueId)`
+
+### `product_optional_attributes` (`@DataClassName('ProductOptionalAttributeData')`)
+
+* `productId`: `IntColumn` (FK $\rightarrow$ `products.id`, `ON DELETE CASCADE`)
+* `attributeId`: `IntColumn` (FK $\rightarrow$ `variant_attributes.id`, `ON DELETE CASCADE`)
+* *PK compuesta:* `(productId, attributeId)` (atributos informativos seleccionados en venta sin generar stock independiente)
 
 ### `people` (`@DataClassName('PersonData')`)
 
@@ -208,15 +265,18 @@ lib/
 * `id`: `IntColumn` (PK, autoincrement)
 * `servicePointId`: `IntColumn` (FK $\rightarrow$ `service_points.id`)
 * `productId`: `IntColumn` (FK $\rightarrow$ `products.id`)
+* `variantId`: `IntColumn` (nullable, FK $\rightarrow$ `product_variants.id`, `ON DELETE SET NULL`)
 * `warehouseStockThousandths`: `IntColumn` (default `0`)
 * `salesStockThousandths`: `IntColumn` (default `0`)
-* *Índice único compuesto:* `(servicePointId, productId)`
+* *Índices únicos parciales:* `(servicePointId, productId) WHERE variant_id IS NULL` y `(servicePointId, productId, variantId) WHERE variant_id IS NOT NULL`
 
 ### `movements` (`@DataClassName('MovementData')`)
 
 * `id`: `IntColumn` (PK, autoincrement)
 * `servicePointId`: `IntColumn` (FK $\rightarrow$ `service_points.id`)
 * `productId`: `IntColumn` (FK $\rightarrow$ `products.id`)
+* `variantId`: `IntColumn` (nullable, FK $\rightarrow$ `product_variants.id`, `ON DELETE SET NULL`)
+* `variantLabel`: `TextColumn` (nullable; fotografía histórica inmutable de la variante en el momento del movimiento)
 * `personId`: `IntColumn` (nullable, FK $\rightarrow$ `people.id`)
 * `sessionId`: `IntColumn` (nullable, FK $\rightarrow$ `work_sessions.id`, `ON DELETE SET NULL`)
 * `shiftId`: `IntColumn` (nullable, FK $\rightarrow$ `work_shifts.id`, `ON DELETE SET NULL`)
@@ -234,6 +294,7 @@ lib/
 * `servicePointId`: `IntColumn` (FK $\rightarrow$ `service_points.id`)
 * `categoryId`: `IntColumn` (nullable, FK $\rightarrow$ `categories.id`)
 * `productId`: `IntColumn` (nullable, FK $\rightarrow$ `products.id`)
+* `variantId`: `IntColumn` (nullable, FK $\rightarrow$ `product_variants.id`, `ON DELETE SET NULL`)
 * `countTarget`: `TextColumn` (default `'TOTAL'`; alcance del conteo: `'TOTAL'` | `'WAREHOUSE'` | `'SALES'`)
 * `scopeLabel`: `TextColumn` (nombre del producto o categoría del corte)
 * `baseUnit`: `TextColumn` (`'pza'`, `'kg'`, `'lt'`, etc.)
@@ -250,9 +311,10 @@ lib/
 * `name`: `TextColumn` (unique, normalizado en Title Case)
 * `description`: `TextColumn` (nullable, máximo 120 caracteres; guía breve de qué gastos incluye la categoría)
 * `isActive`: `BoolColumn` (default `true`)
+* `isSystem`: `BoolColumn` (default `false`)
 * `createdAt`: `DateTimeColumn`
 
-*Semillas v2:* `Insumos` (`INS-001`), `Transporte` (`TRA-001`), `Servicios` (`SER-001`), `Nómina` (`NOM-001`) y `Otros` (`OTR-001`), cada una con descripción breve.
+*Semilla:* `Servicios` (`SER-001`, `isSystem: true`).
 
 ### `expenses` (`@DataClassName('ExpenseData')`)
 
@@ -280,7 +342,7 @@ lib/
 | `flutter_bloc` | Manejo de estado predecible mediante Cubits/BLoCs. |
 | `equatable` | Comparación por valor en Entities, Value Objects y States. |
 | `get_it` | Inyección de dependencias en `lib/core/di/injection.dart`. |
-| `go_router` | Navegación declarativa con `StatefulShellRoute.indexedStack` y shell adaptable. |
+| `go_router` | Navegación declarativa con `ShellRoute` y shell adaptable. |
 | `shared_preferences` | Preferencias locales ligeras (punto activo seleccionado, tema, etc.). |
 | `decimal` | Aritmética decimal exacta en capa de Dominio y Presentación. |
 | `drift` | ORM reactivo y tipado sobre SQLite con DAOs y transacciones atómicas. |
@@ -292,7 +354,7 @@ lib/
 | `pdf` | Generación 100% offline de reportes PDF agrupados por sesión (Historial de ventas y Bitácora), Cortes y Consumos. |
 | `intl` | Formateo de fechas, horas y moneda local. |
 | `timezone` | Conversión 100% offline de fechas UTC a zonas horarias IANA de México por punto de servicio. |
-| `toastification` | Notificaciones toast adaptativas en escritorio/tablet (complementando `SnackBar` superior en móvil). |
+| `toastification` | Notificaciones adaptativas (`NotificationUtils`) sobre el `Overlay` raíz en todas las plataformas. |
 
 ### Dependencias de Desarrollo (`dev_dependencies`)
 

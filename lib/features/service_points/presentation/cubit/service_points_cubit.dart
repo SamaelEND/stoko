@@ -30,37 +30,47 @@ class ServicePointsCubit extends Cubit<ServicePointsState> {
 
   Future<void> loadAll() async {
     emit(state.copyWith(status: ServicePointsStatus.loading, clearError: true));
-    final result = await _getServicePoints();
-    if (isClosed) return;
-    switch (result) {
-      case FailureResult(:final failure):
-        emit(
-          state.copyWith(
-            status: ServicePointsStatus.failure,
-            errorMessage: failure.message,
-          ),
-        );
-      case Success(:final value):
-        final storedActiveId = await _getActiveServicePointId();
-        final resolvedActiveId = _resolveActivePointId(value, storedActiveId);
-        if (resolvedActiveId != storedActiveId) {
-          await _setActiveServicePointId(resolvedActiveId);
-        }
-        if (isClosed) return;
-        _syncTimezoneFor(value, resolvedActiveId);
-        emit(
-          state.copyWith(
-            status: ServicePointsStatus.loaded,
-            servicePoints: value,
-            activePointId: resolvedActiveId,
-            clearActivePointId: resolvedActiveId == null,
-            clearError: true,
-          ),
-        );
+    try {
+      final result = await _getServicePoints();
+      if (isClosed) return;
+      switch (result) {
+        case FailureResult(:final failure):
+          emit(
+            state.copyWith(
+              status: ServicePointsStatus.failure,
+              errorMessage: failure.message,
+            ),
+          );
+        case Success(:final value):
+          final storedActiveId = await _getActiveServicePointId();
+          final resolvedActiveId = _resolveActivePointId(value, storedActiveId);
+          if (resolvedActiveId != storedActiveId) {
+            await _setActiveServicePointId(resolvedActiveId);
+          }
+          if (isClosed) return;
+          _syncTimezoneFor(value, resolvedActiveId);
+          emit(
+            state.copyWith(
+              status: ServicePointsStatus.loaded,
+              servicePoints: value,
+              activePointId: resolvedActiveId,
+              clearActivePointId: resolvedActiveId == null,
+              clearError: true,
+            ),
+          );
+      }
+    } catch (error) {
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          status: ServicePointsStatus.failure,
+          errorMessage: 'No se pudieron cargar los puntos de servicio: $error',
+        ),
+      );
     }
   }
 
-  Future<void> selectActivePoint(int servicePointId) async {
+  Future<void> selectActivePoint(String servicePointId) async {
     if (state.activePointId == servicePointId) return;
     await _setActiveServicePointId(servicePointId);
     if (isClosed) return;
@@ -69,7 +79,7 @@ class ServicePointsCubit extends Cubit<ServicePointsState> {
   }
 
   Future<Result<List<CarryOverCandidate>>> loadCarryOverCandidates(
-    int originPointId,
+    String originPointId,
   ) {
     return _getCarryOverCandidates(originPointId);
   }
@@ -110,7 +120,7 @@ class ServicePointsCubit extends Cubit<ServicePointsState> {
   }
 
   Future<String?> renameServicePoint({
-    required int servicePointId,
+    required String servicePointId,
     required String name,
   }) async {
     final useCase = _renameServicePoint;
@@ -149,7 +159,7 @@ class ServicePointsCubit extends Cubit<ServicePointsState> {
     }
   }
 
-  Future<String?> closeServicePoint(int servicePointId) async {
+  Future<String?> closeServicePoint(String servicePointId) async {
     if (state.isSubmitting) return null;
     emit(state.copyWith(isSubmitting: true, clearError: true));
 
@@ -190,7 +200,7 @@ class ServicePointsCubit extends Cubit<ServicePointsState> {
     }
   }
 
-  void _syncTimezoneFor(List<ServicePoint> points, int? activeId) {
+  void _syncTimezoneFor(List<ServicePoint> points, String? activeId) {
     final active = activeId == null
         ? null
         : points.where((p) => p.id == activeId).firstOrNull;
@@ -198,7 +208,7 @@ class ServicePointsCubit extends Cubit<ServicePointsState> {
   }
 
   /// Conserva la selección si aún existe; de lo contrario elige el punto activo más reciente.
-  int? _resolveActivePointId(List<ServicePoint> points, int? currentId) {
+  String? _resolveActivePointId(List<ServicePoint> points, String? currentId) {
     if (points.isEmpty) return null;
     if (currentId != null && points.any((p) => p.id == currentId)) {
       return currentId;

@@ -65,14 +65,14 @@ void main() {
       await activeDb.catalogsDao.insertCategory(
         const CreateCategoryDaoParams(code: 'GAL-001', name: 'Galletas'),
       );
-      expect(await activeDb.catalogsDao.getCategories(), hasLength(8));
+      expect(await activeDb.catalogsDao.getCategories(), hasLength(3));
 
       // 4. Restaurar el respaldo previo y verificar que solo quede "Refrescos" extra.
       final restoreResult = await repository.restoreBackup(exportedFile.path);
       expect(restoreResult, isA<Success<void>>());
 
       final restoredCategories = await activeDb.catalogsDao.getCategories();
-      expect(restoredCategories, hasLength(7));
+      expect(restoredCategories, hasLength(2));
       final refrescos = restoredCategories.singleWhere(
         (c) => c.code == 'REF-001',
       );

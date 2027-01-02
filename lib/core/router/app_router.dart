@@ -3,14 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/backup/presentation/cubit/backup_cubit.dart';
-import '../../features/catalogs/presentation/cubit/catalogs_cubit.dart';
-import '../../features/catalogs/presentation/views/people_view.dart';
+import '../../features/inventory/presentation/cubit/catalogs_cubit.dart';
+import '../../features/inventory/presentation/cubit/catalogs_state.dart';
+import '../../features/people/presentation/views/people_view.dart';
 import '../../features/expenses/presentation/cubit/expenses_cubit.dart';
 import '../../features/expenses/presentation/views/expenses_hub_view.dart';
 import '../../features/inventory/presentation/cubit/inventory_cubit.dart';
-import '../../features/inventory/presentation/cubit/sale_cart_cubit.dart';
+import '../../features/sales/presentation/cubit/sale_cart_cubit.dart';
 import '../../features/inventory/presentation/views/inventory_hub_view.dart';
-import '../../features/inventory/presentation/views/sales_view.dart';
+import '../../features/sales/presentation/views/sales_view.dart';
 import '../../features/reports/presentation/cubit/reports_cubit.dart';
 import '../../features/reports/presentation/views/reports_view.dart';
 import '../../features/service_points/presentation/cubit/service_points_cubit.dart';
@@ -198,9 +199,18 @@ GoRouter buildAppRouter({
                         create: (_) => getIt<BackupCubit>()..loadInfo(),
                       ),
                   ],
-                  child: _AppAdaptiveShell(
-                    currentLocation: state.uri.toString(),
-                    child: child,
+                  child: BlocListener<CatalogsCubit, CatalogsState>(
+                    listenWhen: (previous, current) =>
+                        previous.isSubmitting &&
+                        !current.isSubmitting &&
+                        current.status == CatalogsStatus.loaded,
+                    listener: (context, _) {
+                      context.read<InventoryCubit>().reloadCurrentPoint();
+                    },
+                    child: _AppAdaptiveShell(
+                      currentLocation: state.uri.toString(),
+                      child: child,
+                    ),
                   ),
                 ),
               );

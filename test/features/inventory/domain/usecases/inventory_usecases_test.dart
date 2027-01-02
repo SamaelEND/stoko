@@ -4,8 +4,8 @@ import 'package:stoko/core/error/failures.dart';
 import 'package:stoko/core/error/result.dart';
 import 'package:stoko/core/value_objects/money.dart';
 import 'package:stoko/core/value_objects/quantity.dart';
-import 'package:stoko/features/catalogs/domain/entities/product.dart';
-import 'package:stoko/features/catalogs/domain/entities/product_package.dart';
+import 'package:stoko/features/inventory/domain/entities/product.dart';
+import 'package:stoko/features/inventory/domain/entities/product_package.dart';
 import 'package:stoko/features/inventory/domain/entities/movement.dart';
 import 'package:stoko/features/inventory/domain/entities/movement_type.dart';
 import 'package:stoko/features/inventory/domain/entities/point_stock.dart';
@@ -22,22 +22,22 @@ void main() {
   late RegisterPhysicalCountUseCase physicalCountUseCase;
 
   final soda = Product(
-    id: 1,
-    categoryId: 1,
+    id: '1',
+    categoryId: '1',
     name: 'Coca-Cola 600ml',
     baseUnit: 'pza',
     allowDecimals: false,
     packages: [
       ProductPackage(
-        packageId: 1,
+        packageId: '1',
         name: 'Caja',
         quantityPerPackage: Quantity.fromInt(24),
       ),
     ],
   );
   final tortillas = Product(
-    id: 2,
-    categoryId: 1,
+    id: '2',
+    categoryId: '1',
     name: 'Tortillas',
     baseUnit: 'kg',
     allowDecimals: true,
@@ -46,8 +46,8 @@ void main() {
   setUpAll(() {
     registerFallbackValue(
       RecordMovementParams(
-        servicePointId: 1,
-        productId: 1,
+        servicePointId: '1',
+        productId: '1',
         type: MovementType.purchase,
         zone: StockZone.warehouse,
         quantity: Quantity.fromInt(1),
@@ -56,10 +56,10 @@ void main() {
     );
     registerFallbackValue(
       RecordSaleParams(
-        servicePointId: 1,
+        servicePointId: '1',
         lines: [
           RecordSaleLineParams(
-            productId: 1,
+            productId: '1',
             quantity: Quantity.fromInt(1),
             totalCost: Money.parse('10.00'),
           ),
@@ -79,8 +79,8 @@ void main() {
   group('RegisterMovementUseCase', () {
     test('convierte empaques a unidad base con aritmética exacta (4 cajas = 96 pza)', () async {
       final expected = Movement(
-        id: 10,
-        servicePointId: 1,
+        id: '10',
+        servicePointId: '1',
         productId: soda.id,
         type: MovementType.purchase,
         zone: StockZone.warehouse,
@@ -93,7 +93,7 @@ void main() {
 
       final result = await registerUseCase(
         RegisterMovementRequest(
-          servicePointId: 1,
+          servicePointId: '1',
           product: soda,
           type: MovementType.purchase,
           zone: StockZone.warehouse,
@@ -114,20 +114,20 @@ void main() {
 
     test('usa la presentación seleccionada cuando el producto tiene múltiples empaques', () async {
       final multiPackSoda = Product(
-        id: 3,
-        categoryId: 1,
+        id: '3',
+        categoryId: '1',
         name: 'Refresco',
         baseUnit: 'pza',
         packages: [
           ProductPackage(
-            id: 1,
-            packageId: 1,
+            id: '1',
+            packageId: '1',
             name: 'Caja 24',
             quantityPerPackage: Quantity.fromInt(24),
           ),
           ProductPackage(
-            id: 2,
-            packageId: 2,
+            id: '2',
+            packageId: '2',
             name: 'Reja 8',
             quantityPerPackage: Quantity.fromInt(8),
           ),
@@ -135,14 +135,14 @@ void main() {
       );
       when(
         () => repository.getProductStock(
-          servicePointId: 1,
+          servicePointId: '1',
           productId: multiPackSoda.id,
         ),
       ).thenAnswer(
         (_) async => Success(
           PointStock(
-            id: 1,
-            servicePointId: 1,
+            id: '1',
+            servicePointId: '1',
             productId: multiPackSoda.id,
             warehouseStock: Quantity.fromInt(48),
             salesStock: Quantity.zero,
@@ -152,8 +152,8 @@ void main() {
       when(() => repository.recordMovement(any())).thenAnswer(
         (_) async => Success(
           Movement(
-            id: 11,
-            servicePointId: 1,
+            id: '11',
+            servicePointId: '1',
             productId: multiPackSoda.id,
             type: MovementType.transferToSales,
             zone: StockZone.sales,
@@ -165,7 +165,7 @@ void main() {
 
       final result = await registerUseCase(
         RegisterMovementRequest(
-          servicePointId: 1,
+          servicePointId: '1',
           product: multiPackSoda,
           type: MovementType.transferToSales,
           zone: StockZone.sales,
@@ -186,7 +186,7 @@ void main() {
     test('rechaza decimales cuando el producto no los permite', () async {
       final result = await registerUseCase(
         RegisterMovementRequest(
-          servicePointId: 1,
+          servicePointId: '1',
           product: soda,
           type: MovementType.purchase,
           zone: StockZone.warehouse,
@@ -203,7 +203,7 @@ void main() {
     test('exige motivo obligatorio en ajuste manual', () async {
       final result = await registerUseCase(
         RegisterMovementRequest(
-          servicePointId: 1,
+          servicePointId: '1',
           product: tortillas,
           type: MovementType.adjustment,
           zone: StockZone.warehouse,
@@ -219,12 +219,13 @@ void main() {
 
     test('rechaza traspaso o venta cuando no hay stock suficiente en la zona origen', () async {
       when(
-        () => repository.getProductStock(servicePointId: 1, productId: soda.id),
+        () =>
+            repository.getProductStock(servicePointId: '1', productId: soda.id),
       ).thenAnswer(
         (_) async => Success(
           PointStock(
-            id: 1,
-            servicePointId: 1,
+            id: '1',
+            servicePointId: '1',
             productId: soda.id,
             warehouseStock: Quantity.fromInt(10),
             salesStock: Quantity.fromInt(2),
@@ -234,7 +235,7 @@ void main() {
 
       final result = await registerUseCase(
         RegisterMovementRequest(
-          servicePointId: 1,
+          servicePointId: '1',
           product: soda,
           type: MovementType.transferToSales,
           zone: StockZone.sales,
@@ -254,13 +255,15 @@ void main() {
       'valida stock agregado y calcula subtotales exactos por línea',
       () async {
         when(
-          () =>
-              repository.getProductStock(servicePointId: 1, productId: soda.id),
+          () => repository.getProductStock(
+            servicePointId: '1',
+            productId: soda.id,
+          ),
         ).thenAnswer(
           (_) async => Success(
             PointStock(
-              id: 1,
-              servicePointId: 1,
+              id: '1',
+              servicePointId: '1',
               productId: soda.id,
               warehouseStock: Quantity.zero,
               salesStock: Quantity.fromInt(5),
@@ -269,14 +272,14 @@ void main() {
         );
         when(
           () => repository.getProductStock(
-            servicePointId: 1,
+            servicePointId: '1',
             productId: tortillas.id,
           ),
         ).thenAnswer(
           (_) async => Success(
             PointStock(
-              id: 2,
-              servicePointId: 1,
+              id: '2',
+              servicePointId: '1',
               productId: tortillas.id,
               warehouseStock: Quantity.zero,
               salesStock: Quantity.parse('2'),
@@ -284,8 +287,8 @@ void main() {
           ),
         );
         final movement = Movement(
-          id: 1,
-          servicePointId: 1,
+          id: '1',
+          servicePointId: '1',
           productId: soda.id,
           type: MovementType.sale,
           zone: StockZone.sales,
@@ -298,8 +301,8 @@ void main() {
 
         final result = await registerSaleUseCase(
           RegisterSaleRequest(
-            servicePointId: 1,
-            personId: 7,
+            servicePointId: '1',
+            personId: '7',
             lines: [
               RegisterSaleLineRequest(
                 product: soda,
@@ -326,7 +329,7 @@ void main() {
         final captured =
             verify(() => repository.recordSale(captureAny())).captured.single
                 as RecordSaleParams;
-        expect(captured.personId, 7);
+        expect(captured.personId, '7');
         expect(captured.note, 'Mostrador');
         expect(captured.lines, hasLength(3));
         expect(captured.lines[2].quantity, Quantity.parse('1.25'));
@@ -338,13 +341,15 @@ void main() {
       'rechaza venta si el stock agregado en Venta es insuficiente',
       () async {
         when(
-          () =>
-              repository.getProductStock(servicePointId: 1, productId: soda.id),
+          () => repository.getProductStock(
+            servicePointId: '1',
+            productId: soda.id,
+          ),
         ).thenAnswer(
           (_) async => Success(
             PointStock(
-              id: 1,
-              servicePointId: 1,
+              id: '1',
+              servicePointId: '1',
               productId: soda.id,
               warehouseStock: Quantity.zero,
               salesStock: Quantity.fromInt(2),
@@ -354,7 +359,7 @@ void main() {
 
         final result = await registerSaleUseCase(
           RegisterSaleRequest(
-            servicePointId: 1,
+            servicePointId: '1',
             lines: [
               RegisterSaleLineRequest(
                 product: soda,
@@ -381,7 +386,7 @@ void main() {
       () async {
         final empty = await registerSaleUseCase(
           RegisterSaleRequest(
-            servicePointId: 1,
+            servicePointId: '1',
             lines: const [],
             createdAt: DateTime(2026),
           ),
@@ -390,7 +395,7 @@ void main() {
 
         final decimals = await registerSaleUseCase(
           RegisterSaleRequest(
-            servicePointId: 1,
+            servicePointId: '1',
             lines: [
               RegisterSaleLineRequest(
                 product: soda,
@@ -411,14 +416,14 @@ void main() {
     test('no genera movimiento si el conteo coincide con el sistema', () async {
       when(
         () => repository.getProductStock(
-          servicePointId: 1,
+          servicePointId: '1',
           productId: tortillas.id,
         ),
       ).thenAnswer(
         (_) async => Success(
           PointStock(
-            id: 1,
-            servicePointId: 1,
+            id: '1',
+            servicePointId: '1',
             productId: tortillas.id,
             warehouseStock: Quantity.parse('3.5'),
             salesStock: Quantity.zero,
@@ -428,7 +433,7 @@ void main() {
 
       final result = await physicalCountUseCase(
         PhysicalCountRequest(
-          servicePointId: 1,
+          servicePointId: '1',
           product: tortillas,
           zone: StockZone.warehouse,
           countedQuantity: Quantity.parse('3.5'),
@@ -445,13 +450,15 @@ void main() {
       'genera MERMA cuando hay faltante y recordShortageAsWaste es true',
       () async {
         when(
-          () =>
-              repository.getProductStock(servicePointId: 1, productId: soda.id),
+          () => repository.getProductStock(
+            servicePointId: '1',
+            productId: soda.id,
+          ),
         ).thenAnswer(
           (_) async => Success(
             PointStock(
-              id: 1,
-              servicePointId: 1,
+              id: '1',
+              servicePointId: '1',
               productId: soda.id,
               warehouseStock: Quantity.fromInt(20),
               salesStock: Quantity.fromInt(10),
@@ -461,8 +468,8 @@ void main() {
         when(() => repository.recordMovement(any())).thenAnswer(
           (_) async => Success(
             Movement(
-              id: 99,
-              servicePointId: 1,
+              id: '99',
+              servicePointId: '1',
               productId: soda.id,
               type: MovementType.waste,
               zone: StockZone.sales,
@@ -476,7 +483,7 @@ void main() {
 
         final result = await physicalCountUseCase(
           PhysicalCountRequest(
-            servicePointId: 1,
+            servicePointId: '1',
             product: soda,
             zone: StockZone.sales,
             countedQuantity: Quantity.fromInt(7),

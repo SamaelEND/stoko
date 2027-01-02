@@ -1,7 +1,7 @@
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/utils/text_normalizer.dart';
-import '../../../catalogs/domain/utils/category_code_generator.dart';
+import '../../../inventory/domain/utils/category_code_generator.dart';
 import '../entities/expense_category.dart';
 import '../repositories/expenses_repository.dart';
 

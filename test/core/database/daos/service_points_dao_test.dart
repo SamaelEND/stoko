@@ -65,7 +65,7 @@ void main() {
           CreateServicePointDaoParams(
             name: 'Inválido',
             startDate: DateTime(2026, 12, 1),
-            originPointId: 999,
+            originPointId: '999',
           ),
         ),
         throwsA(isA<Exception>()),

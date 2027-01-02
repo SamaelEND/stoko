@@ -21,15 +21,15 @@ final class RecordMovementDaoParams extends Equatable {
     required this.createdAt,
   });
 
-  final int servicePointId;
-  final int productId;
-  final int? variantId;
+  final String servicePointId;
+  final String productId;
+  final String? variantId;
   final String? variantLabel;
 
   /// ID de variante usado para consultar/actualizar `point_stocks` (`null` si el
   /// stock se controla a nivel de producto base).
-  final int? stockVariantId;
-  final int? personId;
+  final String? stockVariantId;
+  final String? personId;
   final MovementType type;
   final StockZone zone;
   final int quantityThousandths;
@@ -68,10 +68,10 @@ final class RecordSaleLineDaoParams extends Equatable {
     required this.totalCostCents,
   });
 
-  final int productId;
-  final int? variantId;
+  final String productId;
+  final String? variantId;
   final String? variantLabel;
-  final int? stockVariantId;
+  final String? stockVariantId;
   final int quantityThousandths;
   final int totalCostCents;
 
@@ -95,8 +95,8 @@ final class RecordSaleDaoParams extends Equatable {
     required this.createdAt,
   });
 
-  final int servicePointId;
-  final int? personId;
+  final String servicePointId;
+  final String? personId;
   final List<RecordSaleLineDaoParams> lines;
   final String? note;
   final DateTime createdAt;
@@ -119,11 +119,11 @@ final class MovementFilterDaoParams extends Equatable {
     this.limit,
   });
 
-  final int servicePointId;
-  final int? productId;
-  final int? personId;
-  final int? sessionId;
-  final int? shiftId;
+  final String servicePointId;
+  final String? productId;
+  final String? personId;
+  final String? sessionId;
+  final String? shiftId;
   final bool onlyWithoutSession;
   final MovementType? type;
   final DateTime? fromDate;
@@ -158,9 +158,9 @@ final class AllocateGeneralStockToVariantDaoParams extends Equatable {
     required this.createdAt,
   });
 
-  final int servicePointId;
-  final int productId;
-  final int targetVariantId;
+  final String servicePointId;
+  final String productId;
+  final String targetVariantId;
   final String targetVariantLabel;
   final StockZone sourceZone;
   final StockZone destinationZone;

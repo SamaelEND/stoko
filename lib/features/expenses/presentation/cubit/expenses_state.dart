@@ -32,12 +32,12 @@ final class ExpensesState extends Equatable {
   });
 
   final ExpensesStatus status;
-  final int? servicePointId;
+  final String? servicePointId;
   final String? timezoneId;
   final PeriodFilter period;
-  final Set<int> selectedCategoryIds;
-  final Set<int> selectedPersonIds;
-  final Set<int> selectedSessionIds;
+  final Set<String> selectedCategoryIds;
+  final Set<String> selectedPersonIds;
+  final Set<String> selectedSessionIds;
   final String searchText;
   final List<Expense> expenses;
   final ExpenseSummary? summary;
@@ -74,14 +74,14 @@ final class ExpensesState extends Equatable {
   }
 
   /// Persona del turno abierto para preseleccionar "Registró".
-  int? get suggestedRegisteredByPersonId => openWorkShift?.personId;
+  String? get suggestedRegisteredByPersonId => openWorkShift?.personId;
 
   /// Construye los parámetros de consulta resolviendo el período en la zona del punto.
   ExpenseFilterParams toFilterParams({DateTime? now}) {
     final range = period.resolveRange(now: now, timezoneId: timezoneId);
     final query = searchText.trim();
     return ExpenseFilterParams(
-      servicePointId: servicePointId ?? 0,
+      servicePointId: servicePointId ?? '',
       categoryIds: selectedCategoryIds,
       personIds: selectedPersonIds,
       sessionIds: selectedSessionIds,
@@ -93,14 +93,14 @@ final class ExpensesState extends Equatable {
 
   ExpensesState copyWith({
     ExpensesStatus? status,
-    int? servicePointId,
+    String? servicePointId,
     bool clearServicePointId = false,
     String? timezoneId,
     bool clearTimezoneId = false,
     PeriodFilter? period,
-    Set<int>? selectedCategoryIds,
-    Set<int>? selectedPersonIds,
-    Set<int>? selectedSessionIds,
+    Set<String>? selectedCategoryIds,
+    Set<String>? selectedPersonIds,
+    Set<String>? selectedSessionIds,
     String? searchText,
     List<Expense>? expenses,
     ExpenseSummary? summary,

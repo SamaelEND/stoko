@@ -28,7 +28,7 @@ Future<({AppDatabase db, ExpensesCubit cubit})> _seedEnv() async {
     createExpenseCategory: CreateExpenseCategoryUseCase(repo),
     updateExpenseCategory: UpdateExpenseCategoryUseCase(repo),
   );
-  await cubit.loadForServicePoint(1);
+  await cubit.loadForServicePoint('1');
   return (db: db, cubit: cubit);
 }
 
@@ -60,16 +60,13 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        find.text(
-          'Combustible, fletes, estacionamiento y viáticos de traslado.',
-        ),
+        find.text('Renta, luz, agua, internet y servicios contratados.'),
         findsOneWidget,
       );
 
-      await tester.enterText(find.byType(TextField).first, 'combustible');
+      await tester.enterText(find.byType(TextField).first, 'internet');
       await tester.pumpAndSettle();
-      expect(find.text('Transporte'), findsOneWidget);
-      expect(find.text('Insumos'), findsNothing);
+      expect(find.text('Servicios'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
@@ -140,8 +137,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.text('Insumos'), findsOneWidget);
-      expect(find.text('Transporte'), findsOneWidget);
+      expect(find.text('Servicios'), findsOneWidget);
     },
   );
 

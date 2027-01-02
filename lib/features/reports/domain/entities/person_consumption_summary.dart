@@ -1,8 +1,8 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/value_objects/quantity.dart';
-import '../../../catalogs/domain/entities/person.dart';
-import '../../../catalogs/domain/entities/product.dart';
+import '../../../people/domain/entities/person.dart';
+import '../../../inventory/domain/entities/product.dart';
 
 /// Detalle de consumo interno de un producto por una persona.
 final class PersonConsumptionItem extends Equatable {

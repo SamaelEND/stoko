@@ -19,10 +19,10 @@ final class MovementSummaryFilterDaoParams extends Equatable {
     this.type,
   });
 
-  final int servicePointId;
-  final int? categoryId;
-  final int? productId;
-  final int? personId;
+  final String servicePointId;
+  final String? categoryId;
+  final String? productId;
+  final String? personId;
   final MovementType? type;
 
   @override
@@ -44,7 +44,7 @@ final class MovementAggregateRow extends Equatable {
     required this.totalCostCents,
   });
 
-  final int productId;
+  final String productId;
   final MovementType type;
   final bool isPositive;
   final int totalQuantityThousandths;
@@ -67,8 +67,8 @@ final class PersonConsumptionRow extends Equatable {
     required this.totalQuantityThousandths,
   });
 
-  final int personId;
-  final int productId;
+  final String personId;
+  final String productId;
   final int totalQuantityThousandths;
 
   @override
@@ -95,9 +95,9 @@ final class CreateReconciliationSnapshotDaoParams extends Equatable {
     required this.createdAt,
   });
 
-  final int servicePointId;
-  final int? categoryId;
-  final int? productId;
+  final String servicePointId;
+  final String? categoryId;
+  final String? productId;
   final String countTarget;
   final String scopeLabel;
   final String baseUnit;
@@ -144,20 +144,20 @@ class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
   ) async {
     final whereClauses = <String>['m.service_point_id = ?'];
     final variables = <Variable<Object>>[
-      Variable.withInt(filter.servicePointId),
+      Variable.withString(filter.servicePointId),
     ];
 
     if (filter.categoryId != null) {
       whereClauses.add('p.category_id = ?');
-      variables.add(Variable.withInt(filter.categoryId!));
+      variables.add(Variable.withString(filter.categoryId!));
     }
     if (filter.productId != null) {
       whereClauses.add('m.product_id = ?');
-      variables.add(Variable.withInt(filter.productId!));
+      variables.add(Variable.withString(filter.productId!));
     }
     if (filter.personId != null) {
       whereClauses.add('m.person_id = ?');
-      variables.add(Variable.withInt(filter.personId!));
+      variables.add(Variable.withString(filter.personId!));
     }
     if (filter.type != null) {
       whereClauses.add('m.type = ?');
@@ -188,7 +188,7 @@ class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
     return rows
         .map(
           (row) => MovementAggregateRow(
-            productId: row.read<int>('product_id'),
+            productId: row.read<String>('product_id'),
             type: MovementType.fromDbValue(row.read<String>('type')),
             isPositive: row.read<bool>('is_positive'),
             totalQuantityThousandths: row.read<int>(
@@ -202,11 +202,11 @@ class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
 
   /// Suma consumo interno agrupado por persona y producto.
   Future<List<PersonConsumptionRow>> getConsumptionByPerson({
-    required int servicePointId,
-    int? personId,
-    int? sessionId,
-    Set<int>? sessionIds,
-    Set<int>? shiftIds,
+    required String servicePointId,
+    String? personId,
+    String? sessionId,
+    Set<String>? sessionIds,
+    Set<String>? shiftIds,
     bool onlyWithoutSession = false,
   }) async {
     final whereClauses = <String>[
@@ -215,16 +215,16 @@ class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
       'm.type = ?',
     ];
     final variables = <Variable<Object>>[
-      Variable.withInt(servicePointId),
+      Variable.withString(servicePointId),
       Variable.withString(MovementType.internalUse.dbValue),
     ];
 
     if (personId != null) {
       whereClauses.add('m.person_id = ?');
-      variables.add(Variable.withInt(personId));
+      variables.add(Variable.withString(personId));
     }
-    final effectiveSessionIds = <int>{...?sessionIds, ?sessionId};
-    final effectiveShiftIds = <int>{...?shiftIds};
+    final effectiveSessionIds = <String>{...?sessionIds, ?sessionId};
+    final effectiveShiftIds = <String>{...?shiftIds};
     final scopeClauses = <String>[];
     if (onlyWithoutSession) {
       scopeClauses.add('m.session_id IS NULL');
@@ -236,7 +236,7 @@ class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
       ).join(', ');
       scopeClauses.add('m.session_id IN ($placeholders)');
       for (final id in effectiveSessionIds) {
-        variables.add(Variable.withInt(id));
+        variables.add(Variable.withString(id));
       }
     }
     if (effectiveShiftIds.isNotEmpty) {
@@ -246,7 +246,7 @@ class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
       ).join(', ');
       scopeClauses.add('m.shift_id IN ($placeholders)');
       for (final id in effectiveShiftIds) {
-        variables.add(Variable.withInt(id));
+        variables.add(Variable.withString(id));
       }
     }
     if (scopeClauses.isNotEmpty) {
@@ -275,8 +275,8 @@ class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
     return rows
         .map(
           (row) => PersonConsumptionRow(
-            personId: row.read<int>('person_id'),
-            productId: row.read<int>('product_id'),
+            personId: row.read<String>('person_id'),
+            productId: row.read<String>('product_id'),
             totalQuantityThousandths: row.read<int>(
               'total_quantity_thousandths',
             ),
@@ -313,7 +313,7 @@ class ReportsDao extends DatabaseAccessor<AppDatabase> with _$ReportsDaoMixin {
 
   /// Lista el historial de cuadres de un punto de servicio del más reciente al más antiguo.
   Future<List<ReconciliationSnapshotData>> getReconciliationSnapshots(
-    int servicePointId,
+    String servicePointId,
   ) {
     return (select(reconciliationSnapshots)
           ..where((t) => t.servicePointId.equals(servicePointId))

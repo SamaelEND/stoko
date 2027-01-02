@@ -2,8 +2,8 @@ import 'package:decimal/decimal.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/value_objects/quantity.dart';
-import '../../../catalogs/domain/entities/product.dart';
-import '../../../catalogs/domain/entities/product_variant.dart';
+import 'product.dart';
+import 'product_variant.dart';
 
 /// Saldo en Bodega y Venta de una variante específica dentro de un punto.
 final class VariantStockBalance extends Equatable {
@@ -44,7 +44,7 @@ final class InventoryItem extends Equatable {
   final bool hasPointStock;
 
   /// Saldos por variante (`variantId -> saldo`) cuando el producto maneja existencias por variante.
-  final Map<int, VariantStockBalance> variantStocks;
+  final Map<String, VariantStockBalance> variantStocks;
 
   /// Saldo general (`variantId == null`) en Bodega antes de repartirse a variantes.
   final Quantity? baseWarehouseStock;
@@ -68,11 +68,11 @@ final class InventoryItem extends Equatable {
   Quantity get totalStock => warehouseStock + salesStock;
 
   /// Saldo propio en Bodega de una variante específica (sin mezclar con General ni totales).
-  Quantity variantWarehouseStock(int variantId) =>
+  Quantity variantWarehouseStock(String variantId) =>
       variantStocks[variantId]?.warehouseStock ?? Quantity.zero;
 
   /// Saldo propio en Venta de una variante específica (sin mezclar con General ni totales).
-  Quantity variantSalesStock(int variantId) =>
+  Quantity variantSalesStock(String variantId) =>
       variantStocks[variantId]?.salesStock ?? Quantity.zero;
 
   /// Devuelve el saldo en Venta operable en Ventas: si `trackStockByVariant` está

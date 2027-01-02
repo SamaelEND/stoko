@@ -12,7 +12,7 @@ class GetMovementLogUseCase {
   final ReportsRepository _repository;
 
   Future<Result<List<MovementLogEntry>>> call(MovementLogFilterParams filter) {
-    if (filter.servicePointId <= 0) {
+    if (filter.servicePointId.trim().isEmpty) {
       return Future.value(
         const FailureResult(
           ValidationFailure('Selecciona un punto de servicio válido.'),
@@ -29,14 +29,14 @@ class GetConsumptionByPersonUseCase {
   final ReportsRepository _repository;
 
   Future<Result<List<PersonConsumptionSummary>>> call({
-    required int servicePointId,
-    int? personId,
-    int? sessionId,
-    Set<int>? sessionIds,
-    Set<int>? shiftIds,
+    required String servicePointId,
+    String? personId,
+    String? sessionId,
+    Set<String>? sessionIds,
+    Set<String>? shiftIds,
     bool onlyWithoutSession = false,
   }) {
-    if (servicePointId <= 0) {
+    if (servicePointId.trim().isEmpty) {
       return Future.value(
         const FailureResult(
           ValidationFailure('Selecciona un punto de servicio válido.'),
@@ -60,10 +60,10 @@ class GetReconciliationReportUseCase {
   final ReportsRepository _repository;
 
   Future<Result<ReconciliationReport>> call({
-    required int servicePointId,
-    int? categoryId,
+    required String servicePointId,
+    String? categoryId,
   }) {
-    if (servicePointId <= 0) {
+    if (servicePointId.trim().isEmpty) {
       return Future.value(
         const FailureResult(
           ValidationFailure('Selecciona un punto de servicio válido.'),
@@ -82,8 +82,8 @@ class GetReconciliationSnapshotsUseCase {
 
   final ReportsRepository _repository;
 
-  Future<Result<List<ReconciliationSnapshot>>> call(int servicePointId) {
-    if (servicePointId <= 0) {
+  Future<Result<List<ReconciliationSnapshot>>> call(String servicePointId) {
+    if (servicePointId.trim().isEmpty) {
       return Future.value(
         const FailureResult(
           ValidationFailure('Selecciona un punto de servicio válido.'),
@@ -102,7 +102,7 @@ class SaveReconciliationSnapshotUseCase {
   Future<Result<ReconciliationSnapshot>> call(
     CreateReconciliationSnapshotParams params,
   ) {
-    if (params.servicePointId <= 0) {
+    if (params.servicePointId.trim().isEmpty) {
       return Future.value(
         const FailureResult(
           ValidationFailure('Selecciona un punto de servicio válido.'),

@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../utils/uuid_v7.dart';
 import 'expense_categories_table.dart';
 import 'people_table.dart';
 import 'service_points_table.dart';
@@ -24,21 +25,24 @@ import 'work_sessions_table.dart';
   columns: {#servicePointId, #personId},
 )
 class Expenses extends Table {
-  IntColumn get id => integer().autoIncrement()();
+  TextColumn get id => text().clientDefault(UuidV7.generate)();
   TextColumn get concept => text()();
   IntColumn get amountCents => integer()();
-  IntColumn get categoryId => integer().references(ExpenseCategories, #id)();
-  IntColumn get servicePointId => integer().references(ServicePoints, #id)();
+  TextColumn get categoryId => text().references(ExpenseCategories, #id)();
+  TextColumn get servicePointId => text().references(ServicePoints, #id)();
   @ReferenceName('expensesSpender')
-  IntColumn get personId => integer().nullable().references(People, #id)();
+  TextColumn get personId => text().nullable().references(People, #id)();
   @ReferenceName('expensesRegisteredBy')
-  IntColumn get registeredByPersonId =>
-      integer().nullable().references(People, #id)();
-  IntColumn get sessionId => integer().nullable().references(
+  TextColumn get registeredByPersonId =>
+      text().nullable().references(People, #id)();
+  TextColumn get sessionId => text().nullable().references(
     WorkSessions,
     #id,
     onDelete: KeyAction.setNull,
   )();
   TextColumn get note => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
 }

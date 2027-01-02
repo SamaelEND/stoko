@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../utils/uuid_v7.dart';
 import 'product_variants_table.dart';
 import 'products_table.dart';
 import 'service_points_table.dart';
@@ -11,10 +12,10 @@ import 'service_points_table.dart';
   columns: {#servicePointId, #productId},
 )
 class PointStocks extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get servicePointId => integer().references(ServicePoints, #id)();
-  IntColumn get productId => integer().references(Products, #id)();
-  IntColumn get variantId => integer().nullable().references(
+  TextColumn get id => text().clientDefault(UuidV7.generate)();
+  TextColumn get servicePointId => text().references(ServicePoints, #id)();
+  TextColumn get productId => text().references(Products, #id)();
+  TextColumn get variantId => text().nullable().references(
     ProductVariants,
     #id,
     onDelete: KeyAction.cascade,
@@ -23,4 +24,7 @@ class PointStocks extends Table {
       integer().withDefault(const Constant(0))();
   IntColumn get salesStockThousandths =>
       integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
 }

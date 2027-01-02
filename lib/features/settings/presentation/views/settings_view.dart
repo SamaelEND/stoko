@@ -7,7 +7,7 @@ import '../../../backup/presentation/cubit/backup_state.dart';
 import '../../../backup/presentation/views/backup_view.dart';
 import '../../../service_points/presentation/cubit/service_points_cubit.dart';
 import '../../../service_points/presentation/views/service_points_view.dart';
-import '../widgets/settings_appearance_view.dart';
+import 'settings_appearance_view.dart';
 import '../widgets/settings_desktop_overview.dart';
 import '../widgets/settings_sections.dart';
 

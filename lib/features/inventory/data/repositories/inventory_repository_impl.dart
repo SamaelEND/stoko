@@ -8,8 +8,8 @@ import '../../../../core/database/daos/service_points_dao.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/value_objects/quantity.dart';
-import '../../../catalogs/data/models/catalog_mappers.dart';
-import '../../../catalogs/data/models/variant_mappers.dart';
+import '../models/catalog_mappers.dart';
+import '../models/variant_mappers.dart';
 import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/movement.dart';
 import '../../domain/entities/point_stock.dart';
@@ -30,7 +30,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
 
   @override
   Future<Result<List<InventoryItem>>> getPointInventory(
-    int servicePointId,
+    String servicePointId,
   ) async {
     try {
       final variantsDao = _catalogsDao.attachedDatabase.variantsDao;
@@ -51,16 +51,17 @@ class InventoryRepositoryImpl implements InventoryRepository {
         VariantMappers.loadVariantsByProduct(variantsDao),
         VariantMappers.loadOptionalAttributeIdsByProduct(variantsDao),
       ).wait;
-      final packageNamesById = <int, String>{
+      final packageNamesById = <String, String>{
         for (final pkg in catalogPackages) pkg.id: pkg.name,
       };
 
-      final categoryNames = <int, String>{
+      final categoryNames = <String, String>{
         for (final category in categories) category.id: category.name,
       };
-      final baseStockByProduct = <int, PointStockData>{};
-      final variantStocksByProduct = <int, Map<int, VariantStockBalance>>{};
-      final productsWithAnyStock = <int>{};
+      final baseStockByProduct = <String, PointStockData>{};
+      final variantStocksByProduct =
+          <String, Map<String, VariantStockBalance>>{};
+      final productsWithAnyStock = <String>{};
       for (final stock in stocks) {
         productsWithAnyStock.add(stock.productId);
         if (stock.variantId == null) {
@@ -79,7 +80,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
           );
         }
       }
-      final packagesByProduct = <int, List<ProductPackageData>>{};
+      final packagesByProduct = <String, List<ProductPackageData>>{};
       for (final pkg in allPackages) {
         packagesByProduct.putIfAbsent(pkg.productId, () => []).add(pkg);
       }
@@ -143,9 +144,9 @@ class InventoryRepositoryImpl implements InventoryRepository {
 
   @override
   Future<Result<PointStock?>> getProductStock({
-    required int servicePointId,
-    required int productId,
-    int? variantId,
+    required String servicePointId,
+    required String productId,
+    String? variantId,
   }) async {
     try {
       final row = await _servicePointsDao.getProductStock(
@@ -163,7 +164,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
 
   @override
   Future<Result<List<Movement>>> getRecentMovements(
-    int servicePointId, {
+    String servicePointId, {
     int limit = 30,
   }) async {
     try {
@@ -230,8 +231,8 @@ class InventoryRepositoryImpl implements InventoryRepository {
 
   @override
   Future<Result<void>> consolidateVariantsToGeneral({
-    required int servicePointId,
-    required int productId,
+    required String servicePointId,
+    required String productId,
     required DateTime createdAt,
   }) async {
     try {

@@ -1,16 +1,16 @@
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../features/catalogs/data/repositories/catalogs_repository_impl.dart';
-import '../../features/catalogs/data/repositories/variants_repository_impl.dart';
-import '../../features/catalogs/domain/repositories/catalogs_repository.dart';
-import '../../features/catalogs/domain/repositories/variants_repository.dart';
-import '../../features/catalogs/domain/usecases/category_usecases.dart';
-import '../../features/catalogs/domain/usecases/package_usecases.dart';
-import '../../features/catalogs/domain/usecases/person_usecases.dart';
-import '../../features/catalogs/domain/usecases/product_usecases.dart';
-import '../../features/catalogs/domain/usecases/variant_usecases.dart';
-import '../../features/catalogs/presentation/cubit/catalogs_cubit.dart';
+import '../../features/inventory/data/repositories/catalogs_repository_impl.dart';
+import '../../features/inventory/data/repositories/variants_repository_impl.dart';
+import '../../features/inventory/domain/repositories/catalogs_repository.dart';
+import '../../features/inventory/domain/repositories/variants_repository.dart';
+import '../../features/inventory/domain/usecases/category_usecases.dart';
+import '../../features/inventory/domain/usecases/package_usecases.dart';
+import '../../features/people/domain/usecases/person_usecases.dart';
+import '../../features/inventory/domain/usecases/product_usecases.dart';
+import '../../features/inventory/domain/usecases/variant_usecases.dart';
+import '../../features/inventory/presentation/cubit/catalogs_cubit.dart';
 import '../database/daos/catalogs_dao.dart';
 import '../database/daos/variants_dao.dart';
 
@@ -139,6 +139,11 @@ void registerCatalogDependencies(GetIt getIt, SharedPreferences? preferences) {
       () => CreateVariantAttributeValueUseCase(getIt<VariantsRepository>()),
     );
   }
+  if (!getIt.isRegistered<GetVariantAttributeValueUsageUseCase>()) {
+    getIt.registerLazySingleton<GetVariantAttributeValueUsageUseCase>(
+      () => GetVariantAttributeValueUsageUseCase(getIt<VariantsRepository>()),
+    );
+  }
   if (!getIt.isRegistered<UpdateVariantAttributeValueUseCase>()) {
     getIt.registerLazySingleton<UpdateVariantAttributeValueUseCase>(
       () => UpdateVariantAttributeValueUseCase(getIt<VariantsRepository>()),
@@ -187,6 +192,8 @@ void registerCatalogDependencies(GetIt getIt, SharedPreferences? preferences) {
         updateVariantAttribute: getIt<UpdateVariantAttributeUseCase>(),
         createVariantAttributeValue:
             getIt<CreateVariantAttributeValueUseCase>(),
+        getVariantAttributeValueUsage:
+            getIt<GetVariantAttributeValueUsageUseCase>(),
         updateVariantAttributeValue:
             getIt<UpdateVariantAttributeValueUseCase>(),
         getVariantSkus: getIt<GetVariantSkusUseCase>(),

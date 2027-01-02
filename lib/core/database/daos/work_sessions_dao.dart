@@ -18,9 +18,9 @@ final class OpenWorkSessionDaoParams extends Equatable {
     required this.openedAt,
   });
 
-  final int servicePointId;
+  final String servicePointId;
   final String? description;
-  final int? operatorPersonId;
+  final String? operatorPersonId;
   final String? shiftLabel;
   final DateTime openedAt;
 
@@ -40,7 +40,7 @@ final class CloseWorkSessionDaoParams extends Equatable {
     required this.closedAt,
   });
 
-  final int sessionId;
+  final String sessionId;
   final DateTime closedAt;
 
   @override
@@ -55,8 +55,8 @@ final class SwitchWorkShiftDaoParams extends Equatable {
     required this.switchedAt,
   });
 
-  final int sessionId;
-  final int? personId;
+  final String sessionId;
+  final String? personId;
   final String? label;
   final DateTime switchedAt;
 
@@ -71,7 +71,7 @@ class WorkSessionsDao extends DatabaseAccessor<AppDatabase>
   WorkSessionsDao(super.db);
 
   /// Lista las sesiones de un punto de servicio de la más reciente a la más antigua.
-  Future<List<WorkSessionData>> getWorkSessions(int servicePointId) {
+  Future<List<WorkSessionData>> getWorkSessions(String servicePointId) {
     return (select(workSessions)
           ..where((table) => table.servicePointId.equals(servicePointId))
           ..orderBy([
@@ -82,7 +82,7 @@ class WorkSessionsDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// Obtiene la sesión abierta actual del punto, o `null` si no hay ninguna.
-  Future<WorkSessionData?> getOpenWorkSession(int servicePointId) {
+  Future<WorkSessionData?> getOpenWorkSession(String servicePointId) {
     return (select(workSessions)
           ..where(
             (table) =>
@@ -96,7 +96,7 @@ class WorkSessionsDao extends DatabaseAccessor<AppDatabase>
 
   /// Lista todos los turnos pertenecientes a las sesiones de un punto de servicio.
   Future<List<WorkShiftData>> getWorkShiftsByServicePoint(
-    int servicePointId,
+    String servicePointId,
   ) async {
     final query =
         select(workShifts).join([
@@ -115,7 +115,7 @@ class WorkSessionsDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// Obtiene el turno abierto actual de una sesión, o `null` si no existe.
-  Future<WorkShiftData?> getOpenWorkShift(int sessionId) {
+  Future<WorkShiftData?> getOpenWorkShift(String sessionId) {
     return (select(workShifts)
           ..where(
             (table) =>

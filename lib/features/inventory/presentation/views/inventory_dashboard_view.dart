@@ -11,10 +11,10 @@ import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/presentation/widgets/smart_search_bar.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/responsive.dart';
-import '../../../catalogs/domain/entities/person.dart';
-import '../../../catalogs/domain/utils/product_sku_generator.dart';
-import '../../../catalogs/presentation/cubit/catalogs_cubit.dart';
-import '../../../catalogs/presentation/cubit/catalogs_state.dart';
+import '../../../people/domain/entities/person.dart';
+import '../../domain/utils/product_sku_generator.dart';
+import '../cubit/catalogs_cubit.dart';
+import '../cubit/catalogs_state.dart';
 import '../../../service_points/domain/entities/service_point.dart';
 import '../../../service_points/presentation/cubit/service_points_cubit.dart';
 import '../../../service_points/presentation/cubit/service_points_state.dart';
@@ -22,11 +22,11 @@ import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/movement_type.dart';
 import '../cubit/inventory_cubit.dart';
 import '../cubit/inventory_state.dart';
-import '../widgets/inventory_detail_sheet.dart';
-import '../widgets/inventory_filter_anchor.dart';
-import '../widgets/inventory_product_card.dart';
-import '../widgets/inventory_sheet_actions.dart';
-import '../widgets/inventory_stock_table.dart';
+import '../widgets/stock/inventory_detail_sheet.dart';
+import '../widgets/stock/inventory_filter_anchor.dart';
+import '../widgets/stock/inventory_product_card.dart';
+import '../widgets/stock/inventory_sheet_actions.dart';
+import '../widgets/stock/inventory_stock_table.dart';
 
 /// Dashboard operativo del Punto de Servicio activo (Bodega / Venta + hojas rápidas).
 class InventoryDashboardView extends StatefulWidget {
@@ -50,10 +50,10 @@ class InventoryDashboardView extends StatefulWidget {
 class _InventoryDashboardViewState extends State<InventoryDashboardView> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
-  Set<int> _selectedCategoryIds = const {};
+  Set<String> _selectedCategoryIds = const {};
   InventoryStockFilter _stockFilter = InventoryStockFilter.inPoint;
-  int? _localPointId;
-  int? _loadedPointId;
+  String? _localPointId;
+  String? _loadedPointId;
 
   @override
   void dispose() {

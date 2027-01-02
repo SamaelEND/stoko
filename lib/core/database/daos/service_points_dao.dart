@@ -28,7 +28,7 @@ final class CreateServicePointDaoParams extends Equatable {
   final DateTime? endDate;
   final ServicePointStatus status;
   final String timezone;
-  final int? originPointId;
+  final String? originPointId;
 
   @override
   List<Object?> get props => [
@@ -48,7 +48,7 @@ final class CarryOverStockDaoItem extends Equatable {
     required this.salesStockThousandths,
   });
 
-  final int productId;
+  final String productId;
   final int warehouseStockThousandths;
   final int salesStockThousandths;
 
@@ -72,7 +72,7 @@ final class CreateServicePointWithCarryOverDaoParams extends Equatable {
   final String name;
   final DateTime startDate;
   final String timezone;
-  final int? originPointId;
+  final String? originPointId;
   final List<CarryOverStockDaoItem> carryOverItems;
 
   @override
@@ -93,7 +93,7 @@ final class UpdateServicePointDaoParams extends Equatable {
     this.endDate,
   });
 
-  final int id;
+  final String id;
   final String name;
   final DateTime startDate;
   final DateTime? endDate;
@@ -105,7 +105,7 @@ final class UpdateServicePointDaoParams extends Equatable {
 final class CloseServicePointDaoParams extends Equatable {
   const CloseServicePointDaoParams({required this.id, required this.endDate});
 
-  final int id;
+  final String id;
   final DateTime endDate;
 
   @override
@@ -134,7 +134,7 @@ class ServicePointsDao extends DatabaseAccessor<AppDatabase>
     return query.get();
   }
 
-  Future<ServicePointData?> getServicePointById(int id) {
+  Future<ServicePointData?> getServicePointById(String id) {
     return (select(
       servicePoints,
     )..where((table) => table.id.equals(id))).getSingleOrNull();
@@ -273,7 +273,7 @@ class ServicePointsDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
-  Future<List<PointStockData>> getStocksByServicePoint(int servicePointId) {
+  Future<List<PointStockData>> getStocksByServicePoint(String servicePointId) {
     return (select(pointStocks)
           ..where((table) => table.servicePointId.equals(servicePointId))
           ..orderBy([(table) => OrderingTerm.asc(table.productId)]))
@@ -281,9 +281,9 @@ class ServicePointsDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<PointStockData?> getProductStock({
-    required int servicePointId,
-    required int productId,
-    int? variantId,
+    required String servicePointId,
+    required String productId,
+    String? variantId,
   }) {
     return (select(pointStocks)..where(
           (table) =>

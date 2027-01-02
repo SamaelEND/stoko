@@ -25,14 +25,14 @@ final class Movement extends Equatable {
     required this.createdAt,
   });
 
-  final int id;
-  final int servicePointId;
-  final int productId;
-  final int? variantId;
+  final String id;
+  final String servicePointId;
+  final String productId;
+  final String? variantId;
   final String? variantLabel;
-  final int? personId;
-  final int? sessionId;
-  final int? shiftId;
+  final String? personId;
+  final String? sessionId;
+  final String? shiftId;
   final MovementType type;
   final StockZone zone;
   final Quantity quantity;
@@ -44,16 +44,16 @@ final class Movement extends Equatable {
   final DateTime createdAt;
 
   Movement copyWith({
-    int? id,
-    int? servicePointId,
-    int? productId,
-    int? variantId,
+    String? id,
+    String? servicePointId,
+    String? productId,
+    String? variantId,
     String? variantLabel,
-    int? personId,
+    String? personId,
     bool clearPersonId = false,
-    int? sessionId,
+    String? sessionId,
     bool clearSessionId = false,
-    int? shiftId,
+    String? shiftId,
     bool clearShiftId = false,
     MovementType? type,
     StockZone? zone,

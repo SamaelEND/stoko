@@ -7,7 +7,7 @@ import '../tables/packages_table.dart';
 import '../tables/people_table.dart';
 import '../tables/product_packages_table.dart';
 import '../tables/products_table.dart';
-import '../../../features/catalogs/domain/utils/product_sku_generator.dart';
+import '../../../features/inventory/domain/utils/product_sku_generator.dart';
 
 part 'catalogs_dao.g.dart';
 
@@ -37,7 +37,7 @@ final class UpdateCategoryDaoParams extends Equatable {
     required this.isActive,
   });
 
-  final int id;
+  final String id;
   final String code;
   final String name;
   final String? description;
@@ -70,7 +70,7 @@ final class UpdatePackageDaoParams extends Equatable {
     required this.isActive,
   });
 
-  final int id;
+  final String id;
   final String name;
   final String? description;
   final bool isActive;
@@ -85,7 +85,7 @@ final class ProductPackageDaoItem extends Equatable {
     required this.quantityPerPackageThousandths,
   });
 
-  final int packageId;
+  final String packageId;
   final int quantityPerPackageThousandths;
 
   @override
@@ -98,7 +98,7 @@ final class UpdateProductSalePriceDaoParams extends Equatable {
     this.salePriceCents,
   });
 
-  final int id;
+  final String id;
   final int? salePriceCents;
 
   @override
@@ -111,7 +111,7 @@ final class UpdateProductPackagesDaoParams extends Equatable {
     required this.packages,
   });
 
-  final int productId;
+  final String productId;
   final List<ProductPackageDaoItem> packages;
 
   @override
@@ -128,7 +128,7 @@ final class CreateProductDaoParams extends Equatable {
     this.isActive = true,
   });
 
-  final int categoryId;
+  final String categoryId;
   final String sku;
   final String name;
   final String baseUnit;
@@ -157,8 +157,8 @@ final class UpdateProductDaoParams extends Equatable {
     required this.isActive,
   });
 
-  final int id;
-  final int categoryId;
+  final String id;
+  final String categoryId;
   final String sku;
   final String name;
   final String baseUnit;
@@ -203,7 +203,7 @@ final class UpdatePersonDaoParams extends Equatable {
     required this.isActive,
   });
 
-  final int id;
+  final String id;
   final String name;
   final String? alias;
   final bool canAttend;
@@ -230,7 +230,7 @@ class CatalogsDao extends DatabaseAccessor<AppDatabase>
     return query.get();
   }
 
-  Future<CategoryData?> getCategoryById(int id) {
+  Future<CategoryData?> getCategoryById(String id) {
     return (select(
       categories,
     )..where((table) => table.id.equals(id))).getSingleOrNull();
@@ -283,7 +283,7 @@ class CatalogsDao extends DatabaseAccessor<AppDatabase>
     return query.get();
   }
 
-  Future<PackageData?> getPackageById(int id) {
+  Future<PackageData?> getPackageById(String id) {
     return (select(
       packages,
     )..where((table) => table.id.equals(id))).getSingleOrNull();
@@ -315,7 +315,7 @@ class CatalogsDao extends DatabaseAccessor<AppDatabase>
 
   Future<List<ProductData>> getProducts({
     bool onlyActive = false,
-    int? categoryId,
+    String? categoryId,
   }) {
     final query = select(products)
       ..orderBy([(table) => OrderingTerm.asc(table.name)]);
@@ -328,7 +328,7 @@ class CatalogsDao extends DatabaseAccessor<AppDatabase>
     return query.get();
   }
 
-  Future<ProductData?> getProductById(int id) {
+  Future<ProductData?> getProductById(String id) {
     return (select(
       products,
     )..where((table) => table.id.equals(id))).getSingleOrNull();
@@ -345,7 +345,7 @@ class CatalogsDao extends DatabaseAccessor<AppDatabase>
     )..orderBy([(table) => OrderingTerm.asc(table.id)])).get();
   }
 
-  Future<List<ProductPackageData>> getProductPackages(int productId) {
+  Future<List<ProductPackageData>> getProductPackages(String productId) {
     return (select(productPackages)
           ..where((table) => table.productId.equals(productId))
           ..orderBy([(table) => OrderingTerm.asc(table.id)]))
@@ -428,7 +428,7 @@ class CatalogsDao extends DatabaseAccessor<AppDatabase>
     return query.get();
   }
 
-  Future<PersonData?> getPersonById(int id) {
+  Future<PersonData?> getPersonById(String id) {
     return (select(
       people,
     )..where((table) => table.id.equals(id))).getSingleOrNull();

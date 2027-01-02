@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart';
-import 'package:equatable/equatable.dart';
 
 import '../app_database.dart';
 import '../tables/product_optional_attributes_table.dart';
@@ -8,120 +7,11 @@ import '../tables/product_variants_table.dart';
 import '../tables/products_table.dart';
 import '../tables/variant_attribute_values_table.dart';
 import '../tables/variant_attributes_table.dart';
+import 'variants_dao_params.dart';
+
+export 'variants_dao_params.dart';
 
 part 'variants_dao.g.dart';
-
-final class CreateVariantAttributeDaoParams extends Equatable {
-  const CreateVariantAttributeDaoParams({
-    required this.name,
-    this.description,
-    this.isActive = true,
-  });
-
-  final String name;
-  final String? description;
-  final bool isActive;
-
-  @override
-  List<Object?> get props => [name, description, isActive];
-}
-
-final class UpdateVariantAttributeDaoParams extends Equatable {
-  const UpdateVariantAttributeDaoParams({
-    required this.id,
-    required this.name,
-    this.description,
-    required this.isActive,
-  });
-
-  final int id;
-  final String name;
-  final String? description;
-  final bool isActive;
-
-  @override
-  List<Object?> get props => [id, name, description, isActive];
-}
-
-final class CreateVariantAttributeValueDaoParams extends Equatable {
-  const CreateVariantAttributeValueDaoParams({
-    required this.attributeId,
-    required this.name,
-    this.isActive = true,
-  });
-
-  final int attributeId;
-  final String name;
-  final bool isActive;
-
-  @override
-  List<Object?> get props => [attributeId, name, isActive];
-}
-
-final class UpdateVariantAttributeValueDaoParams extends Equatable {
-  const UpdateVariantAttributeValueDaoParams({
-    required this.id,
-    required this.name,
-    required this.isActive,
-  });
-
-  final int id;
-  final String name;
-  final bool isActive;
-
-  @override
-  List<Object?> get props => [id, name, isActive];
-}
-
-final class ProductVariantDaoItem extends Equatable {
-  const ProductVariantDaoItem({
-    this.id,
-    required this.sku,
-    required this.label,
-    this.salePriceCents,
-    this.isActive = true,
-    this.attributeValueIds = const [],
-  });
-
-  final int? id;
-  final String sku;
-  final String label;
-  final int? salePriceCents;
-  final bool isActive;
-  final List<int> attributeValueIds;
-
-  @override
-  List<Object?> get props => [
-    id,
-    sku,
-    label,
-    salePriceCents,
-    isActive,
-    attributeValueIds,
-  ];
-}
-
-final class SaveProductVariantsDaoParams extends Equatable {
-  const SaveProductVariantsDaoParams({
-    required this.productId,
-    required this.trackStockByVariant,
-    required this.variants,
-    this.optionalAttributeIds = const [],
-  });
-
-  final int productId;
-  final bool trackStockByVariant;
-  final List<ProductVariantDaoItem> variants;
-  final List<int> optionalAttributeIds;
-
-  @override
-  List<Object?> get props => [
-    productId,
-    trackStockByVariant,
-    variants,
-    optionalAttributeIds,
-  ];
-}
 
 /// DAO dedicado al catálogo global de atributos/valores de variante y variantes por producto.
 @DriftAccessor(
@@ -151,7 +41,7 @@ class VariantsDao extends DatabaseAccessor<AppDatabase>
     return query.get();
   }
 
-  Future<VariantAttributeData?> getVariantAttributeById(int id) {
+  Future<VariantAttributeData?> getVariantAttributeById(String id) {
     return (select(
       variantAttributes,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
@@ -189,7 +79,7 @@ class VariantsDao extends DatabaseAccessor<AppDatabase>
   // --- Valores de atributos ---
 
   Future<List<VariantAttributeValueData>> getVariantAttributeValues({
-    int? attributeId,
+    String? attributeId,
     bool onlyActive = false,
   }) {
     final query = select(variantAttributeValues)
@@ -203,7 +93,7 @@ class VariantsDao extends DatabaseAccessor<AppDatabase>
     return query.get();
   }
 
-  Future<VariantAttributeValueData?> getVariantAttributeValueById(int id) {
+  Future<VariantAttributeValueData?> getVariantAttributeValueById(String id) {
     return (select(
       variantAttributeValues,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
@@ -221,20 +111,94 @@ class VariantsDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  /// Devuelve cuántas variantes y productos distintos usan un valor de atributo.
+  Future<({int variantCount, int productCount})> getVariantAttributeValueUsage(
+    String valueId,
+  ) async {
+    final links = await (select(
+      productVariantValues,
+    )..where((t) => t.attributeValueId.equals(valueId))).get();
+    if (links.isEmpty) {
+      return (variantCount: 0, productCount: 0);
+    }
+    final variantIds = links.map((l) => l.productVariantId).toSet();
+    final variants = await (select(
+      productVariants,
+    )..where((t) => t.id.isIn(variantIds))).get();
+    final productIds = variants.map((v) => v.productId).toSet();
+    return (variantCount: variants.length, productCount: productIds.length);
+  }
+
   Future<VariantAttributeValueData?> updateVariantAttributeValue(
     UpdateVariantAttributeValueDaoParams params,
-  ) async {
-    final updated =
-        await (update(
-          variantAttributeValues,
-        )..where((t) => t.id.equals(params.id))).write(
-          VariantAttributeValuesCompanion(
-            name: Value(params.name),
-            isActive: Value(params.isActive),
-          ),
-        );
-    if (updated == 0) return null;
-    return getVariantAttributeValueById(params.id);
+  ) {
+    return transaction(() async {
+      final current = await getVariantAttributeValueById(params.id);
+      if (current == null) return null;
+
+      final updated =
+          await (update(
+            variantAttributeValues,
+          )..where((t) => t.id.equals(params.id))).write(
+            VariantAttributeValuesCompanion(
+              name: Value(params.name),
+              isActive: Value(params.isActive),
+            ),
+          );
+      if (updated == 0) return null;
+
+      // Si cambió el nombre, propagar la etiqueta en `product_variants` sin
+      // alterar `movements.variant_label` para preservar la auditoría histórica.
+      if (current.name != params.name) {
+        final affectedLinks = await (select(
+          productVariantValues,
+        )..where((t) => t.attributeValueId.equals(params.id))).get();
+        final affectedVariantIds = affectedLinks
+            .map((l) => l.productVariantId)
+            .toSet();
+        if (affectedVariantIds.isNotEmpty) {
+          final allLinks = await (select(
+            productVariantValues,
+          )..where((t) => t.productVariantId.isIn(affectedVariantIds))).get();
+          final valueIds = allLinks.map((l) => l.attributeValueId).toSet();
+          final valueRows = await (select(
+            variantAttributeValues,
+          )..where((t) => t.id.isIn(valueIds))).get();
+          final attrIds = valueRows.map((v) => v.attributeId).toSet();
+          final attrRows = await (select(
+            variantAttributes,
+          )..where((t) => t.id.isIn(attrIds))).get();
+
+          final attrNameById = {for (final a in attrRows) a.id: a.name};
+          final valueById = {for (final v in valueRows) v.id: v};
+          final linksByVariant = <String, List<VariantAttributeValueData>>{};
+          for (final link in allLinks) {
+            final val = valueById[link.attributeValueId];
+            if (val != null) {
+              linksByVariant
+                  .putIfAbsent(link.productVariantId, () => [])
+                  .add(val);
+            }
+          }
+
+          for (final entry in linksByVariant.entries) {
+            final sorted = [...entry.value]
+              ..sort((a, b) {
+                final attrCmp = (attrNameById[a.attributeId] ?? '').compareTo(
+                  attrNameById[b.attributeId] ?? '',
+                );
+                return attrCmp != 0 ? attrCmp : a.name.compareTo(b.name);
+              });
+            final newLabel = sorted.map((v) => v.name).join(' · ');
+            await (update(productVariants)
+                  ..where((t) => t.id.equals(entry.key)))
+                .write(ProductVariantsCompanion(label: Value(newLabel)));
+          }
+        }
+      }
+
+      return getVariantAttributeValueById(params.id);
+    });
   }
 
   // --- Variantes por producto ---
@@ -251,7 +215,7 @@ class VariantsDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<List<ProductVariantData>> getVariantsForProduct(
-    int productId, {
+    String productId, {
     bool onlyActive = false,
   }) {
     final query = select(productVariants)
@@ -263,7 +227,7 @@ class VariantsDao extends DatabaseAccessor<AppDatabase>
     return query.get();
   }
 
-  Future<ProductVariantData?> getProductVariantById(int id) {
+  Future<ProductVariantData?> getProductVariantById(String id) {
     return (select(
       productVariants,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
@@ -277,7 +241,9 @@ class VariantsDao extends DatabaseAccessor<AppDatabase>
     return select(productOptionalAttributes).get();
   }
 
-  Future<List<int>> getOptionalAttributeIdsForProduct(int productId) async {
+  Future<List<String>> getOptionalAttributeIdsForProduct(
+    String productId,
+  ) async {
     final rows = await (select(
       productOptionalAttributes,
     )..where((t) => t.productId.equals(productId))).get();
@@ -285,7 +251,7 @@ class VariantsDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<List<ProductVariantValueData>> getValuesForVariants(
-    Iterable<int> variantIds,
+    Iterable<String> variantIds,
   ) {
     final ids = variantIds.toSet().toList(growable: false);
     if (ids.isEmpty) return Future.value(const []);
@@ -307,7 +273,7 @@ class VariantsDao extends DatabaseAccessor<AppDatabase>
   /// Activa o desactiva el control de existencias por variante de un producto
   /// sin alterar sus variantes ni atributos opcionales ya configurados.
   Future<void> setTrackStockByVariant({
-    required int productId,
+    required String productId,
     required bool enabled,
   }) async {
     await (update(products)..where((t) => t.id.equals(productId))).write(
@@ -352,10 +318,10 @@ class VariantsDao extends DatabaseAccessor<AppDatabase>
 
       final existing = await getVariantsForProduct(params.productId);
       final existingIds = existing.map((v) => v.id).toSet();
-      final retainedIds = <int>{};
+      final retainedIds = <String>{};
 
       for (final item in params.variants) {
-        late final int variantId;
+        late final String variantId;
         if (item.id != null && existingIds.contains(item.id)) {
           variantId = item.id!;
           retainedIds.add(variantId);
@@ -410,11 +376,11 @@ class VariantsDao extends DatabaseAccessor<AppDatabase>
       for (final removedId in removedIds) {
         final hasMovements = await customSelect(
           'SELECT 1 FROM movements WHERE variant_id = ? LIMIT 1;',
-          variables: [Variable.withInt(removedId)],
+          variables: [Variable.withString(removedId)],
         ).getSingleOrNull();
         final hasStock = await customSelect(
           'SELECT 1 FROM point_stocks WHERE variant_id = ? AND (warehouse_stock_thousandths != 0 OR sales_stock_thousandths != 0) LIMIT 1;',
-          variables: [Variable.withInt(removedId)],
+          variables: [Variable.withString(removedId)],
         ).getSingleOrNull();
 
         if (hasMovements != null || hasStock != null) {

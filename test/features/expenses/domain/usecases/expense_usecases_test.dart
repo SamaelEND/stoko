@@ -16,13 +16,13 @@ void main() {
   late _MockExpensesRepository repository;
 
   final sampleExpense = Expense(
-    id: 1,
+    id: '1',
     concept: 'Gasolina',
     amount: Money.parse('150.50'),
-    categoryId: 2,
+    categoryId: '2',
     categoryCode: 'TRA-001',
     categoryName: 'Transporte',
-    servicePointId: 3,
+    servicePointId: '3',
     createdAt: DateTime.utc(2026, 3, 11, 15),
   );
 
@@ -31,29 +31,29 @@ void main() {
       CreateExpenseParams(
         concept: 'Fallback',
         amount: Money.parse('1'),
-        categoryId: 1,
-        servicePointId: 1,
+        categoryId: '1',
+        servicePointId: '1',
         createdAt: DateTime(2026),
       ),
     );
     registerFallbackValue(
       UpdateExpenseParams(
-        id: 1,
+        id: '1',
         concept: 'Fallback',
         amount: Money.parse('1'),
-        categoryId: 1,
+        categoryId: '1',
       ),
     );
     registerFallbackValue(const CreateExpenseCategoryParams(name: 'Fallback'));
     registerFallbackValue(
       const UpdateExpenseCategoryParams(
-        id: 1,
+        id: '1',
         code: 'FAL-001',
         name: 'Fallback',
         isActive: true,
       ),
     );
-    registerFallbackValue(const ExpenseFilterParams(servicePointId: 1));
+    registerFallbackValue(const ExpenseFilterParams(servicePointId: '1'));
   });
 
   setUp(() {
@@ -70,8 +70,8 @@ void main() {
           CreateExpenseParams(
             concept: '   ',
             amount: Money.parse('10'),
-            categoryId: 1,
-            servicePointId: 1,
+            categoryId: '1',
+            servicePointId: '1',
             createdAt: DateTime.utc(2026),
           ),
         );
@@ -85,8 +85,8 @@ void main() {
           CreateExpenseParams(
             concept: 'Gasolina',
             amount: Money.parse('0'),
-            categoryId: 1,
-            servicePointId: 1,
+            categoryId: '1',
+            servicePointId: '1',
             createdAt: DateTime.utc(2026),
           ),
         );
@@ -96,8 +96,8 @@ void main() {
           CreateExpenseParams(
             concept: 'Gasolina',
             amount: Money.parse('10'),
-            categoryId: 0,
-            servicePointId: 1,
+            categoryId: '',
+            servicePointId: '1',
             createdAt: DateTime.utc(2026),
           ),
         );
@@ -107,8 +107,8 @@ void main() {
           CreateExpenseParams(
             concept: 'Gasolina',
             amount: Money.parse('10'),
-            categoryId: 1,
-            servicePointId: 0,
+            categoryId: '1',
+            servicePointId: '',
             createdAt: DateTime.utc(2026),
           ),
         );
@@ -127,8 +127,8 @@ void main() {
         CreateExpenseParams(
           concept: '  Gasolina  ',
           amount: Money.parse('150.50'),
-          categoryId: 2,
-          servicePointId: 3,
+          categoryId: '2',
+          servicePointId: '3',
           note: '   ',
           createdAt: DateTime.utc(2026, 3, 11, 15),
         ),
@@ -150,20 +150,20 @@ void main() {
 
       final invalidId = await useCase(
         UpdateExpenseParams(
-          id: 0,
+          id: '',
           concept: 'Gasolina',
           amount: Money.parse('10'),
-          categoryId: 1,
+          categoryId: '1',
         ),
       );
       expect(invalidId, isA<FailureResult<Expense>>());
 
       final negative = await useCase(
         UpdateExpenseParams(
-          id: 1,
+          id: '1',
           concept: 'Gasolina',
           amount: Money.parse('-5'),
-          categoryId: 1,
+          categoryId: '1',
         ),
       );
       expect(negative, isA<FailureResult<Expense>>());
@@ -177,10 +177,10 @@ void main() {
 
       final result = await useCase(
         UpdateExpenseParams(
-          id: 1,
+          id: '1',
           concept: '  Gasolina  ',
           amount: Money.parse('150.50'),
-          categoryId: 2,
+          categoryId: '2',
           note: '  Ruta  ',
         ),
       );
@@ -196,12 +196,12 @@ void main() {
   test('DeleteExpenseUseCase rechaza id inválido y delega válido', () async {
     final useCase = DeleteExpenseUseCase(repository);
 
-    expect(await useCase(0), isA<FailureResult<void>>());
+    expect(await useCase(''), isA<FailureResult<void>>());
     verifyNever(() => repository.deleteExpense(any()));
 
-    when(() => repository.deleteExpense(5))
+    when(() => repository.deleteExpense('5'))
         .thenAnswer((_) async => const Success(null));
-    expect(await useCase(5), isA<Success<void>>());
+    expect(await useCase('5'), isA<Success<void>>());
   });
 
   test('GetExpensesUseCase y GetExpenseSummaryUseCase validan punto', () async {
@@ -209,11 +209,11 @@ void main() {
     final summaryUseCase = GetExpenseSummaryUseCase(repository);
 
     expect(
-      await expensesUseCase(const ExpenseFilterParams(servicePointId: 0)),
+      await expensesUseCase(const ExpenseFilterParams(servicePointId: '')),
       isA<FailureResult<List<Expense>>>(),
     );
     expect(
-      await summaryUseCase(const ExpenseFilterParams(servicePointId: 0)),
+      await summaryUseCase(const ExpenseFilterParams(servicePointId: '')),
       isA<FailureResult<ExpenseSummary>>(),
     );
     verifyNever(() => repository.getExpenses(any()));
@@ -227,11 +227,11 @@ void main() {
     );
 
     expect(
-      await expensesUseCase(const ExpenseFilterParams(servicePointId: 1)),
+      await expensesUseCase(const ExpenseFilterParams(servicePointId: '1')),
       isA<Success<List<Expense>>>(),
     );
     expect(
-      await summaryUseCase(const ExpenseFilterParams(servicePointId: 1)),
+      await summaryUseCase(const ExpenseFilterParams(servicePointId: '1')),
       isA<Success<ExpenseSummary>>(),
     );
   });
@@ -242,7 +242,7 @@ void main() {
       when(() => repository.createExpenseCategory(any())).thenAnswer(
         (_) async => Success(
           ExpenseCategory(
-            id: 1,
+            id: '1',
             code: 'MAN-001',
             name: 'Mantenimiento General',
             createdAt: DateTime.utc(2026),
@@ -275,7 +275,7 @@ void main() {
         when(() => repository.createExpenseCategory(any())).thenAnswer(
           (_) async => Success(
             ExpenseCategory(
-              id: 1,
+              id: '1',
               code: 'MAN-001',
               name: 'Mantenimiento',
               createdAt: DateTime.utc(2026),
@@ -323,7 +323,7 @@ void main() {
       expect(
         await updateUseCase(
           const UpdateExpenseCategoryParams(
-            id: 1,
+            id: '1',
             code: '  ',
             name: 'Insumos',
             isActive: true,

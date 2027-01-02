@@ -21,8 +21,8 @@ final class CreateServicePointParams extends Equatable {
   final DateTime startDate;
   final String timezone;
   final CarryOverMode carryOverMode;
-  final int? originPointId;
-  final Set<int> selectedProductIds;
+  final String? originPointId;
+  final Set<String> selectedProductIds;
 
   @override
   List<Object?> get props => [
@@ -38,7 +38,7 @@ final class CreateServicePointParams extends Equatable {
 final class RenameServicePointParams extends Equatable {
   const RenameServicePointParams({required this.id, required this.name});
 
-  final int id;
+  final String id;
   final String name;
 
   @override
@@ -48,7 +48,7 @@ final class RenameServicePointParams extends Equatable {
 final class CloseServicePointParams extends Equatable {
   const CloseServicePointParams({required this.id, required this.endDate});
 
-  final int id;
+  final String id;
   final DateTime endDate;
 
   @override
@@ -64,9 +64,9 @@ final class OpenWorkSessionParams extends Equatable {
     required this.openedAt,
   });
 
-  final int servicePointId;
+  final String servicePointId;
   final String? description;
-  final int? operatorPersonId;
+  final String? operatorPersonId;
   final String? shiftLabel;
   final DateTime openedAt;
 
@@ -88,8 +88,8 @@ final class SwitchWorkShiftParams extends Equatable {
     required this.switchedAt,
   });
 
-  final int sessionId;
-  final int? personId;
+  final String sessionId;
+  final String? personId;
   final String? label;
   final DateTime switchedAt;
 
@@ -103,7 +103,7 @@ final class CloseWorkSessionParams extends Equatable {
     required this.closedAt,
   });
 
-  final int sessionId;
+  final String sessionId;
   final DateTime closedAt;
 
   @override
@@ -117,7 +117,7 @@ abstract interface class ServicePointsRepository {
   });
 
   Future<Result<List<CarryOverCandidate>>> getCarryOverCandidates(
-    int originPointId,
+    String originPointId,
   );
 
   Future<Result<ServicePoint>> createServicePoint(
@@ -132,13 +132,13 @@ abstract interface class ServicePointsRepository {
     CloseServicePointParams params,
   );
 
-  Future<int?> getActiveServicePointId();
+  Future<String?> getActiveServicePointId();
 
-  Future<void> setActiveServicePointId(int? servicePointId);
+  Future<void> setActiveServicePointId(String? servicePointId);
 
-  Future<Result<List<WorkSession>>> getWorkSessions(int servicePointId);
+  Future<Result<List<WorkSession>>> getWorkSessions(String servicePointId);
 
-  Future<Result<List<WorkShift>>> getWorkShifts(int servicePointId);
+  Future<Result<List<WorkShift>>> getWorkShifts(String servicePointId);
 
   Future<Result<WorkSession>> openWorkSession(OpenWorkSessionParams params);
 

@@ -10,9 +10,9 @@ import 'package:stoko/features/inventory/domain/entities/stock_zone.dart';
 void main() {
   late AppDatabase db;
   late MovementsDao dao;
-  late int pointId;
-  late int productId;
-  late int personId;
+  late String pointId;
+  late String productId;
+  late String personId;
 
   setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -252,7 +252,7 @@ void main() {
       await expectLater(
         () => dao.recordMovement(
           RecordMovementDaoParams(
-            servicePointId: 999,
+            servicePointId: '999',
             productId: productId,
             type: MovementType.purchase,
             zone: StockZone.warehouse,

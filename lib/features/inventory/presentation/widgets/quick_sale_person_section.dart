@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/presentation/widgets/smart_dropdown_field.dart';
 import '../../../../core/theme/app_tokens.dart';
-import '../../../catalogs/domain/entities/person.dart';
-import '../../../catalogs/domain/utils/product_sku_generator.dart';
+import '../../../people/domain/entities/person.dart';
+import '../../domain/utils/product_sku_generator.dart';
 
 /// Sección de asignación de personal para `QuickSaleSheet`.
 /// - En `Uso interno`: muestra selector `Operación` vs. `Personal`; al elegir
@@ -27,14 +27,14 @@ class QuickSalePersonSection extends StatelessWidget {
   final bool isInternalUse;
   final bool assignToPerson;
   final List<Person> people;
-  final int? selectedPersonId;
+  final String? selectedPersonId;
   final bool isSubmitting;
   final ValueChanged<bool> onAssignToPersonChanged;
-  final ValueChanged<int?> onPersonSelected;
+  final ValueChanged<String?> onPersonSelected;
   final VoidCallback? onGoToPeople;
 
-  List<DropdownMenuEntry<int?>> _filterEntries(
-    List<DropdownMenuEntry<int?>> entries,
+  List<DropdownMenuEntry<String?>> _filterEntries(
+    List<DropdownMenuEntry<String?>> entries,
     String filter,
   ) {
     if (filter.trim().isEmpty) return entries;
@@ -136,7 +136,7 @@ class QuickSalePersonSection extends StatelessWidget {
                 ),
               )
             else
-              SmartDropdownField<int?>(
+              SmartDropdownField<String?>(
                 label: 'Personal (buscar por nombre o alias)',
                 hintText: 'Ej. Juan, Memo...',
                 initialValue: selectedPersonId,
@@ -145,7 +145,7 @@ class QuickSalePersonSection extends StatelessWidget {
                 filterCallback: _filterEntries,
                 entries: [
                   for (final person in people)
-                    DropdownMenuEntry<int?>(
+                    DropdownMenuEntry<String?>(
                       value: person.id,
                       label: person.displayName,
                     ),
@@ -159,16 +159,19 @@ class QuickSalePersonSection extends StatelessWidget {
 
     if (people.isEmpty) return const SizedBox.shrink();
 
-    return SmartDropdownField<int?>(
+    return SmartDropdownField<String?>(
       label: 'Cliente / Personal (opcional)',
       hintText: 'Buscar por nombre o alias',
       initialValue: selectedPersonId,
       enabled: !isSubmitting,
       filterCallback: _filterEntries,
       entries: [
-        const DropdownMenuEntry<int?>(value: null, label: 'Cliente general'),
+        const DropdownMenuEntry<String?>(value: null, label: 'Cliente general'),
         for (final person in people)
-          DropdownMenuEntry<int?>(value: person.id, label: person.displayName),
+          DropdownMenuEntry<String?>(
+            value: person.id,
+            label: person.displayName,
+          ),
       ],
       onSelected: onPersonSelected,
     );

@@ -23,24 +23,24 @@ final class Expense extends Equatable {
     required this.createdAt,
   });
 
-  final int id;
+  final String id;
   final String concept;
   final Money amount;
-  final int categoryId;
+  final String categoryId;
   final String categoryCode;
   final String categoryName;
-  final int servicePointId;
+  final String servicePointId;
 
   /// Persona a quien se atribuye el gasto (quien gastó), opcional.
-  final int? personId;
+  final String? personId;
   final String? personName;
 
   /// Persona que registró el gasto en el sistema, opcional.
-  final int? registeredByPersonId;
+  final String? registeredByPersonId;
   final String? registeredByName;
 
   /// Sesión de trabajo asociada automáticamente al registrar el gasto.
-  final int? sessionId;
+  final String? sessionId;
   final DateTime? sessionOpenedAt;
   final DateTime? sessionClosedAt;
   final String? note;

@@ -20,11 +20,11 @@ final class MovementLogFilterParams extends Equatable {
     this.toDate,
   });
 
-  final int servicePointId;
-  final int? categoryId;
-  final int? productId;
-  final int? personId;
-  final int? sessionId;
+  final String servicePointId;
+  final String? categoryId;
+  final String? productId;
+  final String? personId;
+  final String? sessionId;
   final bool onlyWithoutSession;
   final MovementType? type;
   final DateTime? fromDate;
@@ -51,21 +51,21 @@ abstract interface class ReportsRepository {
   );
 
   Future<Result<List<PersonConsumptionSummary>>> getConsumptionByPerson({
-    required int servicePointId,
-    int? personId,
-    int? sessionId,
-    Set<int>? sessionIds,
-    Set<int>? shiftIds,
+    required String servicePointId,
+    String? personId,
+    String? sessionId,
+    Set<String>? sessionIds,
+    Set<String>? shiftIds,
     bool onlyWithoutSession = false,
   });
 
   Future<Result<ReconciliationReport>> getReconciliationReport({
-    required int servicePointId,
-    int? categoryId,
+    required String servicePointId,
+    String? categoryId,
   });
 
   Future<Result<List<ReconciliationSnapshot>>> getReconciliationSnapshots(
-    int servicePointId,
+    String servicePointId,
   );
 
   Future<Result<ReconciliationSnapshot>> saveReconciliationSnapshot(

@@ -3,9 +3,9 @@ import 'package:equatable/equatable.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/value_objects/money.dart';
 import '../../../../core/value_objects/quantity.dart';
-import '../../../catalogs/domain/entities/product.dart';
-import '../../../catalogs/domain/entities/product_package.dart';
-import '../../../catalogs/domain/entities/product_variant.dart';
+import '../entities/product.dart';
+import '../entities/product_package.dart';
+import '../entities/product_variant.dart';
 import '../entities/inventory_item.dart';
 import '../entities/movement.dart';
 import '../entities/movement_type.dart';
@@ -31,12 +31,12 @@ final class RecordMovementParams extends Equatable {
     required this.createdAt,
   });
 
-  final int servicePointId;
-  final int productId;
-  final int? variantId;
+  final String servicePointId;
+  final String productId;
+  final String? variantId;
   final String? variantLabel;
-  final int? stockVariantId;
-  final int? personId;
+  final String? stockVariantId;
+  final String? personId;
   final MovementType type;
   final StockZone zone;
   final Quantity quantity;
@@ -76,10 +76,10 @@ final class RecordSaleLineParams extends Equatable {
     required this.totalCost,
   });
 
-  final int productId;
-  final int? variantId;
+  final String productId;
+  final String? variantId;
   final String? variantLabel;
-  final int? stockVariantId;
+  final String? stockVariantId;
   final Quantity quantity;
   final Money totalCost;
 
@@ -104,8 +104,8 @@ final class RecordSaleParams extends Equatable {
     required this.createdAt,
   });
 
-  final int servicePointId;
-  final int? personId;
+  final String servicePointId;
+  final String? personId;
   final List<RecordSaleLineParams> lines;
   final String? note;
   final DateTime createdAt;
@@ -150,8 +150,8 @@ final class RegisterSaleRequest extends Equatable {
     required this.createdAt,
   });
 
-  final int servicePointId;
-  final int? personId;
+  final String servicePointId;
+  final String? personId;
   final List<RegisterSaleLineRequest> lines;
   final String? note;
   final DateTime createdAt;
@@ -180,11 +180,11 @@ final class RegisterMovementRequest extends Equatable {
     required this.createdAt,
   });
 
-  final int servicePointId;
+  final String servicePointId;
   final Product product;
   final ProductVariant? variant;
   final String? variantLabel;
-  final int? personId;
+  final String? personId;
   final MovementType type;
   final StockZone zone;
   final Quantity inputQuantity;
@@ -228,7 +228,7 @@ final class PhysicalCountRequest extends Equatable {
     required this.createdAt,
   });
 
-  final int servicePointId;
+  final String servicePointId;
   final Product product;
   final StockZone zone;
   final Quantity countedQuantity;
@@ -263,7 +263,7 @@ final class AllocateGeneralStockRequest extends Equatable {
     required this.createdAt,
   });
 
-  final int servicePointId;
+  final String servicePointId;
   final Product product;
   final ProductVariant targetVariant;
   final StockZone sourceZone;
@@ -289,16 +289,16 @@ final class AllocateGeneralStockRequest extends Equatable {
 
 /// Contrato puro del dominio para el motor de inventario y movimientos.
 abstract interface class InventoryRepository {
-  Future<Result<List<InventoryItem>>> getPointInventory(int servicePointId);
+  Future<Result<List<InventoryItem>>> getPointInventory(String servicePointId);
 
   Future<Result<PointStock?>> getProductStock({
-    required int servicePointId,
-    required int productId,
-    int? variantId,
+    required String servicePointId,
+    required String productId,
+    String? variantId,
   });
 
   Future<Result<List<Movement>>> getRecentMovements(
-    int servicePointId, {
+    String servicePointId, {
     int limit = 30,
   });
 
@@ -311,8 +311,8 @@ abstract interface class InventoryRepository {
   );
 
   Future<Result<void>> consolidateVariantsToGeneral({
-    required int servicePointId,
-    required int productId,
+    required String servicePointId,
+    required String productId,
     required DateTime createdAt,
   });
 }

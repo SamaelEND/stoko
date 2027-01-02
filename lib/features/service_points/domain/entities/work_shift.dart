@@ -11,9 +11,9 @@ final class WorkShift extends Equatable {
     this.closedAt,
   });
 
-  final int id;
-  final int sessionId;
-  final int? personId;
+  final String id;
+  final String sessionId;
+  final String? personId;
   final String? label;
   final DateTime openedAt;
   final DateTime? closedAt;

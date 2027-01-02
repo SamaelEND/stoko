@@ -2,21 +2,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/presentation/popovers/app_action_popover.dart';
 import '../../../../core/utils/extensions/notification_utils.dart';
-import '../../../catalogs/domain/entities/category.dart';
+import '../../../inventory/domain/entities/category.dart';
 import '../../../service_points/presentation/widgets/work_session_filter_section.dart';
 import '../../domain/entities/reconciliation_snapshot.dart';
 import '../../domain/utils/sales_history_filter.dart';
 import '../cubit/reports_state.dart';
 import '../views/reports_view.dart';
-import 'cut_hub_tab.dart';
-import 'cuts_export_modal.dart';
-import 'movement_log_export_modal.dart';
-import 'reconciliation_export_actions.dart';
-import 'sales_history_export_modal.dart';
+import 'cuts/cut_hub_tab.dart';
+import 'cuts/cuts_export_modal.dart';
+import 'movement_log/movement_log_export_modal.dart';
+import 'cuts/reconciliation_export_actions.dart';
+import 'sales_history/sales_history_export_modal.dart';
 
 /// Acciones de exportación y menú contextual para la cabecera de [ReportsView].
 abstract final class ReportsHeaderActions {
-  static Map<int, String> _sessionLabelsMap(
+  static Map<String, String> _sessionLabelsMap(
     ReportsState state, {
     String? timezoneId,
   }) {

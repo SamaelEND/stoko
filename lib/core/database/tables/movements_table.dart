@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../utils/uuid_v7.dart';
 import 'people_table.dart';
 import 'product_variants_table.dart';
 import 'products_table.dart';
@@ -29,23 +30,24 @@ import 'work_shifts_table.dart';
   name: 'idx_movements_session_shift',
   columns: {#sessionId, #shiftId},
 )
+@TableIndex(name: 'idx_movements_variant', columns: {#variantId})
 class Movements extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get servicePointId => integer().references(ServicePoints, #id)();
-  IntColumn get productId => integer().references(Products, #id)();
-  IntColumn get variantId => integer().nullable().references(
+  TextColumn get id => text().clientDefault(UuidV7.generate)();
+  TextColumn get servicePointId => text().references(ServicePoints, #id)();
+  TextColumn get productId => text().references(Products, #id)();
+  TextColumn get variantId => text().nullable().references(
     ProductVariants,
     #id,
     onDelete: KeyAction.setNull,
   )();
   TextColumn get variantLabel => text().nullable()();
-  IntColumn get personId => integer().nullable().references(People, #id)();
-  IntColumn get sessionId => integer().nullable().references(
+  TextColumn get personId => text().nullable().references(People, #id)();
+  TextColumn get sessionId => text().nullable().references(
     WorkSessions,
     #id,
     onDelete: KeyAction.setNull,
   )();
-  IntColumn get shiftId => integer().nullable().references(
+  TextColumn get shiftId => text().nullable().references(
     WorkShifts,
     #id,
     onDelete: KeyAction.setNull,
@@ -57,4 +59,7 @@ class Movements extends Table {
   IntColumn get totalCostCents => integer().nullable()();
   TextColumn get note => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
 }

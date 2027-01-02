@@ -11,12 +11,12 @@ import 'package:stoko/features/inventory/domain/entities/stock_zone.dart';
 void main() {
   late AppDatabase db;
   late ReportsDao reportsDao;
-  late int pointId;
-  late int sodaCategoryId;
-  late int sodaId;
-  late int tortillaId;
-  late int pedroId;
-  late int anaId;
+  late String pointId;
+  late String sodaCategoryId;
+  late String sodaId;
+  late String tortillaId;
+  late String pedroId;
+  late String anaId;
 
   setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());

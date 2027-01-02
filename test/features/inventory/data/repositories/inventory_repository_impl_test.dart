@@ -7,8 +7,8 @@ import 'package:stoko/core/database/daos/service_points_dao.dart';
 import 'package:stoko/core/error/result.dart';
 import 'package:stoko/core/value_objects/money.dart';
 import 'package:stoko/core/value_objects/quantity.dart';
-import 'package:stoko/features/catalogs/data/models/catalog_mappers.dart';
-import 'package:stoko/features/catalogs/domain/entities/product.dart';
+import 'package:stoko/features/inventory/data/models/catalog_mappers.dart';
+import 'package:stoko/features/inventory/domain/entities/product.dart';
 import 'package:stoko/features/inventory/data/repositories/inventory_repository_impl.dart';
 import 'package:stoko/features/inventory/domain/entities/inventory_item.dart';
 import 'package:stoko/features/inventory/domain/entities/movement.dart';
@@ -23,7 +23,7 @@ void main() {
   late RegisterMovementUseCase registerMovement;
   late RegisterSaleUseCase registerSale;
   late RegisterPhysicalCountUseCase registerPhysicalCount;
-  late int pointId;
+  late String pointId;
   late Product soda;
 
   setUp(() async {

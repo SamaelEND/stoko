@@ -20,10 +20,10 @@ final class CreateExpenseParams extends Equatable {
 
   final String concept;
   final Money amount;
-  final int categoryId;
-  final int servicePointId;
-  final int? personId;
-  final int? registeredByPersonId;
+  final String categoryId;
+  final String servicePointId;
+  final String? personId;
+  final String? registeredByPersonId;
   final String? note;
   final DateTime createdAt;
 
@@ -51,12 +51,12 @@ final class UpdateExpenseParams extends Equatable {
     this.note,
   });
 
-  final int id;
+  final String id;
   final String concept;
   final Money amount;
-  final int categoryId;
-  final int? personId;
-  final int? registeredByPersonId;
+  final String categoryId;
+  final String? personId;
+  final String? registeredByPersonId;
   final String? note;
 
   @override
@@ -84,10 +84,10 @@ final class ExpenseFilterParams extends Equatable {
     this.searchText,
   });
 
-  final int servicePointId;
-  final Set<int> categoryIds;
-  final Set<int> personIds;
-  final Set<int> sessionIds;
+  final String servicePointId;
+  final Set<String> categoryIds;
+  final Set<String> personIds;
+  final Set<String> sessionIds;
   final DateTime? fromDate;
   final DateTime? toDate;
   final String? searchText;
@@ -130,7 +130,7 @@ final class UpdateExpenseCategoryParams extends Equatable {
     required this.isActive,
   });
 
-  final int id;
+  final String id;
   final String code;
   final String name;
   final String? description;
@@ -146,7 +146,7 @@ abstract interface class ExpensesRepository {
   Future<Result<ExpenseSummary>> getExpenseSummary(ExpenseFilterParams filter);
   Future<Result<Expense>> createExpense(CreateExpenseParams params);
   Future<Result<Expense>> updateExpense(UpdateExpenseParams params);
-  Future<Result<void>> deleteExpense(int id);
+  Future<Result<void>> deleteExpense(String id);
 
   Future<Result<List<ExpenseCategory>>> getExpenseCategories({
     bool onlyActive = false,

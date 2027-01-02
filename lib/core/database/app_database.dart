@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../utils/uuid_v7.dart';
 import 'daos/catalogs_dao.dart';
 import 'daos/expenses_dao.dart';
 import 'daos/movements_dao.dart';
@@ -73,7 +74,7 @@ class AppDatabase extends _$AppDatabase {
   static const String databaseFileName = 'stoko.db';
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 1;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -84,41 +85,6 @@ class AppDatabase extends _$AppDatabase {
       await _seedDefaultExpenseCategories();
       await _seedDefaultPackages();
       await _seedDefaultVariantAttributes();
-    },
-    onUpgrade: (migrator, from, to) async {
-      // v1 -> v2: gastos, descripción de categorías, presentaciones y variantes.
-      if (from < 2) {
-        await migrator.addColumn(categories, categories.description);
-        await migrator.addColumn(products, products.trackStockByVariant);
-        await migrator.createTable(expenseCategories);
-        await migrator.createTable(expenses);
-        await migrator.createTable(packages);
-        await migrator.createTable(variantAttributes);
-        await migrator.createTable(variantAttributeValues);
-        await migrator.createTable(productVariants);
-        await migrator.createTable(productVariantValues);
-        await migrator.createTable(productOptionalAttributes);
-        await migrator.addColumn(pointStocks, pointStocks.variantId);
-        await migrator.addColumn(movements, movements.variantId);
-        await migrator.addColumn(movements, movements.variantLabel);
-        await migrator.addColumn(
-          reconciliationSnapshots,
-          reconciliationSnapshots.variantId,
-        );
-        for (final entity in allSchemaEntities) {
-          if (entity is Index &&
-              (entity.entityName.startsWith('idx_expenses') ||
-                  entity.entityName == 'idx_product_variants_product' ||
-                  entity.entityName == 'idx_point_stocks_point_product')) {
-            await migrator.createIndex(entity);
-          }
-        }
-        await _createPointStockPartialIndexes();
-        await _seedDefaultCategories();
-        await _seedDefaultExpenseCategories();
-        await _seedDefaultPackages();
-        await _seedDefaultVariantAttributes();
-      }
     },
     beforeOpen: (details) async {
       // SQLite desactiva las claves foráneas por defecto en cada conexión.
@@ -139,7 +105,7 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  /// Siembra categorías base de productos para capturar el catálogo sin empezar de cero.
+  /// Siembra una categoría base universal del sistema para operar de inmediato.
   /// Idempotente: no inserta si ya existe alguna categoría.
   Future<void> _seedDefaultCategories() async {
     final existing = await customSelect(
@@ -147,48 +113,18 @@ class AppDatabase extends _$AppDatabase {
     ).getSingle();
     if (((existing.data['total'] as int?) ?? 0) > 0) return;
 
-    await batch((batch) {
-      batch.insertAll(categories, [
-        CategoriesCompanion.insert(
-          code: 'ABA-001',
-          name: 'Abarrotes',
-          description: const Value('Productos de despensa y consumo básico.'),
-        ),
-        CategoriesCompanion.insert(
-          code: 'BEB-001',
-          name: 'Bebidas',
-          description: const Value(
-            'Refrescos, jugos, agua y bebidas en general.',
-          ),
-        ),
-        CategoriesCompanion.insert(
-          code: 'BOT-001',
-          name: 'Botanas',
-          description: const Value('Frituras, dulces y snacks.'),
-        ),
-        CategoriesCompanion.insert(
-          code: 'LIM-001',
-          name: 'Limpieza',
-          description: const Value(
-            'Artículos de limpieza para el hogar o negocio.',
-          ),
-        ),
-        CategoriesCompanion.insert(
-          code: 'ACC-001',
-          name: 'Accesorios',
-          description: const Value('Accesorios para el hogar o negocio.'),
-        ),
-
-        CategoriesCompanion.insert(
-          code: 'ROP-001',
-          name: 'Ropa',
-          description: const Value('Prendas de vestir y accesorios textiles.'),
-        ),
-      ], mode: InsertMode.insertOrIgnore);
-    });
+    await into(categories).insert(
+      CategoriesCompanion.insert(
+        code: 'GEN-001',
+        name: 'General',
+        description: const Value('Categoría general para cualquier producto.'),
+        isSystem: const Value(true),
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
   }
 
-  /// Siembra las categorías de gasto iniciales para operación inmediata.
+  /// Siembra una categoría de gasto base universal del sistema.
   /// Idempotente: no inserta si ya existe alguna categoría de gasto.
   Future<void> _seedDefaultExpenseCategories() async {
     final existing = await customSelect(
@@ -196,54 +132,21 @@ class AppDatabase extends _$AppDatabase {
     ).getSingle();
     if (((existing.data['total'] as int?) ?? 0) > 0) return;
 
-    final createdAt = DateTime.now().toUtc();
-    await batch((batch) {
-      batch.insertAll(expenseCategories, [
-        ExpenseCategoriesCompanion.insert(
-          code: 'INS-001',
-          name: 'Insumos',
-          description: const Value(
-            'Materiales, empaques y artículos de consumo operativo.',
-          ),
-          createdAt: createdAt,
+    await into(expenseCategories).insert(
+      ExpenseCategoriesCompanion.insert(
+        code: 'SER-001',
+        name: 'Servicios',
+        description: const Value(
+          'Renta, luz, agua, internet y servicios contratados.',
         ),
-        ExpenseCategoriesCompanion.insert(
-          code: 'TRA-001',
-          name: 'Transporte',
-          description: const Value(
-            'Combustible, fletes, estacionamiento y viáticos de traslado.',
-          ),
-          createdAt: createdAt,
-        ),
-        ExpenseCategoriesCompanion.insert(
-          code: 'SER-001',
-          name: 'Servicios',
-          description: const Value(
-            'Renta, luz, agua, internet y servicios contratados.',
-          ),
-          createdAt: createdAt,
-        ),
-        ExpenseCategoriesCompanion.insert(
-          code: 'NOM-001',
-          name: 'Nómina',
-          description: const Value(
-            'Sueldos, pagos al personal y prestaciones.',
-          ),
-          createdAt: createdAt,
-        ),
-        ExpenseCategoriesCompanion.insert(
-          code: 'OTR-001',
-          name: 'Otros',
-          description: const Value(
-            'Gastos no incluidos en las demás categorías.',
-          ),
-          createdAt: createdAt,
-        ),
-      ], mode: InsertMode.insertOrIgnore);
-    });
+        isSystem: const Value(true),
+        createdAt: DateTime.now().toUtc(),
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
   }
 
-  /// Siembra las presentaciones base para capturar productos sin escribirlas manualmente.
+  /// Siembra una presentación base universal del sistema.
   /// Idempotente: no inserta si ya existe alguna presentación.
   Future<void> _seedDefaultPackages() async {
     final existing = await customSelect(
@@ -251,39 +154,19 @@ class AppDatabase extends _$AppDatabase {
     ).getSingle();
     if (((existing.data['total'] as int?) ?? 0) > 0) return;
 
-    await batch((batch) {
-      batch.insertAll(packages, [
-        PackagesCompanion.insert(
-          name: 'Caja',
-          description: const Value(
-            'Contenedor con varias unidades del producto.',
-          ),
+    await into(packages).insert(
+      PackagesCompanion.insert(
+        name: 'Caja',
+        description: const Value(
+          'Contenedor con varias unidades del producto.',
         ),
-        PackagesCompanion.insert(
-          name: 'Paquete',
-          description: const Value(
-            'Conjunto pequeño de unidades empaquetadas.',
-          ),
-        ),
-        PackagesCompanion.insert(
-          name: 'Bolsa',
-          description: const Value(
-            'Contenedor flexible para agrupar unidades.',
-          ),
-        ),
-        PackagesCompanion.insert(
-          name: 'Reja',
-          description: const Value('Charola o reja con unidades agrupadas.'),
-        ),
-        PackagesCompanion.insert(
-          name: 'Docena',
-          description: const Value('Grupo de doce unidades.'),
-        ),
-      ], mode: InsertMode.insertOrIgnore);
-    });
+        isSystem: const Value(true),
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
   }
 
-  /// Siembra atributos base de variantes y sus valores iniciales para cualquier giro.
+  /// Siembra un atributo y valor base universal del sistema para variantes.
   /// Idempotente: no inserta si ya existe algún atributo.
   Future<void> _seedDefaultVariantAttributes() async {
     final existing = await customSelect(
@@ -291,55 +174,24 @@ class AppDatabase extends _$AppDatabase {
     ).getSingle();
     if (((existing.data['total'] as int?) ?? 0) > 0) return;
 
-    final seeds = <({String name, String description, List<String> values})>[
-      (
-        name: 'Color',
-        description: 'Colores o tonos del artículo (ej. Negro, Blanco, Rojo).',
-        values: ['Negro', 'Blanco', 'Azul', 'Rojo'],
-      ),
-      (
-        name: 'Talla',
-        description:
-            'Tallas de prendas o accesorios (ej. Chica, Mediana, Grande).',
-        values: ['Chica', 'Mediana', 'Grande', 'Unitalla'],
-      ),
-      (
-        name: 'Tamaño',
-        description:
-            'Dimensiones o tamaños generales (ej. Chico, Mediano, Grande).',
-        values: ['Chico', 'Mediano', 'Grande'],
-      ),
-      (
+    final attr = await into(variantAttributes).insertReturning(
+      VariantAttributesCompanion.insert(
         name: 'Tipo',
-        description:
-            'Modelo, estilo o acabado del producto (ej. Abierta, Cerrada).',
-        values: ['Estándar'],
-      ),
-    ];
-
-    for (final seed in seeds) {
-      final attr = await into(variantAttributes).insertReturning(
-        VariantAttributesCompanion.insert(
-          name: seed.name,
-          description: Value(seed.description),
+        description: const Value(
+          'Modelo, estilo o acabado del producto (ej. Estándar).',
         ),
-        mode: InsertMode.insertOrIgnore,
-      );
-      await batch((b) {
-        b.insertAll(
-          variantAttributeValues,
-          seed.values
-              .map(
-                (v) => VariantAttributeValuesCompanion.insert(
-                  attributeId: attr.id,
-                  name: v,
-                ),
-              )
-              .toList(growable: false),
-          mode: InsertMode.insertOrIgnore,
-        );
-      });
-    }
+        isSystem: const Value(true),
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+    await into(variantAttributeValues).insert(
+      VariantAttributeValuesCompanion.insert(
+        attributeId: attr.id,
+        name: 'Estándar',
+        isSystem: const Value(true),
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
   }
 
   /// Fuerza el volcado del WAL antes de exportar o respaldar el archivo .db.

@@ -16,12 +16,12 @@ void main() {
   late ServicePointsCubit cubit;
 
   final point1 = ServicePoint(
-    id: 1,
+    id: '1',
     name: 'Feria Sábado',
     startDate: DateTime(2026, 12, 1),
   );
   final point2 = ServicePoint(
-    id: 2,
+    id: '2',
     name: 'Tianguis Domingo',
     startDate: DateTime(2026, 12, 2),
   );
@@ -60,7 +60,7 @@ void main() {
       ServicePointsState(
         status: ServicePointsStatus.loaded,
         servicePoints: [point2, point1],
-        activePointId: 2,
+        activePointId: '2',
       ),
     ],
   );

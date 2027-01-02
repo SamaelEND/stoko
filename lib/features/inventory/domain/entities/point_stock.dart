@@ -12,18 +12,18 @@ final class PointStock extends Equatable {
     required this.salesStock,
   });
 
-  final int id;
-  final int servicePointId;
-  final int productId;
+  final String id;
+  final String servicePointId;
+  final String productId;
   final Quantity warehouseStock;
   final Quantity salesStock;
 
   Quantity get totalStock => warehouseStock + salesStock;
 
   PointStock copyWith({
-    int? id,
-    int? servicePointId,
-    int? productId,
+    String? id,
+    String? servicePointId,
+    String? productId,
     Quantity? warehouseStock,
     Quantity? salesStock,
   }) {

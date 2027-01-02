@@ -30,8 +30,8 @@ class AppPageHeader extends StatefulWidget {
   final List<Widget> actions;
   final Widget? trailing;
   final bool showServicePointPill;
-  final int? selectedServicePointId;
-  final ValueChanged<int>? onServicePointSelected;
+  final String? selectedServicePointId;
+  final ValueChanged<String>? onServicePointSelected;
   final VoidCallback? onManageServicePoints;
 
   @override

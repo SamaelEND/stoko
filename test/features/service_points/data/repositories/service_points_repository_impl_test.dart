@@ -16,8 +16,8 @@ import 'package:stoko/features/service_points/domain/repositories/service_points
 void main() {
   late AppDatabase db;
   late ServicePointsRepositoryImpl repository;
-  late int sodaId;
-  late int tortillasId;
+  late String sodaId;
+  late String tortillasId;
   late ServicePoint originPoint;
 
   setUp(() async {
@@ -27,9 +27,8 @@ void main() {
       catalogsDao: db.catalogsDao,
     );
 
-    final category = await db.catalogsDao.insertCategory(
-      const CreateCategoryDaoParams(code: 'GEN-001', name: 'General'),
-    );
+    final categories = await db.catalogsDao.getCategories();
+    final category = categories.firstWhere((c) => c.code == 'GEN-001');
     final soda = await db.catalogsDao.insertProduct(
       CreateProductDaoParams(
         categoryId: category.id,
