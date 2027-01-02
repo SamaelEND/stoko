@@ -13,6 +13,7 @@ InventoryItem _item({
   Money? price,
   bool withPrice = true,
   int salesStock = 5,
+  int warehouseStock = 0,
 }) {
   return InventoryItem(
     product: Product(
@@ -24,7 +25,7 @@ InventoryItem _item({
       salePrice: withPrice ? (price ?? Money.parse('30.00')) : null,
     ),
     categoryName: 'Refrescos',
-    warehouseStock: Quantity.fromInt(10),
+    warehouseStock: Quantity.fromInt(warehouseStock),
     salesStock: Quantity.fromInt(salesStock),
     hasPointStock: true,
   );
@@ -71,11 +72,11 @@ void main() {
       expect(cubit.addItemText(soda, 'abc'), isNotNull);
       expect(cubit.addItemText(soda, '0'), isNotNull);
       expect(cubit.addItemText(soda, '1.5'), isNotNull);
-      expect(cubit.addItemText(soda, '3'), contains('Stock insuficiente'));
+      expect(cubit.addItemText(soda, '3'), contains('disponibles en Venta'));
       expect(cubit.state.isEmpty, isTrue);
 
       expect(cubit.addItemText(soda, '2'), isNull);
-      expect(cubit.addItemText(soda, '1'), contains('Stock insuficiente'));
+      expect(cubit.addItemText(soda, '1'), contains('disponibles en Venta'));
       expect(
         cubit.addItemText(_item(withPrice: false), '1'),
         contains('precio'),
@@ -92,7 +93,7 @@ void main() {
 
       expect(cubit.increment(1), isNull);
       expect(cubit.state.lineFor(1)!.quantity, Quantity.fromInt(3));
-      expect(cubit.increment(1), contains('Stock insuficiente'));
+      expect(cubit.increment(1), contains('disponibles en Venta'));
 
       expect(cubit.decrement(1), isNull);
       expect(cubit.state.lineFor(1)!.quantity, Quantity.fromInt(2));
@@ -121,4 +122,22 @@ void main() {
     expect(cubit.state.isEmpty, isTrue);
     expect(cubit.state.servicePointId, 2);
   });
+
+  test(
+    'permite exceder Venta si alcanza con Bodega y marca usesWarehouseStock',
+    () {
+      final soda = _item(salesStock: 2, warehouseStock: 5);
+      expect(cubit.addItemText(soda, '4'), isNull);
+      final line = cubit.state.lineFor(1)!;
+      expect(line.usesWarehouseStock, isTrue);
+      expect(line.warehouseShortfall, Quantity.fromInt(2));
+      expect(line.hasInsufficientStock, isFalse);
+
+      // Exceder Venta + Bodega (2 + 5 = 7) sí se rechaza.
+      expect(
+        cubit.addItemText(soda, '4'),
+        contains('Existencias insuficientes'),
+      );
+    },
+  );
 }

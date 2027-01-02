@@ -13,5 +13,7 @@ class Products extends Table {
   BoolColumn get allowDecimals =>
       boolean().withDefault(const Constant(false))();
   IntColumn get salePriceCents => integer().nullable()();
+  BoolColumn get trackStockByVariant =>
+      boolean().withDefault(const Constant(false))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
 }

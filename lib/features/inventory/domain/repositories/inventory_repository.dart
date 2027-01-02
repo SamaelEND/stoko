@@ -5,6 +5,7 @@ import '../../../../core/value_objects/money.dart';
 import '../../../../core/value_objects/quantity.dart';
 import '../../../catalogs/domain/entities/product.dart';
 import '../../../catalogs/domain/entities/product_package.dart';
+import '../../../catalogs/domain/entities/product_variant.dart';
 import '../entities/inventory_item.dart';
 import '../entities/movement.dart';
 import '../entities/movement_type.dart';
@@ -16,6 +17,9 @@ final class RecordMovementParams extends Equatable {
   const RecordMovementParams({
     required this.servicePointId,
     required this.productId,
+    this.variantId,
+    this.variantLabel,
+    this.stockVariantId,
     this.personId,
     required this.type,
     required this.zone,
@@ -29,6 +33,9 @@ final class RecordMovementParams extends Equatable {
 
   final int servicePointId;
   final int productId;
+  final int? variantId;
+  final String? variantLabel;
+  final int? stockVariantId;
   final int? personId;
   final MovementType type;
   final StockZone zone;
@@ -43,6 +50,9 @@ final class RecordMovementParams extends Equatable {
   List<Object?> get props => [
     servicePointId,
     productId,
+    variantId,
+    variantLabel,
+    stockVariantId,
     personId,
     type,
     zone,
@@ -59,16 +69,29 @@ final class RecordMovementParams extends Equatable {
 final class RecordSaleLineParams extends Equatable {
   const RecordSaleLineParams({
     required this.productId,
+    this.variantId,
+    this.variantLabel,
+    this.stockVariantId,
     required this.quantity,
     required this.totalCost,
   });
 
   final int productId;
+  final int? variantId;
+  final String? variantLabel;
+  final int? stockVariantId;
   final Quantity quantity;
   final Money totalCost;
 
   @override
-  List<Object?> get props => [productId, quantity, totalCost];
+  List<Object?> get props => [
+    productId,
+    variantId,
+    variantLabel,
+    stockVariantId,
+    quantity,
+    totalCost,
+  ];
 }
 
 /// Parámetros transaccionales para registrar una venta con varias líneas.
@@ -95,16 +118,26 @@ final class RecordSaleParams extends Equatable {
 final class RegisterSaleLineRequest extends Equatable {
   const RegisterSaleLineRequest({
     required this.product,
+    this.variant,
+    this.variantLabel,
     required this.quantity,
     required this.unitPrice,
   });
 
   final Product product;
+  final ProductVariant? variant;
+  final String? variantLabel;
   final Quantity quantity;
   final Money unitPrice;
 
   @override
-  List<Object?> get props => [product, quantity, unitPrice];
+  List<Object?> get props => [
+    product,
+    variant,
+    variantLabel,
+    quantity,
+    unitPrice,
+  ];
 }
 
 /// Solicitud de negocio para registrar una venta completa desde el carrito.
@@ -132,6 +165,8 @@ final class RegisterMovementRequest extends Equatable {
   const RegisterMovementRequest({
     required this.servicePointId,
     required this.product,
+    this.variant,
+    this.variantLabel,
     this.personId,
     required this.type,
     required this.zone,
@@ -147,6 +182,8 @@ final class RegisterMovementRequest extends Equatable {
 
   final int servicePointId;
   final Product product;
+  final ProductVariant? variant;
+  final String? variantLabel;
   final int? personId;
   final MovementType type;
   final StockZone zone;
@@ -163,6 +200,8 @@ final class RegisterMovementRequest extends Equatable {
   List<Object?> get props => [
     servicePointId,
     product,
+    variant,
+    variantLabel,
     personId,
     type,
     zone,
@@ -209,6 +248,45 @@ final class PhysicalCountRequest extends Equatable {
   ];
 }
 
+/// Solicitud de negocio para traspasar existencias generales a una variante
+/// (admite captura por presentación/empaque y zona origen/destino independientes).
+final class AllocateGeneralStockRequest extends Equatable {
+  const AllocateGeneralStockRequest({
+    required this.servicePointId,
+    required this.product,
+    required this.targetVariant,
+    required this.sourceZone,
+    required this.destinationZone,
+    required this.quantity,
+    this.selectedPackage,
+    this.note,
+    required this.createdAt,
+  });
+
+  final int servicePointId;
+  final Product product;
+  final ProductVariant targetVariant;
+  final StockZone sourceZone;
+  final StockZone destinationZone;
+  final Quantity quantity;
+  final ProductPackage? selectedPackage;
+  final String? note;
+  final DateTime createdAt;
+
+  @override
+  List<Object?> get props => [
+    servicePointId,
+    product,
+    targetVariant,
+    sourceZone,
+    destinationZone,
+    quantity,
+    selectedPackage,
+    note,
+    createdAt,
+  ];
+}
+
 /// Contrato puro del dominio para el motor de inventario y movimientos.
 abstract interface class InventoryRepository {
   Future<Result<List<InventoryItem>>> getPointInventory(int servicePointId);
@@ -216,6 +294,7 @@ abstract interface class InventoryRepository {
   Future<Result<PointStock?>> getProductStock({
     required int servicePointId,
     required int productId,
+    int? variantId,
   });
 
   Future<Result<List<Movement>>> getRecentMovements(
@@ -226,4 +305,14 @@ abstract interface class InventoryRepository {
   Future<Result<Movement>> recordMovement(RecordMovementParams params);
 
   Future<Result<List<Movement>>> recordSale(RecordSaleParams params);
+
+  Future<Result<void>> allocateGeneralStockToVariant(
+    AllocateGeneralStockRequest request,
+  );
+
+  Future<Result<void>> consolidateVariantsToGeneral({
+    required int servicePointId,
+    required int productId,
+    required DateTime createdAt,
+  });
 }

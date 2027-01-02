@@ -443,6 +443,20 @@ class $ProductsTable extends Products
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _trackStockByVariantMeta =
+      const VerificationMeta('trackStockByVariant');
+  @override
+  late final GeneratedColumn<bool> trackStockByVariant = GeneratedColumn<bool>(
+    'track_stock_by_variant',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("track_stock_by_variant" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _isActiveMeta = const VerificationMeta(
     'isActive',
   );
@@ -467,6 +481,7 @@ class $ProductsTable extends Products
     baseUnit,
     allowDecimals,
     salePriceCents,
+    trackStockByVariant,
     isActive,
   ];
   @override
@@ -534,6 +549,15 @@ class $ProductsTable extends Products
         ),
       );
     }
+    if (data.containsKey('track_stock_by_variant')) {
+      context.handle(
+        _trackStockByVariantMeta,
+        trackStockByVariant.isAcceptableOrUnknown(
+          data['track_stock_by_variant']!,
+          _trackStockByVariantMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_active')) {
       context.handle(
         _isActiveMeta,
@@ -577,6 +601,10 @@ class $ProductsTable extends Products
         DriftSqlType.int,
         data['${effectivePrefix}sale_price_cents'],
       ),
+      trackStockByVariant: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}track_stock_by_variant'],
+      )!,
       isActive: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_active'],
@@ -598,6 +626,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
   final String baseUnit;
   final bool allowDecimals;
   final int? salePriceCents;
+  final bool trackStockByVariant;
   final bool isActive;
   const ProductData({
     required this.id,
@@ -607,6 +636,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
     required this.baseUnit,
     required this.allowDecimals,
     this.salePriceCents,
+    required this.trackStockByVariant,
     required this.isActive,
   });
   @override
@@ -621,6 +651,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
     if (!nullToAbsent || salePriceCents != null) {
       map['sale_price_cents'] = Variable<int>(salePriceCents);
     }
+    map['track_stock_by_variant'] = Variable<bool>(trackStockByVariant);
     map['is_active'] = Variable<bool>(isActive);
     return map;
   }
@@ -636,6 +667,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
       salePriceCents: salePriceCents == null && nullToAbsent
           ? const Value.absent()
           : Value(salePriceCents),
+      trackStockByVariant: Value(trackStockByVariant),
       isActive: Value(isActive),
     );
   }
@@ -653,6 +685,9 @@ class ProductData extends DataClass implements Insertable<ProductData> {
       baseUnit: serializer.fromJson<String>(json['baseUnit']),
       allowDecimals: serializer.fromJson<bool>(json['allowDecimals']),
       salePriceCents: serializer.fromJson<int?>(json['salePriceCents']),
+      trackStockByVariant: serializer.fromJson<bool>(
+        json['trackStockByVariant'],
+      ),
       isActive: serializer.fromJson<bool>(json['isActive']),
     );
   }
@@ -667,6 +702,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
       'baseUnit': serializer.toJson<String>(baseUnit),
       'allowDecimals': serializer.toJson<bool>(allowDecimals),
       'salePriceCents': serializer.toJson<int?>(salePriceCents),
+      'trackStockByVariant': serializer.toJson<bool>(trackStockByVariant),
       'isActive': serializer.toJson<bool>(isActive),
     };
   }
@@ -679,6 +715,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
     String? baseUnit,
     bool? allowDecimals,
     Value<int?> salePriceCents = const Value.absent(),
+    bool? trackStockByVariant,
     bool? isActive,
   }) => ProductData(
     id: id ?? this.id,
@@ -690,6 +727,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
     salePriceCents: salePriceCents.present
         ? salePriceCents.value
         : this.salePriceCents,
+    trackStockByVariant: trackStockByVariant ?? this.trackStockByVariant,
     isActive: isActive ?? this.isActive,
   );
   ProductData copyWithCompanion(ProductsCompanion data) {
@@ -707,6 +745,9 @@ class ProductData extends DataClass implements Insertable<ProductData> {
       salePriceCents: data.salePriceCents.present
           ? data.salePriceCents.value
           : this.salePriceCents,
+      trackStockByVariant: data.trackStockByVariant.present
+          ? data.trackStockByVariant.value
+          : this.trackStockByVariant,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
     );
   }
@@ -721,6 +762,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
           ..write('baseUnit: $baseUnit, ')
           ..write('allowDecimals: $allowDecimals, ')
           ..write('salePriceCents: $salePriceCents, ')
+          ..write('trackStockByVariant: $trackStockByVariant, ')
           ..write('isActive: $isActive')
           ..write(')'))
         .toString();
@@ -735,6 +777,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
     baseUnit,
     allowDecimals,
     salePriceCents,
+    trackStockByVariant,
     isActive,
   );
   @override
@@ -748,6 +791,7 @@ class ProductData extends DataClass implements Insertable<ProductData> {
           other.baseUnit == this.baseUnit &&
           other.allowDecimals == this.allowDecimals &&
           other.salePriceCents == this.salePriceCents &&
+          other.trackStockByVariant == this.trackStockByVariant &&
           other.isActive == this.isActive);
 }
 
@@ -759,6 +803,7 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
   final Value<String> baseUnit;
   final Value<bool> allowDecimals;
   final Value<int?> salePriceCents;
+  final Value<bool> trackStockByVariant;
   final Value<bool> isActive;
   const ProductsCompanion({
     this.id = const Value.absent(),
@@ -768,6 +813,7 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
     this.baseUnit = const Value.absent(),
     this.allowDecimals = const Value.absent(),
     this.salePriceCents = const Value.absent(),
+    this.trackStockByVariant = const Value.absent(),
     this.isActive = const Value.absent(),
   });
   ProductsCompanion.insert({
@@ -778,6 +824,7 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
     required String baseUnit,
     this.allowDecimals = const Value.absent(),
     this.salePriceCents = const Value.absent(),
+    this.trackStockByVariant = const Value.absent(),
     this.isActive = const Value.absent(),
   }) : categoryId = Value(categoryId),
        sku = Value(sku),
@@ -791,6 +838,7 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
     Expression<String>? baseUnit,
     Expression<bool>? allowDecimals,
     Expression<int>? salePriceCents,
+    Expression<bool>? trackStockByVariant,
     Expression<bool>? isActive,
   }) {
     return RawValuesInsertable({
@@ -801,6 +849,8 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
       if (baseUnit != null) 'base_unit': baseUnit,
       if (allowDecimals != null) 'allow_decimals': allowDecimals,
       if (salePriceCents != null) 'sale_price_cents': salePriceCents,
+      if (trackStockByVariant != null)
+        'track_stock_by_variant': trackStockByVariant,
       if (isActive != null) 'is_active': isActive,
     });
   }
@@ -813,6 +863,7 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
     Value<String>? baseUnit,
     Value<bool>? allowDecimals,
     Value<int?>? salePriceCents,
+    Value<bool>? trackStockByVariant,
     Value<bool>? isActive,
   }) {
     return ProductsCompanion(
@@ -823,6 +874,7 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
       baseUnit: baseUnit ?? this.baseUnit,
       allowDecimals: allowDecimals ?? this.allowDecimals,
       salePriceCents: salePriceCents ?? this.salePriceCents,
+      trackStockByVariant: trackStockByVariant ?? this.trackStockByVariant,
       isActive: isActive ?? this.isActive,
     );
   }
@@ -851,6 +903,9 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
     if (salePriceCents.present) {
       map['sale_price_cents'] = Variable<int>(salePriceCents.value);
     }
+    if (trackStockByVariant.present) {
+      map['track_stock_by_variant'] = Variable<bool>(trackStockByVariant.value);
+    }
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
@@ -867,6 +922,7 @@ class ProductsCompanion extends UpdateCompanion<ProductData> {
           ..write('baseUnit: $baseUnit, ')
           ..write('allowDecimals: $allowDecimals, ')
           ..write('salePriceCents: $salePriceCents, ')
+          ..write('trackStockByVariant: $trackStockByVariant, ')
           ..write('isActive: $isActive')
           ..write(')'))
         .toString();
@@ -1512,6 +1568,1606 @@ class ProductPackagesCompanion extends UpdateCompanion<ProductPackageData> {
           ..write(
             'quantityPerPackageThousandths: $quantityPerPackageThousandths',
           )
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $VariantAttributesTable extends VariantAttributes
+    with TableInfo<$VariantAttributesTable, VariantAttributeData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VariantAttributesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, description, isActive];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'variant_attributes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VariantAttributeData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  VariantAttributeData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VariantAttributeData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      isActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active'],
+      )!,
+    );
+  }
+
+  @override
+  $VariantAttributesTable createAlias(String alias) {
+    return $VariantAttributesTable(attachedDatabase, alias);
+  }
+}
+
+class VariantAttributeData extends DataClass
+    implements Insertable<VariantAttributeData> {
+  final int id;
+  final String name;
+  final String? description;
+  final bool isActive;
+  const VariantAttributeData({
+    required this.id,
+    required this.name,
+    this.description,
+    required this.isActive,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    map['is_active'] = Variable<bool>(isActive);
+    return map;
+  }
+
+  VariantAttributesCompanion toCompanion(bool nullToAbsent) {
+    return VariantAttributesCompanion(
+      id: Value(id),
+      name: Value(name),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      isActive: Value(isActive),
+    );
+  }
+
+  factory VariantAttributeData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VariantAttributeData(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      description: serializer.fromJson<String?>(json['description']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'description': serializer.toJson<String?>(description),
+      'isActive': serializer.toJson<bool>(isActive),
+    };
+  }
+
+  VariantAttributeData copyWith({
+    int? id,
+    String? name,
+    Value<String?> description = const Value.absent(),
+    bool? isActive,
+  }) => VariantAttributeData(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    description: description.present ? description.value : this.description,
+    isActive: isActive ?? this.isActive,
+  );
+  VariantAttributeData copyWithCompanion(VariantAttributesCompanion data) {
+    return VariantAttributeData(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VariantAttributeData(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, description, isActive);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VariantAttributeData &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.description == this.description &&
+          other.isActive == this.isActive);
+}
+
+class VariantAttributesCompanion extends UpdateCompanion<VariantAttributeData> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<String?> description;
+  final Value<bool> isActive;
+  const VariantAttributesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.description = const Value.absent(),
+    this.isActive = const Value.absent(),
+  });
+  VariantAttributesCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    this.description = const Value.absent(),
+    this.isActive = const Value.absent(),
+  }) : name = Value(name);
+  static Insertable<VariantAttributeData> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<String>? description,
+    Expression<bool>? isActive,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (description != null) 'description': description,
+      if (isActive != null) 'is_active': isActive,
+    });
+  }
+
+  VariantAttributesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<String?>? description,
+    Value<bool>? isActive,
+  }) {
+    return VariantAttributesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      isActive: isActive ?? this.isActive,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VariantAttributesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $VariantAttributeValuesTable extends VariantAttributeValues
+    with TableInfo<$VariantAttributeValuesTable, VariantAttributeValueData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VariantAttributeValuesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _attributeIdMeta = const VerificationMeta(
+    'attributeId',
+  );
+  @override
+  late final GeneratedColumn<int> attributeId = GeneratedColumn<int>(
+    'attribute_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES variant_attributes (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, attributeId, name, isActive];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'variant_attribute_values';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VariantAttributeValueData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('attribute_id')) {
+      context.handle(
+        _attributeIdMeta,
+        attributeId.isAcceptableOrUnknown(
+          data['attribute_id']!,
+          _attributeIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_attributeIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {attributeId, name},
+  ];
+  @override
+  VariantAttributeValueData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VariantAttributeValueData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      attributeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attribute_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      isActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active'],
+      )!,
+    );
+  }
+
+  @override
+  $VariantAttributeValuesTable createAlias(String alias) {
+    return $VariantAttributeValuesTable(attachedDatabase, alias);
+  }
+}
+
+class VariantAttributeValueData extends DataClass
+    implements Insertable<VariantAttributeValueData> {
+  final int id;
+  final int attributeId;
+  final String name;
+  final bool isActive;
+  const VariantAttributeValueData({
+    required this.id,
+    required this.attributeId,
+    required this.name,
+    required this.isActive,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['attribute_id'] = Variable<int>(attributeId);
+    map['name'] = Variable<String>(name);
+    map['is_active'] = Variable<bool>(isActive);
+    return map;
+  }
+
+  VariantAttributeValuesCompanion toCompanion(bool nullToAbsent) {
+    return VariantAttributeValuesCompanion(
+      id: Value(id),
+      attributeId: Value(attributeId),
+      name: Value(name),
+      isActive: Value(isActive),
+    );
+  }
+
+  factory VariantAttributeValueData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VariantAttributeValueData(
+      id: serializer.fromJson<int>(json['id']),
+      attributeId: serializer.fromJson<int>(json['attributeId']),
+      name: serializer.fromJson<String>(json['name']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'attributeId': serializer.toJson<int>(attributeId),
+      'name': serializer.toJson<String>(name),
+      'isActive': serializer.toJson<bool>(isActive),
+    };
+  }
+
+  VariantAttributeValueData copyWith({
+    int? id,
+    int? attributeId,
+    String? name,
+    bool? isActive,
+  }) => VariantAttributeValueData(
+    id: id ?? this.id,
+    attributeId: attributeId ?? this.attributeId,
+    name: name ?? this.name,
+    isActive: isActive ?? this.isActive,
+  );
+  VariantAttributeValueData copyWithCompanion(
+    VariantAttributeValuesCompanion data,
+  ) {
+    return VariantAttributeValueData(
+      id: data.id.present ? data.id.value : this.id,
+      attributeId: data.attributeId.present
+          ? data.attributeId.value
+          : this.attributeId,
+      name: data.name.present ? data.name.value : this.name,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VariantAttributeValueData(')
+          ..write('id: $id, ')
+          ..write('attributeId: $attributeId, ')
+          ..write('name: $name, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, attributeId, name, isActive);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VariantAttributeValueData &&
+          other.id == this.id &&
+          other.attributeId == this.attributeId &&
+          other.name == this.name &&
+          other.isActive == this.isActive);
+}
+
+class VariantAttributeValuesCompanion
+    extends UpdateCompanion<VariantAttributeValueData> {
+  final Value<int> id;
+  final Value<int> attributeId;
+  final Value<String> name;
+  final Value<bool> isActive;
+  const VariantAttributeValuesCompanion({
+    this.id = const Value.absent(),
+    this.attributeId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.isActive = const Value.absent(),
+  });
+  VariantAttributeValuesCompanion.insert({
+    this.id = const Value.absent(),
+    required int attributeId,
+    required String name,
+    this.isActive = const Value.absent(),
+  }) : attributeId = Value(attributeId),
+       name = Value(name);
+  static Insertable<VariantAttributeValueData> custom({
+    Expression<int>? id,
+    Expression<int>? attributeId,
+    Expression<String>? name,
+    Expression<bool>? isActive,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (attributeId != null) 'attribute_id': attributeId,
+      if (name != null) 'name': name,
+      if (isActive != null) 'is_active': isActive,
+    });
+  }
+
+  VariantAttributeValuesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? attributeId,
+    Value<String>? name,
+    Value<bool>? isActive,
+  }) {
+    return VariantAttributeValuesCompanion(
+      id: id ?? this.id,
+      attributeId: attributeId ?? this.attributeId,
+      name: name ?? this.name,
+      isActive: isActive ?? this.isActive,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (attributeId.present) {
+      map['attribute_id'] = Variable<int>(attributeId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VariantAttributeValuesCompanion(')
+          ..write('id: $id, ')
+          ..write('attributeId: $attributeId, ')
+          ..write('name: $name, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProductVariantsTable extends ProductVariants
+    with TableInfo<$ProductVariantsTable, ProductVariantData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProductVariantsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  @override
+  late final GeneratedColumn<int> productId = GeneratedColumn<int>(
+    'product_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES products (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _skuMeta = const VerificationMeta('sku');
+  @override
+  late final GeneratedColumn<String> sku = GeneratedColumn<String>(
+    'sku',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _salePriceCentsMeta = const VerificationMeta(
+    'salePriceCents',
+  );
+  @override
+  late final GeneratedColumn<int> salePriceCents = GeneratedColumn<int>(
+    'sale_price_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    productId,
+    sku,
+    label,
+    salePriceCents,
+    isActive,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'product_variants';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProductVariantData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_productIdMeta);
+    }
+    if (data.containsKey('sku')) {
+      context.handle(
+        _skuMeta,
+        sku.isAcceptableOrUnknown(data['sku']!, _skuMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_skuMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('sale_price_cents')) {
+      context.handle(
+        _salePriceCentsMeta,
+        salePriceCents.isAcceptableOrUnknown(
+          data['sale_price_cents']!,
+          _salePriceCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ProductVariantData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProductVariantData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}product_id'],
+      )!,
+      sku: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sku'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      salePriceCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sale_price_cents'],
+      ),
+      isActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active'],
+      )!,
+    );
+  }
+
+  @override
+  $ProductVariantsTable createAlias(String alias) {
+    return $ProductVariantsTable(attachedDatabase, alias);
+  }
+}
+
+class ProductVariantData extends DataClass
+    implements Insertable<ProductVariantData> {
+  final int id;
+  final int productId;
+  final String sku;
+  final String label;
+  final int? salePriceCents;
+  final bool isActive;
+  const ProductVariantData({
+    required this.id,
+    required this.productId,
+    required this.sku,
+    required this.label,
+    this.salePriceCents,
+    required this.isActive,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['product_id'] = Variable<int>(productId);
+    map['sku'] = Variable<String>(sku);
+    map['label'] = Variable<String>(label);
+    if (!nullToAbsent || salePriceCents != null) {
+      map['sale_price_cents'] = Variable<int>(salePriceCents);
+    }
+    map['is_active'] = Variable<bool>(isActive);
+    return map;
+  }
+
+  ProductVariantsCompanion toCompanion(bool nullToAbsent) {
+    return ProductVariantsCompanion(
+      id: Value(id),
+      productId: Value(productId),
+      sku: Value(sku),
+      label: Value(label),
+      salePriceCents: salePriceCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(salePriceCents),
+      isActive: Value(isActive),
+    );
+  }
+
+  factory ProductVariantData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProductVariantData(
+      id: serializer.fromJson<int>(json['id']),
+      productId: serializer.fromJson<int>(json['productId']),
+      sku: serializer.fromJson<String>(json['sku']),
+      label: serializer.fromJson<String>(json['label']),
+      salePriceCents: serializer.fromJson<int?>(json['salePriceCents']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'productId': serializer.toJson<int>(productId),
+      'sku': serializer.toJson<String>(sku),
+      'label': serializer.toJson<String>(label),
+      'salePriceCents': serializer.toJson<int?>(salePriceCents),
+      'isActive': serializer.toJson<bool>(isActive),
+    };
+  }
+
+  ProductVariantData copyWith({
+    int? id,
+    int? productId,
+    String? sku,
+    String? label,
+    Value<int?> salePriceCents = const Value.absent(),
+    bool? isActive,
+  }) => ProductVariantData(
+    id: id ?? this.id,
+    productId: productId ?? this.productId,
+    sku: sku ?? this.sku,
+    label: label ?? this.label,
+    salePriceCents: salePriceCents.present
+        ? salePriceCents.value
+        : this.salePriceCents,
+    isActive: isActive ?? this.isActive,
+  );
+  ProductVariantData copyWithCompanion(ProductVariantsCompanion data) {
+    return ProductVariantData(
+      id: data.id.present ? data.id.value : this.id,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      sku: data.sku.present ? data.sku.value : this.sku,
+      label: data.label.present ? data.label.value : this.label,
+      salePriceCents: data.salePriceCents.present
+          ? data.salePriceCents.value
+          : this.salePriceCents,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductVariantData(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('sku: $sku, ')
+          ..write('label: $label, ')
+          ..write('salePriceCents: $salePriceCents, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, productId, sku, label, salePriceCents, isActive);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProductVariantData &&
+          other.id == this.id &&
+          other.productId == this.productId &&
+          other.sku == this.sku &&
+          other.label == this.label &&
+          other.salePriceCents == this.salePriceCents &&
+          other.isActive == this.isActive);
+}
+
+class ProductVariantsCompanion extends UpdateCompanion<ProductVariantData> {
+  final Value<int> id;
+  final Value<int> productId;
+  final Value<String> sku;
+  final Value<String> label;
+  final Value<int?> salePriceCents;
+  final Value<bool> isActive;
+  const ProductVariantsCompanion({
+    this.id = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.sku = const Value.absent(),
+    this.label = const Value.absent(),
+    this.salePriceCents = const Value.absent(),
+    this.isActive = const Value.absent(),
+  });
+  ProductVariantsCompanion.insert({
+    this.id = const Value.absent(),
+    required int productId,
+    required String sku,
+    required String label,
+    this.salePriceCents = const Value.absent(),
+    this.isActive = const Value.absent(),
+  }) : productId = Value(productId),
+       sku = Value(sku),
+       label = Value(label);
+  static Insertable<ProductVariantData> custom({
+    Expression<int>? id,
+    Expression<int>? productId,
+    Expression<String>? sku,
+    Expression<String>? label,
+    Expression<int>? salePriceCents,
+    Expression<bool>? isActive,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (productId != null) 'product_id': productId,
+      if (sku != null) 'sku': sku,
+      if (label != null) 'label': label,
+      if (salePriceCents != null) 'sale_price_cents': salePriceCents,
+      if (isActive != null) 'is_active': isActive,
+    });
+  }
+
+  ProductVariantsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? productId,
+    Value<String>? sku,
+    Value<String>? label,
+    Value<int?>? salePriceCents,
+    Value<bool>? isActive,
+  }) {
+    return ProductVariantsCompanion(
+      id: id ?? this.id,
+      productId: productId ?? this.productId,
+      sku: sku ?? this.sku,
+      label: label ?? this.label,
+      salePriceCents: salePriceCents ?? this.salePriceCents,
+      isActive: isActive ?? this.isActive,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<int>(productId.value);
+    }
+    if (sku.present) {
+      map['sku'] = Variable<String>(sku.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (salePriceCents.present) {
+      map['sale_price_cents'] = Variable<int>(salePriceCents.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductVariantsCompanion(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('sku: $sku, ')
+          ..write('label: $label, ')
+          ..write('salePriceCents: $salePriceCents, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProductVariantValuesTable extends ProductVariantValues
+    with TableInfo<$ProductVariantValuesTable, ProductVariantValueData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProductVariantValuesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _productVariantIdMeta = const VerificationMeta(
+    'productVariantId',
+  );
+  @override
+  late final GeneratedColumn<int> productVariantId = GeneratedColumn<int>(
+    'product_variant_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES product_variants (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _attributeValueIdMeta = const VerificationMeta(
+    'attributeValueId',
+  );
+  @override
+  late final GeneratedColumn<int> attributeValueId = GeneratedColumn<int>(
+    'attribute_value_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES variant_attribute_values (id) ON DELETE RESTRICT',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    productVariantId,
+    attributeValueId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'product_variant_values';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProductVariantValueData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('product_variant_id')) {
+      context.handle(
+        _productVariantIdMeta,
+        productVariantId.isAcceptableOrUnknown(
+          data['product_variant_id']!,
+          _productVariantIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_productVariantIdMeta);
+    }
+    if (data.containsKey('attribute_value_id')) {
+      context.handle(
+        _attributeValueIdMeta,
+        attributeValueId.isAcceptableOrUnknown(
+          data['attribute_value_id']!,
+          _attributeValueIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_attributeValueIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {productVariantId, attributeValueId},
+  ];
+  @override
+  ProductVariantValueData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProductVariantValueData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      productVariantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}product_variant_id'],
+      )!,
+      attributeValueId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attribute_value_id'],
+      )!,
+    );
+  }
+
+  @override
+  $ProductVariantValuesTable createAlias(String alias) {
+    return $ProductVariantValuesTable(attachedDatabase, alias);
+  }
+}
+
+class ProductVariantValueData extends DataClass
+    implements Insertable<ProductVariantValueData> {
+  final int id;
+  final int productVariantId;
+  final int attributeValueId;
+  const ProductVariantValueData({
+    required this.id,
+    required this.productVariantId,
+    required this.attributeValueId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['product_variant_id'] = Variable<int>(productVariantId);
+    map['attribute_value_id'] = Variable<int>(attributeValueId);
+    return map;
+  }
+
+  ProductVariantValuesCompanion toCompanion(bool nullToAbsent) {
+    return ProductVariantValuesCompanion(
+      id: Value(id),
+      productVariantId: Value(productVariantId),
+      attributeValueId: Value(attributeValueId),
+    );
+  }
+
+  factory ProductVariantValueData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProductVariantValueData(
+      id: serializer.fromJson<int>(json['id']),
+      productVariantId: serializer.fromJson<int>(json['productVariantId']),
+      attributeValueId: serializer.fromJson<int>(json['attributeValueId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'productVariantId': serializer.toJson<int>(productVariantId),
+      'attributeValueId': serializer.toJson<int>(attributeValueId),
+    };
+  }
+
+  ProductVariantValueData copyWith({
+    int? id,
+    int? productVariantId,
+    int? attributeValueId,
+  }) => ProductVariantValueData(
+    id: id ?? this.id,
+    productVariantId: productVariantId ?? this.productVariantId,
+    attributeValueId: attributeValueId ?? this.attributeValueId,
+  );
+  ProductVariantValueData copyWithCompanion(
+    ProductVariantValuesCompanion data,
+  ) {
+    return ProductVariantValueData(
+      id: data.id.present ? data.id.value : this.id,
+      productVariantId: data.productVariantId.present
+          ? data.productVariantId.value
+          : this.productVariantId,
+      attributeValueId: data.attributeValueId.present
+          ? data.attributeValueId.value
+          : this.attributeValueId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductVariantValueData(')
+          ..write('id: $id, ')
+          ..write('productVariantId: $productVariantId, ')
+          ..write('attributeValueId: $attributeValueId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, productVariantId, attributeValueId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProductVariantValueData &&
+          other.id == this.id &&
+          other.productVariantId == this.productVariantId &&
+          other.attributeValueId == this.attributeValueId);
+}
+
+class ProductVariantValuesCompanion
+    extends UpdateCompanion<ProductVariantValueData> {
+  final Value<int> id;
+  final Value<int> productVariantId;
+  final Value<int> attributeValueId;
+  const ProductVariantValuesCompanion({
+    this.id = const Value.absent(),
+    this.productVariantId = const Value.absent(),
+    this.attributeValueId = const Value.absent(),
+  });
+  ProductVariantValuesCompanion.insert({
+    this.id = const Value.absent(),
+    required int productVariantId,
+    required int attributeValueId,
+  }) : productVariantId = Value(productVariantId),
+       attributeValueId = Value(attributeValueId);
+  static Insertable<ProductVariantValueData> custom({
+    Expression<int>? id,
+    Expression<int>? productVariantId,
+    Expression<int>? attributeValueId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (productVariantId != null) 'product_variant_id': productVariantId,
+      if (attributeValueId != null) 'attribute_value_id': attributeValueId,
+    });
+  }
+
+  ProductVariantValuesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? productVariantId,
+    Value<int>? attributeValueId,
+  }) {
+    return ProductVariantValuesCompanion(
+      id: id ?? this.id,
+      productVariantId: productVariantId ?? this.productVariantId,
+      attributeValueId: attributeValueId ?? this.attributeValueId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (productVariantId.present) {
+      map['product_variant_id'] = Variable<int>(productVariantId.value);
+    }
+    if (attributeValueId.present) {
+      map['attribute_value_id'] = Variable<int>(attributeValueId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductVariantValuesCompanion(')
+          ..write('id: $id, ')
+          ..write('productVariantId: $productVariantId, ')
+          ..write('attributeValueId: $attributeValueId')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProductOptionalAttributesTable extends ProductOptionalAttributes
+    with
+        TableInfo<
+          $ProductOptionalAttributesTable,
+          ProductOptionalAttributeData
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProductOptionalAttributesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  @override
+  late final GeneratedColumn<int> productId = GeneratedColumn<int>(
+    'product_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES products (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _attributeIdMeta = const VerificationMeta(
+    'attributeId',
+  );
+  @override
+  late final GeneratedColumn<int> attributeId = GeneratedColumn<int>(
+    'attribute_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES variant_attributes (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, productId, attributeId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'product_optional_attributes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProductOptionalAttributeData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_productIdMeta);
+    }
+    if (data.containsKey('attribute_id')) {
+      context.handle(
+        _attributeIdMeta,
+        attributeId.isAcceptableOrUnknown(
+          data['attribute_id']!,
+          _attributeIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_attributeIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {productId, attributeId},
+  ];
+  @override
+  ProductOptionalAttributeData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProductOptionalAttributeData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}product_id'],
+      )!,
+      attributeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attribute_id'],
+      )!,
+    );
+  }
+
+  @override
+  $ProductOptionalAttributesTable createAlias(String alias) {
+    return $ProductOptionalAttributesTable(attachedDatabase, alias);
+  }
+}
+
+class ProductOptionalAttributeData extends DataClass
+    implements Insertable<ProductOptionalAttributeData> {
+  final int id;
+  final int productId;
+  final int attributeId;
+  const ProductOptionalAttributeData({
+    required this.id,
+    required this.productId,
+    required this.attributeId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['product_id'] = Variable<int>(productId);
+    map['attribute_id'] = Variable<int>(attributeId);
+    return map;
+  }
+
+  ProductOptionalAttributesCompanion toCompanion(bool nullToAbsent) {
+    return ProductOptionalAttributesCompanion(
+      id: Value(id),
+      productId: Value(productId),
+      attributeId: Value(attributeId),
+    );
+  }
+
+  factory ProductOptionalAttributeData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProductOptionalAttributeData(
+      id: serializer.fromJson<int>(json['id']),
+      productId: serializer.fromJson<int>(json['productId']),
+      attributeId: serializer.fromJson<int>(json['attributeId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'productId': serializer.toJson<int>(productId),
+      'attributeId': serializer.toJson<int>(attributeId),
+    };
+  }
+
+  ProductOptionalAttributeData copyWith({
+    int? id,
+    int? productId,
+    int? attributeId,
+  }) => ProductOptionalAttributeData(
+    id: id ?? this.id,
+    productId: productId ?? this.productId,
+    attributeId: attributeId ?? this.attributeId,
+  );
+  ProductOptionalAttributeData copyWithCompanion(
+    ProductOptionalAttributesCompanion data,
+  ) {
+    return ProductOptionalAttributeData(
+      id: data.id.present ? data.id.value : this.id,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      attributeId: data.attributeId.present
+          ? data.attributeId.value
+          : this.attributeId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductOptionalAttributeData(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('attributeId: $attributeId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, productId, attributeId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProductOptionalAttributeData &&
+          other.id == this.id &&
+          other.productId == this.productId &&
+          other.attributeId == this.attributeId);
+}
+
+class ProductOptionalAttributesCompanion
+    extends UpdateCompanion<ProductOptionalAttributeData> {
+  final Value<int> id;
+  final Value<int> productId;
+  final Value<int> attributeId;
+  const ProductOptionalAttributesCompanion({
+    this.id = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.attributeId = const Value.absent(),
+  });
+  ProductOptionalAttributesCompanion.insert({
+    this.id = const Value.absent(),
+    required int productId,
+    required int attributeId,
+  }) : productId = Value(productId),
+       attributeId = Value(attributeId);
+  static Insertable<ProductOptionalAttributeData> custom({
+    Expression<int>? id,
+    Expression<int>? productId,
+    Expression<int>? attributeId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (productId != null) 'product_id': productId,
+      if (attributeId != null) 'attribute_id': attributeId,
+    });
+  }
+
+  ProductOptionalAttributesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? productId,
+    Value<int>? attributeId,
+  }) {
+    return ProductOptionalAttributesCompanion(
+      id: id ?? this.id,
+      productId: productId ?? this.productId,
+      attributeId: attributeId ?? this.attributeId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<int>(productId.value);
+    }
+    if (attributeId.present) {
+      map['attribute_id'] = Variable<int>(attributeId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductOptionalAttributesCompanion(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('attributeId: $attributeId')
           ..write(')'))
         .toString();
   }
@@ -2370,6 +4026,20 @@ class $PointStocksTable extends PointStocks
       'REFERENCES products (id)',
     ),
   );
+  static const VerificationMeta _variantIdMeta = const VerificationMeta(
+    'variantId',
+  );
+  @override
+  late final GeneratedColumn<int> variantId = GeneratedColumn<int>(
+    'variant_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES product_variants (id) ON DELETE CASCADE',
+    ),
+  );
   static const VerificationMeta _warehouseStockThousandthsMeta =
       const VerificationMeta('warehouseStockThousandths');
   @override
@@ -2398,6 +4068,7 @@ class $PointStocksTable extends PointStocks
     id,
     servicePointId,
     productId,
+    variantId,
     warehouseStockThousandths,
     salesStockThousandths,
   ];
@@ -2435,6 +4106,12 @@ class $PointStocksTable extends PointStocks
     } else if (isInserting) {
       context.missing(_productIdMeta);
     }
+    if (data.containsKey('variant_id')) {
+      context.handle(
+        _variantIdMeta,
+        variantId.isAcceptableOrUnknown(data['variant_id']!, _variantIdMeta),
+      );
+    }
     if (data.containsKey('warehouse_stock_thousandths')) {
       context.handle(
         _warehouseStockThousandthsMeta,
@@ -2459,10 +4136,6 @@ class $PointStocksTable extends PointStocks
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  List<Set<GeneratedColumn>> get uniqueKeys => [
-    {servicePointId, productId},
-  ];
-  @override
   PointStockData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return PointStockData(
@@ -2478,6 +4151,10 @@ class $PointStocksTable extends PointStocks
         DriftSqlType.int,
         data['${effectivePrefix}product_id'],
       )!,
+      variantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}variant_id'],
+      ),
       warehouseStockThousandths: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}warehouse_stock_thousandths'],
@@ -2499,12 +4176,14 @@ class PointStockData extends DataClass implements Insertable<PointStockData> {
   final int id;
   final int servicePointId;
   final int productId;
+  final int? variantId;
   final int warehouseStockThousandths;
   final int salesStockThousandths;
   const PointStockData({
     required this.id,
     required this.servicePointId,
     required this.productId,
+    this.variantId,
     required this.warehouseStockThousandths,
     required this.salesStockThousandths,
   });
@@ -2514,6 +4193,9 @@ class PointStockData extends DataClass implements Insertable<PointStockData> {
     map['id'] = Variable<int>(id);
     map['service_point_id'] = Variable<int>(servicePointId);
     map['product_id'] = Variable<int>(productId);
+    if (!nullToAbsent || variantId != null) {
+      map['variant_id'] = Variable<int>(variantId);
+    }
     map['warehouse_stock_thousandths'] = Variable<int>(
       warehouseStockThousandths,
     );
@@ -2526,6 +4208,9 @@ class PointStockData extends DataClass implements Insertable<PointStockData> {
       id: Value(id),
       servicePointId: Value(servicePointId),
       productId: Value(productId),
+      variantId: variantId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(variantId),
       warehouseStockThousandths: Value(warehouseStockThousandths),
       salesStockThousandths: Value(salesStockThousandths),
     );
@@ -2540,6 +4225,7 @@ class PointStockData extends DataClass implements Insertable<PointStockData> {
       id: serializer.fromJson<int>(json['id']),
       servicePointId: serializer.fromJson<int>(json['servicePointId']),
       productId: serializer.fromJson<int>(json['productId']),
+      variantId: serializer.fromJson<int?>(json['variantId']),
       warehouseStockThousandths: serializer.fromJson<int>(
         json['warehouseStockThousandths'],
       ),
@@ -2555,6 +4241,7 @@ class PointStockData extends DataClass implements Insertable<PointStockData> {
       'id': serializer.toJson<int>(id),
       'servicePointId': serializer.toJson<int>(servicePointId),
       'productId': serializer.toJson<int>(productId),
+      'variantId': serializer.toJson<int?>(variantId),
       'warehouseStockThousandths': serializer.toJson<int>(
         warehouseStockThousandths,
       ),
@@ -2566,12 +4253,14 @@ class PointStockData extends DataClass implements Insertable<PointStockData> {
     int? id,
     int? servicePointId,
     int? productId,
+    Value<int?> variantId = const Value.absent(),
     int? warehouseStockThousandths,
     int? salesStockThousandths,
   }) => PointStockData(
     id: id ?? this.id,
     servicePointId: servicePointId ?? this.servicePointId,
     productId: productId ?? this.productId,
+    variantId: variantId.present ? variantId.value : this.variantId,
     warehouseStockThousandths:
         warehouseStockThousandths ?? this.warehouseStockThousandths,
     salesStockThousandths: salesStockThousandths ?? this.salesStockThousandths,
@@ -2583,6 +4272,7 @@ class PointStockData extends DataClass implements Insertable<PointStockData> {
           ? data.servicePointId.value
           : this.servicePointId,
       productId: data.productId.present ? data.productId.value : this.productId,
+      variantId: data.variantId.present ? data.variantId.value : this.variantId,
       warehouseStockThousandths: data.warehouseStockThousandths.present
           ? data.warehouseStockThousandths.value
           : this.warehouseStockThousandths,
@@ -2598,6 +4288,7 @@ class PointStockData extends DataClass implements Insertable<PointStockData> {
           ..write('id: $id, ')
           ..write('servicePointId: $servicePointId, ')
           ..write('productId: $productId, ')
+          ..write('variantId: $variantId, ')
           ..write('warehouseStockThousandths: $warehouseStockThousandths, ')
           ..write('salesStockThousandths: $salesStockThousandths')
           ..write(')'))
@@ -2609,6 +4300,7 @@ class PointStockData extends DataClass implements Insertable<PointStockData> {
     id,
     servicePointId,
     productId,
+    variantId,
     warehouseStockThousandths,
     salesStockThousandths,
   );
@@ -2619,6 +4311,7 @@ class PointStockData extends DataClass implements Insertable<PointStockData> {
           other.id == this.id &&
           other.servicePointId == this.servicePointId &&
           other.productId == this.productId &&
+          other.variantId == this.variantId &&
           other.warehouseStockThousandths == this.warehouseStockThousandths &&
           other.salesStockThousandths == this.salesStockThousandths);
 }
@@ -2627,12 +4320,14 @@ class PointStocksCompanion extends UpdateCompanion<PointStockData> {
   final Value<int> id;
   final Value<int> servicePointId;
   final Value<int> productId;
+  final Value<int?> variantId;
   final Value<int> warehouseStockThousandths;
   final Value<int> salesStockThousandths;
   const PointStocksCompanion({
     this.id = const Value.absent(),
     this.servicePointId = const Value.absent(),
     this.productId = const Value.absent(),
+    this.variantId = const Value.absent(),
     this.warehouseStockThousandths = const Value.absent(),
     this.salesStockThousandths = const Value.absent(),
   });
@@ -2640,6 +4335,7 @@ class PointStocksCompanion extends UpdateCompanion<PointStockData> {
     this.id = const Value.absent(),
     required int servicePointId,
     required int productId,
+    this.variantId = const Value.absent(),
     this.warehouseStockThousandths = const Value.absent(),
     this.salesStockThousandths = const Value.absent(),
   }) : servicePointId = Value(servicePointId),
@@ -2648,6 +4344,7 @@ class PointStocksCompanion extends UpdateCompanion<PointStockData> {
     Expression<int>? id,
     Expression<int>? servicePointId,
     Expression<int>? productId,
+    Expression<int>? variantId,
     Expression<int>? warehouseStockThousandths,
     Expression<int>? salesStockThousandths,
   }) {
@@ -2655,6 +4352,7 @@ class PointStocksCompanion extends UpdateCompanion<PointStockData> {
       if (id != null) 'id': id,
       if (servicePointId != null) 'service_point_id': servicePointId,
       if (productId != null) 'product_id': productId,
+      if (variantId != null) 'variant_id': variantId,
       if (warehouseStockThousandths != null)
         'warehouse_stock_thousandths': warehouseStockThousandths,
       if (salesStockThousandths != null)
@@ -2666,6 +4364,7 @@ class PointStocksCompanion extends UpdateCompanion<PointStockData> {
     Value<int>? id,
     Value<int>? servicePointId,
     Value<int>? productId,
+    Value<int?>? variantId,
     Value<int>? warehouseStockThousandths,
     Value<int>? salesStockThousandths,
   }) {
@@ -2673,6 +4372,7 @@ class PointStocksCompanion extends UpdateCompanion<PointStockData> {
       id: id ?? this.id,
       servicePointId: servicePointId ?? this.servicePointId,
       productId: productId ?? this.productId,
+      variantId: variantId ?? this.variantId,
       warehouseStockThousandths:
           warehouseStockThousandths ?? this.warehouseStockThousandths,
       salesStockThousandths:
@@ -2691,6 +4391,9 @@ class PointStocksCompanion extends UpdateCompanion<PointStockData> {
     }
     if (productId.present) {
       map['product_id'] = Variable<int>(productId.value);
+    }
+    if (variantId.present) {
+      map['variant_id'] = Variable<int>(variantId.value);
     }
     if (warehouseStockThousandths.present) {
       map['warehouse_stock_thousandths'] = Variable<int>(
@@ -2711,6 +4414,7 @@ class PointStocksCompanion extends UpdateCompanion<PointStockData> {
           ..write('id: $id, ')
           ..write('servicePointId: $servicePointId, ')
           ..write('productId: $productId, ')
+          ..write('variantId: $variantId, ')
           ..write('warehouseStockThousandths: $warehouseStockThousandths, ')
           ..write('salesStockThousandths: $salesStockThousandths')
           ..write(')'))
@@ -3540,6 +5244,31 @@ class $MovementsTable extends Movements
       'REFERENCES products (id)',
     ),
   );
+  static const VerificationMeta _variantIdMeta = const VerificationMeta(
+    'variantId',
+  );
+  @override
+  late final GeneratedColumn<int> variantId = GeneratedColumn<int>(
+    'variant_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES product_variants (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _variantLabelMeta = const VerificationMeta(
+    'variantLabel',
+  );
+  @override
+  late final GeneratedColumn<String> variantLabel = GeneratedColumn<String>(
+    'variant_label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _personIdMeta = const VerificationMeta(
     'personId',
   );
@@ -3661,6 +5390,8 @@ class $MovementsTable extends Movements
     id,
     servicePointId,
     productId,
+    variantId,
+    variantLabel,
     personId,
     sessionId,
     shiftId,
@@ -3705,6 +5436,21 @@ class $MovementsTable extends Movements
       );
     } else if (isInserting) {
       context.missing(_productIdMeta);
+    }
+    if (data.containsKey('variant_id')) {
+      context.handle(
+        _variantIdMeta,
+        variantId.isAcceptableOrUnknown(data['variant_id']!, _variantIdMeta),
+      );
+    }
+    if (data.containsKey('variant_label')) {
+      context.handle(
+        _variantLabelMeta,
+        variantLabel.isAcceptableOrUnknown(
+          data['variant_label']!,
+          _variantLabelMeta,
+        ),
+      );
     }
     if (data.containsKey('person_id')) {
       context.handle(
@@ -3801,6 +5547,14 @@ class $MovementsTable extends Movements
         DriftSqlType.int,
         data['${effectivePrefix}product_id'],
       )!,
+      variantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}variant_id'],
+      ),
+      variantLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}variant_label'],
+      ),
       personId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}person_id'],
@@ -3854,6 +5608,8 @@ class MovementData extends DataClass implements Insertable<MovementData> {
   final int id;
   final int servicePointId;
   final int productId;
+  final int? variantId;
+  final String? variantLabel;
   final int? personId;
   final int? sessionId;
   final int? shiftId;
@@ -3868,6 +5624,8 @@ class MovementData extends DataClass implements Insertable<MovementData> {
     required this.id,
     required this.servicePointId,
     required this.productId,
+    this.variantId,
+    this.variantLabel,
     this.personId,
     this.sessionId,
     this.shiftId,
@@ -3885,6 +5643,12 @@ class MovementData extends DataClass implements Insertable<MovementData> {
     map['id'] = Variable<int>(id);
     map['service_point_id'] = Variable<int>(servicePointId);
     map['product_id'] = Variable<int>(productId);
+    if (!nullToAbsent || variantId != null) {
+      map['variant_id'] = Variable<int>(variantId);
+    }
+    if (!nullToAbsent || variantLabel != null) {
+      map['variant_label'] = Variable<String>(variantLabel);
+    }
     if (!nullToAbsent || personId != null) {
       map['person_id'] = Variable<int>(personId);
     }
@@ -3913,6 +5677,12 @@ class MovementData extends DataClass implements Insertable<MovementData> {
       id: Value(id),
       servicePointId: Value(servicePointId),
       productId: Value(productId),
+      variantId: variantId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(variantId),
+      variantLabel: variantLabel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(variantLabel),
       personId: personId == null && nullToAbsent
           ? const Value.absent()
           : Value(personId),
@@ -3943,6 +5713,8 @@ class MovementData extends DataClass implements Insertable<MovementData> {
       id: serializer.fromJson<int>(json['id']),
       servicePointId: serializer.fromJson<int>(json['servicePointId']),
       productId: serializer.fromJson<int>(json['productId']),
+      variantId: serializer.fromJson<int?>(json['variantId']),
+      variantLabel: serializer.fromJson<String?>(json['variantLabel']),
       personId: serializer.fromJson<int?>(json['personId']),
       sessionId: serializer.fromJson<int?>(json['sessionId']),
       shiftId: serializer.fromJson<int?>(json['shiftId']),
@@ -3964,6 +5736,8 @@ class MovementData extends DataClass implements Insertable<MovementData> {
       'id': serializer.toJson<int>(id),
       'servicePointId': serializer.toJson<int>(servicePointId),
       'productId': serializer.toJson<int>(productId),
+      'variantId': serializer.toJson<int?>(variantId),
+      'variantLabel': serializer.toJson<String?>(variantLabel),
       'personId': serializer.toJson<int?>(personId),
       'sessionId': serializer.toJson<int?>(sessionId),
       'shiftId': serializer.toJson<int?>(shiftId),
@@ -3981,6 +5755,8 @@ class MovementData extends DataClass implements Insertable<MovementData> {
     int? id,
     int? servicePointId,
     int? productId,
+    Value<int?> variantId = const Value.absent(),
+    Value<String?> variantLabel = const Value.absent(),
     Value<int?> personId = const Value.absent(),
     Value<int?> sessionId = const Value.absent(),
     Value<int?> shiftId = const Value.absent(),
@@ -3995,6 +5771,8 @@ class MovementData extends DataClass implements Insertable<MovementData> {
     id: id ?? this.id,
     servicePointId: servicePointId ?? this.servicePointId,
     productId: productId ?? this.productId,
+    variantId: variantId.present ? variantId.value : this.variantId,
+    variantLabel: variantLabel.present ? variantLabel.value : this.variantLabel,
     personId: personId.present ? personId.value : this.personId,
     sessionId: sessionId.present ? sessionId.value : this.sessionId,
     shiftId: shiftId.present ? shiftId.value : this.shiftId,
@@ -4015,6 +5793,10 @@ class MovementData extends DataClass implements Insertable<MovementData> {
           ? data.servicePointId.value
           : this.servicePointId,
       productId: data.productId.present ? data.productId.value : this.productId,
+      variantId: data.variantId.present ? data.variantId.value : this.variantId,
+      variantLabel: data.variantLabel.present
+          ? data.variantLabel.value
+          : this.variantLabel,
       personId: data.personId.present ? data.personId.value : this.personId,
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
       shiftId: data.shiftId.present ? data.shiftId.value : this.shiftId,
@@ -4040,6 +5822,8 @@ class MovementData extends DataClass implements Insertable<MovementData> {
           ..write('id: $id, ')
           ..write('servicePointId: $servicePointId, ')
           ..write('productId: $productId, ')
+          ..write('variantId: $variantId, ')
+          ..write('variantLabel: $variantLabel, ')
           ..write('personId: $personId, ')
           ..write('sessionId: $sessionId, ')
           ..write('shiftId: $shiftId, ')
@@ -4059,6 +5843,8 @@ class MovementData extends DataClass implements Insertable<MovementData> {
     id,
     servicePointId,
     productId,
+    variantId,
+    variantLabel,
     personId,
     sessionId,
     shiftId,
@@ -4077,6 +5863,8 @@ class MovementData extends DataClass implements Insertable<MovementData> {
           other.id == this.id &&
           other.servicePointId == this.servicePointId &&
           other.productId == this.productId &&
+          other.variantId == this.variantId &&
+          other.variantLabel == this.variantLabel &&
           other.personId == this.personId &&
           other.sessionId == this.sessionId &&
           other.shiftId == this.shiftId &&
@@ -4093,6 +5881,8 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
   final Value<int> id;
   final Value<int> servicePointId;
   final Value<int> productId;
+  final Value<int?> variantId;
+  final Value<String?> variantLabel;
   final Value<int?> personId;
   final Value<int?> sessionId;
   final Value<int?> shiftId;
@@ -4107,6 +5897,8 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
     this.id = const Value.absent(),
     this.servicePointId = const Value.absent(),
     this.productId = const Value.absent(),
+    this.variantId = const Value.absent(),
+    this.variantLabel = const Value.absent(),
     this.personId = const Value.absent(),
     this.sessionId = const Value.absent(),
     this.shiftId = const Value.absent(),
@@ -4122,6 +5914,8 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
     this.id = const Value.absent(),
     required int servicePointId,
     required int productId,
+    this.variantId = const Value.absent(),
+    this.variantLabel = const Value.absent(),
     this.personId = const Value.absent(),
     this.sessionId = const Value.absent(),
     this.shiftId = const Value.absent(),
@@ -4142,6 +5936,8 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
     Expression<int>? id,
     Expression<int>? servicePointId,
     Expression<int>? productId,
+    Expression<int>? variantId,
+    Expression<String>? variantLabel,
     Expression<int>? personId,
     Expression<int>? sessionId,
     Expression<int>? shiftId,
@@ -4157,6 +5953,8 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
       if (id != null) 'id': id,
       if (servicePointId != null) 'service_point_id': servicePointId,
       if (productId != null) 'product_id': productId,
+      if (variantId != null) 'variant_id': variantId,
+      if (variantLabel != null) 'variant_label': variantLabel,
       if (personId != null) 'person_id': personId,
       if (sessionId != null) 'session_id': sessionId,
       if (shiftId != null) 'shift_id': shiftId,
@@ -4175,6 +5973,8 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
     Value<int>? id,
     Value<int>? servicePointId,
     Value<int>? productId,
+    Value<int?>? variantId,
+    Value<String?>? variantLabel,
     Value<int?>? personId,
     Value<int?>? sessionId,
     Value<int?>? shiftId,
@@ -4190,6 +5990,8 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
       id: id ?? this.id,
       servicePointId: servicePointId ?? this.servicePointId,
       productId: productId ?? this.productId,
+      variantId: variantId ?? this.variantId,
+      variantLabel: variantLabel ?? this.variantLabel,
       personId: personId ?? this.personId,
       sessionId: sessionId ?? this.sessionId,
       shiftId: shiftId ?? this.shiftId,
@@ -4214,6 +6016,12 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
     }
     if (productId.present) {
       map['product_id'] = Variable<int>(productId.value);
+    }
+    if (variantId.present) {
+      map['variant_id'] = Variable<int>(variantId.value);
+    }
+    if (variantLabel.present) {
+      map['variant_label'] = Variable<String>(variantLabel.value);
     }
     if (personId.present) {
       map['person_id'] = Variable<int>(personId.value);
@@ -4254,6 +6062,8 @@ class MovementsCompanion extends UpdateCompanion<MovementData> {
           ..write('id: $id, ')
           ..write('servicePointId: $servicePointId, ')
           ..write('productId: $productId, ')
+          ..write('variantId: $variantId, ')
+          ..write('variantLabel: $variantLabel, ')
           ..write('personId: $personId, ')
           ..write('sessionId: $sessionId, ')
           ..write('shiftId: $shiftId, ')
@@ -4328,6 +6138,20 @@ class $ReconciliationSnapshotsTable extends ReconciliationSnapshots
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'REFERENCES products (id)',
+    ),
+  );
+  static const VerificationMeta _variantIdMeta = const VerificationMeta(
+    'variantId',
+  );
+  @override
+  late final GeneratedColumn<int> variantId = GeneratedColumn<int>(
+    'variant_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES product_variants (id) ON DELETE SET NULL',
     ),
   );
   static const VerificationMeta _countTargetMeta = const VerificationMeta(
@@ -4478,6 +6302,7 @@ class $ReconciliationSnapshotsTable extends ReconciliationSnapshots
     servicePointId,
     categoryId,
     productId,
+    variantId,
     countTarget,
     scopeLabel,
     baseUnit,
@@ -4528,6 +6353,12 @@ class $ReconciliationSnapshotsTable extends ReconciliationSnapshots
       context.handle(
         _productIdMeta,
         productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    }
+    if (data.containsKey('variant_id')) {
+      context.handle(
+        _variantIdMeta,
+        variantId.isAcceptableOrUnknown(data['variant_id']!, _variantIdMeta),
       );
     }
     if (data.containsKey('count_target')) {
@@ -4683,6 +6514,10 @@ class $ReconciliationSnapshotsTable extends ReconciliationSnapshots
         DriftSqlType.int,
         data['${effectivePrefix}product_id'],
       ),
+      variantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}variant_id'],
+      ),
       countTarget: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}count_target'],
@@ -4750,6 +6585,7 @@ class ReconciliationSnapshotData extends DataClass
   final int servicePointId;
   final int? categoryId;
   final int? productId;
+  final int? variantId;
   final String countTarget;
   final String scopeLabel;
   final String baseUnit;
@@ -4768,6 +6604,7 @@ class ReconciliationSnapshotData extends DataClass
     required this.servicePointId,
     this.categoryId,
     this.productId,
+    this.variantId,
     required this.countTarget,
     required this.scopeLabel,
     required this.baseUnit,
@@ -4792,6 +6629,9 @@ class ReconciliationSnapshotData extends DataClass
     }
     if (!nullToAbsent || productId != null) {
       map['product_id'] = Variable<int>(productId);
+    }
+    if (!nullToAbsent || variantId != null) {
+      map['variant_id'] = Variable<int>(variantId);
     }
     map['count_target'] = Variable<String>(countTarget);
     map['scope_label'] = Variable<String>(scopeLabel);
@@ -4823,6 +6663,9 @@ class ReconciliationSnapshotData extends DataClass
       productId: productId == null && nullToAbsent
           ? const Value.absent()
           : Value(productId),
+      variantId: variantId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(variantId),
       countTarget: Value(countTarget),
       scopeLabel: Value(scopeLabel),
       baseUnit: Value(baseUnit),
@@ -4849,6 +6692,7 @@ class ReconciliationSnapshotData extends DataClass
       servicePointId: serializer.fromJson<int>(json['servicePointId']),
       categoryId: serializer.fromJson<int?>(json['categoryId']),
       productId: serializer.fromJson<int?>(json['productId']),
+      variantId: serializer.fromJson<int?>(json['variantId']),
       countTarget: serializer.fromJson<String>(json['countTarget']),
       scopeLabel: serializer.fromJson<String>(json['scopeLabel']),
       baseUnit: serializer.fromJson<String>(json['baseUnit']),
@@ -4882,6 +6726,7 @@ class ReconciliationSnapshotData extends DataClass
       'servicePointId': serializer.toJson<int>(servicePointId),
       'categoryId': serializer.toJson<int?>(categoryId),
       'productId': serializer.toJson<int?>(productId),
+      'variantId': serializer.toJson<int?>(variantId),
       'countTarget': serializer.toJson<String>(countTarget),
       'scopeLabel': serializer.toJson<String>(scopeLabel),
       'baseUnit': serializer.toJson<String>(baseUnit),
@@ -4907,6 +6752,7 @@ class ReconciliationSnapshotData extends DataClass
     int? servicePointId,
     Value<int?> categoryId = const Value.absent(),
     Value<int?> productId = const Value.absent(),
+    Value<int?> variantId = const Value.absent(),
     String? countTarget,
     String? scopeLabel,
     String? baseUnit,
@@ -4925,6 +6771,7 @@ class ReconciliationSnapshotData extends DataClass
     servicePointId: servicePointId ?? this.servicePointId,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
     productId: productId.present ? productId.value : this.productId,
+    variantId: variantId.present ? variantId.value : this.variantId,
     countTarget: countTarget ?? this.countTarget,
     scopeLabel: scopeLabel ?? this.scopeLabel,
     baseUnit: baseUnit ?? this.baseUnit,
@@ -4954,6 +6801,7 @@ class ReconciliationSnapshotData extends DataClass
           ? data.categoryId.value
           : this.categoryId,
       productId: data.productId.present ? data.productId.value : this.productId,
+      variantId: data.variantId.present ? data.variantId.value : this.variantId,
       countTarget: data.countTarget.present
           ? data.countTarget.value
           : this.countTarget,
@@ -4997,6 +6845,7 @@ class ReconciliationSnapshotData extends DataClass
           ..write('servicePointId: $servicePointId, ')
           ..write('categoryId: $categoryId, ')
           ..write('productId: $productId, ')
+          ..write('variantId: $variantId, ')
           ..write('countTarget: $countTarget, ')
           ..write('scopeLabel: $scopeLabel, ')
           ..write('baseUnit: $baseUnit, ')
@@ -5022,6 +6871,7 @@ class ReconciliationSnapshotData extends DataClass
     servicePointId,
     categoryId,
     productId,
+    variantId,
     countTarget,
     scopeLabel,
     baseUnit,
@@ -5044,6 +6894,7 @@ class ReconciliationSnapshotData extends DataClass
           other.servicePointId == this.servicePointId &&
           other.categoryId == this.categoryId &&
           other.productId == this.productId &&
+          other.variantId == this.variantId &&
           other.countTarget == this.countTarget &&
           other.scopeLabel == this.scopeLabel &&
           other.baseUnit == this.baseUnit &&
@@ -5066,6 +6917,7 @@ class ReconciliationSnapshotsCompanion
   final Value<int> servicePointId;
   final Value<int?> categoryId;
   final Value<int?> productId;
+  final Value<int?> variantId;
   final Value<String> countTarget;
   final Value<String> scopeLabel;
   final Value<String> baseUnit;
@@ -5084,6 +6936,7 @@ class ReconciliationSnapshotsCompanion
     this.servicePointId = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.productId = const Value.absent(),
+    this.variantId = const Value.absent(),
     this.countTarget = const Value.absent(),
     this.scopeLabel = const Value.absent(),
     this.baseUnit = const Value.absent(),
@@ -5103,6 +6956,7 @@ class ReconciliationSnapshotsCompanion
     required int servicePointId,
     this.categoryId = const Value.absent(),
     this.productId = const Value.absent(),
+    this.variantId = const Value.absent(),
     this.countTarget = const Value.absent(),
     required String scopeLabel,
     required String baseUnit,
@@ -5132,6 +6986,7 @@ class ReconciliationSnapshotsCompanion
     Expression<int>? servicePointId,
     Expression<int>? categoryId,
     Expression<int>? productId,
+    Expression<int>? variantId,
     Expression<String>? countTarget,
     Expression<String>? scopeLabel,
     Expression<String>? baseUnit,
@@ -5151,6 +7006,7 @@ class ReconciliationSnapshotsCompanion
       if (servicePointId != null) 'service_point_id': servicePointId,
       if (categoryId != null) 'category_id': categoryId,
       if (productId != null) 'product_id': productId,
+      if (variantId != null) 'variant_id': variantId,
       if (countTarget != null) 'count_target': countTarget,
       if (scopeLabel != null) 'scope_label': scopeLabel,
       if (baseUnit != null) 'base_unit': baseUnit,
@@ -5177,6 +7033,7 @@ class ReconciliationSnapshotsCompanion
     Value<int>? servicePointId,
     Value<int?>? categoryId,
     Value<int?>? productId,
+    Value<int?>? variantId,
     Value<String>? countTarget,
     Value<String>? scopeLabel,
     Value<String>? baseUnit,
@@ -5196,6 +7053,7 @@ class ReconciliationSnapshotsCompanion
       servicePointId: servicePointId ?? this.servicePointId,
       categoryId: categoryId ?? this.categoryId,
       productId: productId ?? this.productId,
+      variantId: variantId ?? this.variantId,
       countTarget: countTarget ?? this.countTarget,
       scopeLabel: scopeLabel ?? this.scopeLabel,
       baseUnit: baseUnit ?? this.baseUnit,
@@ -5230,6 +7088,9 @@ class ReconciliationSnapshotsCompanion
     }
     if (productId.present) {
       map['product_id'] = Variable<int>(productId.value);
+    }
+    if (variantId.present) {
+      map['variant_id'] = Variable<int>(variantId.value);
     }
     if (countTarget.present) {
       map['count_target'] = Variable<String>(countTarget.value);
@@ -5288,6 +7149,7 @@ class ReconciliationSnapshotsCompanion
           ..write('servicePointId: $servicePointId, ')
           ..write('categoryId: $categoryId, ')
           ..write('productId: $productId, ')
+          ..write('variantId: $variantId, ')
           ..write('countTarget: $countTarget, ')
           ..write('scopeLabel: $scopeLabel, ')
           ..write('baseUnit: $baseUnit, ')
@@ -6359,6 +8221,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ProductPackagesTable productPackages = $ProductPackagesTable(
     this,
   );
+  late final $VariantAttributesTable variantAttributes =
+      $VariantAttributesTable(this);
+  late final $VariantAttributeValuesTable variantAttributeValues =
+      $VariantAttributeValuesTable(this);
+  late final $ProductVariantsTable productVariants = $ProductVariantsTable(
+    this,
+  );
+  late final $ProductVariantValuesTable productVariantValues =
+      $ProductVariantValuesTable(this);
+  late final $ProductOptionalAttributesTable productOptionalAttributes =
+      $ProductOptionalAttributesTable(this);
   late final $PeopleTable people = $PeopleTable(this);
   late final $ServicePointsTable servicePoints = $ServicePointsTable(this);
   late final $PointStocksTable pointStocks = $PointStocksTable(this);
@@ -6370,6 +8243,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ExpenseCategoriesTable expenseCategories =
       $ExpenseCategoriesTable(this);
   late final $ExpensesTable expenses = $ExpensesTable(this);
+  late final Index idxProductVariantsProduct = Index(
+    'idx_product_variants_product',
+    'CREATE INDEX idx_product_variants_product ON product_variants (product_id)',
+  );
+  late final Index idxPointStocksPointProduct = Index(
+    'idx_point_stocks_point_product',
+    'CREATE INDEX idx_point_stocks_point_product ON point_stocks (service_point_id, product_id)',
+  );
   late final Index idxMovementsPointCreated = Index(
     'idx_movements_point_created',
     'CREATE INDEX idx_movements_point_created ON movements (service_point_id, created_at)',
@@ -6419,6 +8300,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'CREATE INDEX idx_expenses_point_person ON expenses (service_point_id, person_id)',
   );
   late final CatalogsDao catalogsDao = CatalogsDao(this as AppDatabase);
+  late final VariantsDao variantsDao = VariantsDao(this as AppDatabase);
   late final ServicePointsDao servicePointsDao = ServicePointsDao(
     this as AppDatabase,
   );
@@ -6437,6 +8319,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     products,
     packages,
     productPackages,
+    variantAttributes,
+    variantAttributeValues,
+    productVariants,
+    productVariantValues,
+    productOptionalAttributes,
     people,
     servicePoints,
     pointStocks,
@@ -6446,6 +8333,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     reconciliationSnapshots,
     expenseCategories,
     expenses,
+    idxProductVariantsProduct,
+    idxPointStocksPointProduct,
     idxMovementsPointCreated,
     idxMovementsPointSession,
     idxMovementsPointProduct,
@@ -6470,6 +8359,54 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'variant_attributes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('variant_attribute_values', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'products',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('product_variants', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'product_variants',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('product_variant_values', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'products',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('product_optional_attributes', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'variant_attributes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('product_optional_attributes', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'product_variants',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('point_stocks', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'service_points',
         limitUpdateKind: UpdateKind.delete,
       ),
@@ -6491,6 +8428,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'product_variants',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('movements', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'work_sessions',
         limitUpdateKind: UpdateKind.delete,
       ),
@@ -6502,6 +8446,15 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('movements', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'product_variants',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('reconciliation_snapshots', kind: UpdateKind.update),
+      ],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -6925,6 +8878,7 @@ typedef $$ProductsTableCreateCompanionBuilder = ProductsCompanion Function({
   required String baseUnit,
   Value<bool> allowDecimals,
   Value<int?> salePriceCents,
+  Value<bool> trackStockByVariant,
   Value<bool> isActive,
 });
 typedef $$ProductsTableUpdateCompanionBuilder = ProductsCompanion Function({
@@ -6935,6 +8889,7 @@ typedef $$ProductsTableUpdateCompanionBuilder = ProductsCompanion Function({
   Value<String> baseUnit,
   Value<bool> allowDecimals,
   Value<int?> salePriceCents,
+  Value<bool> trackStockByVariant,
   Value<bool> isActive,
 });
 
@@ -6973,6 +8928,51 @@ final class $$ProductsTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _productPackagesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ProductVariantsTable, List<ProductVariantData>>
+  _productVariantsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.productVariants,
+    aliasName: 'products__id__product_variants__product_id',
+  );
+
+  $$ProductVariantsTableProcessedTableManager get productVariantsRefs {
+    final manager = $$ProductVariantsTableTableManager(
+      $_db,
+      $_db.productVariants,
+    ).filter((f) => f.productId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _productVariantsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $ProductOptionalAttributesTable,
+    List<ProductOptionalAttributeData>
+  >
+  _productOptionalAttributesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.productOptionalAttributes,
+        aliasName: 'products__id__product_optional_attributes__product_id',
+      );
+
+  $$ProductOptionalAttributesTableProcessedTableManager
+  get productOptionalAttributesRefs {
+    final manager = $$ProductOptionalAttributesTableTableManager(
+      $_db,
+      $_db.productOptionalAttributes,
+    ).filter((f) => f.productId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _productOptionalAttributesRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -7080,6 +9080,11 @@ class $$ProductsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get trackStockByVariant => $composableBuilder(
+    column: $table.trackStockByVariant,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<bool> get isActive => $composableBuilder(
     column: $table.isActive,
     builder: (column) => ColumnFilters(column),
@@ -7130,6 +9135,58 @@ class $$ProductsTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> productVariantsRefs(
+    Expression<bool> Function($$ProductVariantsTableFilterComposer f) f,
+  ) {
+    final $$ProductVariantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.productVariants,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantsTableFilterComposer(
+            $db: $db,
+            $table: $db.productVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> productOptionalAttributesRefs(
+    Expression<bool> Function($$ProductOptionalAttributesTableFilterComposer f)
+    f,
+  ) {
+    final $$ProductOptionalAttributesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.productOptionalAttributes,
+          getReferencedColumn: (t) => t.productId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ProductOptionalAttributesTableFilterComposer(
+                $db: $db,
+                $table: $db.productOptionalAttributes,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 
@@ -7249,6 +9306,11 @@ class $$ProductsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get trackStockByVariant => $composableBuilder(
+    column: $table.trackStockByVariant,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isActive => $composableBuilder(
     column: $table.isActive,
     builder: (column) => ColumnOrderings(column),
@@ -7309,6 +9371,11 @@ class $$ProductsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get trackStockByVariant => $composableBuilder(
+    column: $table.trackStockByVariant,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get isActive =>
       $composableBuilder(column: $table.isActive, builder: (column) => column);
 
@@ -7357,6 +9424,58 @@ class $$ProductsTableAnnotationComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<T> productVariantsRefs<T extends Object>(
+    Expression<T> Function($$ProductVariantsTableAnnotationComposer a) f,
+  ) {
+    final $$ProductVariantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.productVariants,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.productVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> productOptionalAttributesRefs<T extends Object>(
+    Expression<T> Function($$ProductOptionalAttributesTableAnnotationComposer a)
+    f,
+  ) {
+    final $$ProductOptionalAttributesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.productOptionalAttributes,
+          getReferencedColumn: (t) => t.productId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ProductOptionalAttributesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.productOptionalAttributes,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 
@@ -7454,6 +9573,8 @@ class $$ProductsTableTableManager
           PrefetchHooks Function({
             bool categoryId,
             bool productPackagesRefs,
+            bool productVariantsRefs,
+            bool productOptionalAttributesRefs,
             bool pointStocksRefs,
             bool movementsRefs,
             bool reconciliationSnapshotsRefs,
@@ -7479,6 +9600,7 @@ class $$ProductsTableTableManager
                 Value<String> baseUnit = const Value.absent(),
                 Value<bool> allowDecimals = const Value.absent(),
                 Value<int?> salePriceCents = const Value.absent(),
+                Value<bool> trackStockByVariant = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
               }) => ProductsCompanion(
                 id: id,
@@ -7488,6 +9610,7 @@ class $$ProductsTableTableManager
                 baseUnit: baseUnit,
                 allowDecimals: allowDecimals,
                 salePriceCents: salePriceCents,
+                trackStockByVariant: trackStockByVariant,
                 isActive: isActive,
               ),
           createCompanionCallback:
@@ -7499,6 +9622,7 @@ class $$ProductsTableTableManager
                 required String baseUnit,
                 Value<bool> allowDecimals = const Value.absent(),
                 Value<int?> salePriceCents = const Value.absent(),
+                Value<bool> trackStockByVariant = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
               }) => ProductsCompanion.insert(
                 id: id,
@@ -7508,6 +9632,7 @@ class $$ProductsTableTableManager
                 baseUnit: baseUnit,
                 allowDecimals: allowDecimals,
                 salePriceCents: salePriceCents,
+                trackStockByVariant: trackStockByVariant,
                 isActive: isActive,
               ),
           withReferenceMapper: (p0) => p0
@@ -7522,6 +9647,8 @@ class $$ProductsTableTableManager
               ({
                 categoryId = false,
                 productPackagesRefs = false,
+                productVariantsRefs = false,
+                productOptionalAttributesRefs = false,
                 pointStocksRefs = false,
                 movementsRefs = false,
                 reconciliationSnapshotsRefs = false,
@@ -7530,6 +9657,9 @@ class $$ProductsTableTableManager
                   db: db,
                   explicitlyWatchedTables: [
                     if (productPackagesRefs) db.productPackages,
+                    if (productVariantsRefs) db.productVariants,
+                    if (productOptionalAttributesRefs)
+                      db.productOptionalAttributes,
                     if (pointStocksRefs) db.pointStocks,
                     if (movementsRefs) db.movements,
                     if (reconciliationSnapshotsRefs) db.reconciliationSnapshots,
@@ -7582,6 +9712,46 @@ class $$ProductsTableTableManager
                                 table,
                                 p0,
                               ).productPackagesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
+                          typedResults: items,
+                        ),
+                      if (productVariantsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProductData,
+                          $ProductsTable,
+                          ProductVariantData,
+                          $ProductVariantsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductsTableReferences
+                              ._productVariantsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).productVariantsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
+                          typedResults: items,
+                        ),
+                      if (productOptionalAttributesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProductData,
+                          $ProductsTable,
+                          ProductOptionalAttributeData,
+                          $ProductOptionalAttributesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductsTableReferences
+                              ._productOptionalAttributesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).productOptionalAttributesRefs,
                           currentColumn: 'id',
                           referencedColumn: 'product_id',
                           typedResults: items,
@@ -7669,6 +9839,8 @@ typedef $$ProductsTableProcessedTableManager =
       PrefetchHooks Function({
         bool categoryId,
         bool productPackagesRefs,
+        bool productVariantsRefs,
+        bool productOptionalAttributesRefs,
         bool pointStocksRefs,
         bool movementsRefs,
         bool reconciliationSnapshotsRefs,
@@ -8340,6 +10512,2363 @@ typedef $$ProductPackagesTableProcessedTableManager =
       (ProductPackageData, $$ProductPackagesTableReferences),
       ProductPackageData,
       PrefetchHooks Function({bool productId, bool packageId})
+    >;
+typedef $$VariantAttributesTableCreateCompanionBuilder =
+    VariantAttributesCompanion Function({
+      Value<int> id,
+      required String name,
+      Value<String?> description,
+      Value<bool> isActive,
+    });
+typedef $$VariantAttributesTableUpdateCompanionBuilder =
+    VariantAttributesCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<String?> description,
+      Value<bool> isActive,
+    });
+
+final class $$VariantAttributesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $VariantAttributesTable,
+          VariantAttributeData
+        > {
+  $$VariantAttributesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<
+    $VariantAttributeValuesTable,
+    List<VariantAttributeValueData>
+  >
+  _variantAttributeValuesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.variantAttributeValues,
+        aliasName:
+            'variant_attributes__id__variant_attribute_values__attribute_id',
+      );
+
+  $$VariantAttributeValuesTableProcessedTableManager
+  get variantAttributeValuesRefs {
+    final manager = $$VariantAttributeValuesTableTableManager(
+      $_db,
+      $_db.variantAttributeValues,
+    ).filter((f) => f.attributeId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _variantAttributeValuesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $ProductOptionalAttributesTable,
+    List<ProductOptionalAttributeData>
+  >
+  _productOptionalAttributesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.productOptionalAttributes,
+        aliasName:
+            'variant_attributes__id__product_optional_attributes__attribute_id',
+      );
+
+  $$ProductOptionalAttributesTableProcessedTableManager
+  get productOptionalAttributesRefs {
+    final manager = $$ProductOptionalAttributesTableTableManager(
+      $_db,
+      $_db.productOptionalAttributes,
+    ).filter((f) => f.attributeId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _productOptionalAttributesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$VariantAttributesTableFilterComposer
+    extends Composer<_$AppDatabase, $VariantAttributesTable> {
+  $$VariantAttributesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> variantAttributeValuesRefs(
+    Expression<bool> Function($$VariantAttributeValuesTableFilterComposer f) f,
+  ) {
+    final $$VariantAttributeValuesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantAttributeValues,
+          getReferencedColumn: (t) => t.attributeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantAttributeValuesTableFilterComposer(
+                $db: $db,
+                $table: $db.variantAttributeValues,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> productOptionalAttributesRefs(
+    Expression<bool> Function($$ProductOptionalAttributesTableFilterComposer f)
+    f,
+  ) {
+    final $$ProductOptionalAttributesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.productOptionalAttributes,
+          getReferencedColumn: (t) => t.attributeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ProductOptionalAttributesTableFilterComposer(
+                $db: $db,
+                $table: $db.productOptionalAttributes,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$VariantAttributesTableOrderingComposer
+    extends Composer<_$AppDatabase, $VariantAttributesTable> {
+  $$VariantAttributesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$VariantAttributesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VariantAttributesTable> {
+  $$VariantAttributesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  Expression<T> variantAttributeValuesRefs<T extends Object>(
+    Expression<T> Function($$VariantAttributeValuesTableAnnotationComposer a) f,
+  ) {
+    final $$VariantAttributeValuesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantAttributeValues,
+          getReferencedColumn: (t) => t.attributeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantAttributeValuesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantAttributeValues,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> productOptionalAttributesRefs<T extends Object>(
+    Expression<T> Function($$ProductOptionalAttributesTableAnnotationComposer a)
+    f,
+  ) {
+    final $$ProductOptionalAttributesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.productOptionalAttributes,
+          getReferencedColumn: (t) => t.attributeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ProductOptionalAttributesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.productOptionalAttributes,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$VariantAttributesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VariantAttributesTable,
+          VariantAttributeData,
+          $$VariantAttributesTableFilterComposer,
+          $$VariantAttributesTableOrderingComposer,
+          $$VariantAttributesTableAnnotationComposer,
+          $$VariantAttributesTableCreateCompanionBuilder,
+          $$VariantAttributesTableUpdateCompanionBuilder,
+          (VariantAttributeData, $$VariantAttributesTableReferences),
+          VariantAttributeData,
+          PrefetchHooks Function({
+            bool variantAttributeValuesRefs,
+            bool productOptionalAttributesRefs,
+          })
+        > {
+  $$VariantAttributesTableTableManager(
+    _$AppDatabase db,
+    $VariantAttributesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VariantAttributesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VariantAttributesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$VariantAttributesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+              }) => VariantAttributesCompanion(
+                id: id,
+                name: name,
+                description: description,
+                isActive: isActive,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<String?> description = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+              }) => VariantAttributesCompanion.insert(
+                id: id,
+                name: name,
+                description: description,
+                isActive: isActive,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$VariantAttributesTable, VariantAttributeData>(
+                    table,
+                  ),
+                  $$VariantAttributesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                variantAttributeValuesRefs = false,
+                productOptionalAttributesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (variantAttributeValuesRefs) db.variantAttributeValues,
+                    if (productOptionalAttributesRefs)
+                      db.productOptionalAttributes,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (variantAttributeValuesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          VariantAttributeData,
+                          $VariantAttributesTable,
+                          VariantAttributeValueData,
+                          $VariantAttributeValuesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$VariantAttributesTableReferences
+                              ._variantAttributeValuesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$VariantAttributesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantAttributeValuesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'attribute_id',
+                          typedResults: items,
+                        ),
+                      if (productOptionalAttributesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          VariantAttributeData,
+                          $VariantAttributesTable,
+                          ProductOptionalAttributeData,
+                          $ProductOptionalAttributesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$VariantAttributesTableReferences
+                              ._productOptionalAttributesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$VariantAttributesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).productOptionalAttributesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'attribute_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$VariantAttributesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VariantAttributesTable,
+      VariantAttributeData,
+      $$VariantAttributesTableFilterComposer,
+      $$VariantAttributesTableOrderingComposer,
+      $$VariantAttributesTableAnnotationComposer,
+      $$VariantAttributesTableCreateCompanionBuilder,
+      $$VariantAttributesTableUpdateCompanionBuilder,
+      (VariantAttributeData, $$VariantAttributesTableReferences),
+      VariantAttributeData,
+      PrefetchHooks Function({
+        bool variantAttributeValuesRefs,
+        bool productOptionalAttributesRefs,
+      })
+    >;
+typedef $$VariantAttributeValuesTableCreateCompanionBuilder =
+    VariantAttributeValuesCompanion Function({
+      Value<int> id,
+      required int attributeId,
+      required String name,
+      Value<bool> isActive,
+    });
+typedef $$VariantAttributeValuesTableUpdateCompanionBuilder =
+    VariantAttributeValuesCompanion Function({
+      Value<int> id,
+      Value<int> attributeId,
+      Value<String> name,
+      Value<bool> isActive,
+    });
+
+final class $$VariantAttributeValuesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $VariantAttributeValuesTable,
+          VariantAttributeValueData
+        > {
+  $$VariantAttributeValuesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $VariantAttributesTable _attributeIdTable(_$AppDatabase db) =>
+      db.variantAttributes.createAlias(
+        'variant_attribute_values__attribute_id__variant_attributes__id',
+      );
+
+  $$VariantAttributesTableProcessedTableManager get attributeId {
+    final $_column = $_itemColumn<int>('attribute_id')!;
+
+    final manager = $$VariantAttributesTableTableManager(
+      $_db,
+      $_db.variantAttributes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_attributeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $ProductVariantValuesTable,
+    List<ProductVariantValueData>
+  >
+  _productVariantValuesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.productVariantValues,
+        aliasName: 'variant_attribute_values__id__product_variant_values__attribute_value_id',
+      );
+
+  $$ProductVariantValuesTableProcessedTableManager
+  get productVariantValuesRefs {
+    final manager = $$ProductVariantValuesTableTableManager(
+      $_db,
+      $_db.productVariantValues,
+    ).filter((f) => f.attributeValueId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _productVariantValuesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$VariantAttributeValuesTableFilterComposer
+    extends Composer<_$AppDatabase, $VariantAttributeValuesTable> {
+  $$VariantAttributeValuesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$VariantAttributesTableFilterComposer get attributeId {
+    final $$VariantAttributesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.attributeId,
+      referencedTable: $db.variantAttributes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantAttributesTableFilterComposer(
+            $db: $db,
+            $table: $db.variantAttributes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> productVariantValuesRefs(
+    Expression<bool> Function($$ProductVariantValuesTableFilterComposer f) f,
+  ) {
+    final $$ProductVariantValuesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.productVariantValues,
+      getReferencedColumn: (t) => t.attributeValueId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantValuesTableFilterComposer(
+            $db: $db,
+            $table: $db.productVariantValues,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$VariantAttributeValuesTableOrderingComposer
+    extends Composer<_$AppDatabase, $VariantAttributeValuesTable> {
+  $$VariantAttributeValuesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$VariantAttributesTableOrderingComposer get attributeId {
+    final $$VariantAttributesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.attributeId,
+      referencedTable: $db.variantAttributes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantAttributesTableOrderingComposer(
+            $db: $db,
+            $table: $db.variantAttributes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VariantAttributeValuesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VariantAttributeValuesTable> {
+  $$VariantAttributeValuesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  $$VariantAttributesTableAnnotationComposer get attributeId {
+    final $$VariantAttributesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.attributeId,
+          referencedTable: $db.variantAttributes,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantAttributesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantAttributes,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  Expression<T> productVariantValuesRefs<T extends Object>(
+    Expression<T> Function($$ProductVariantValuesTableAnnotationComposer a) f,
+  ) {
+    final $$ProductVariantValuesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.productVariantValues,
+          getReferencedColumn: (t) => t.attributeValueId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ProductVariantValuesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.productVariantValues,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$VariantAttributeValuesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VariantAttributeValuesTable,
+          VariantAttributeValueData,
+          $$VariantAttributeValuesTableFilterComposer,
+          $$VariantAttributeValuesTableOrderingComposer,
+          $$VariantAttributeValuesTableAnnotationComposer,
+          $$VariantAttributeValuesTableCreateCompanionBuilder,
+          $$VariantAttributeValuesTableUpdateCompanionBuilder,
+          (VariantAttributeValueData, $$VariantAttributeValuesTableReferences),
+          VariantAttributeValueData,
+          PrefetchHooks Function({
+            bool attributeId,
+            bool productVariantValuesRefs,
+          })
+        > {
+  $$VariantAttributeValuesTableTableManager(
+    _$AppDatabase db,
+    $VariantAttributeValuesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VariantAttributeValuesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$VariantAttributeValuesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$VariantAttributeValuesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> attributeId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+              }) => VariantAttributeValuesCompanion(
+                id: id,
+                attributeId: attributeId,
+                name: name,
+                isActive: isActive,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int attributeId,
+                required String name,
+                Value<bool> isActive = const Value.absent(),
+              }) => VariantAttributeValuesCompanion.insert(
+                id: id,
+                attributeId: attributeId,
+                name: name,
+                isActive: isActive,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $VariantAttributeValuesTable,
+                    VariantAttributeValueData
+                  >(table),
+                  $$VariantAttributeValuesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({attributeId = false, productVariantValuesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (productVariantValuesRefs) db.productVariantValues,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (attributeId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.attributeId,
+                            referencedTable:
+                                $$VariantAttributeValuesTableReferences
+                                    ._attributeIdTable(db),
+                            referencedColumn:
+                                $$VariantAttributeValuesTableReferences
+                                    ._attributeIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (productVariantValuesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          VariantAttributeValueData,
+                          $VariantAttributeValuesTable,
+                          ProductVariantValueData,
+                          $ProductVariantValuesTable
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$VariantAttributeValuesTableReferences
+                                  ._productVariantValuesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$VariantAttributeValuesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).productVariantValuesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'attribute_value_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$VariantAttributeValuesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VariantAttributeValuesTable,
+      VariantAttributeValueData,
+      $$VariantAttributeValuesTableFilterComposer,
+      $$VariantAttributeValuesTableOrderingComposer,
+      $$VariantAttributeValuesTableAnnotationComposer,
+      $$VariantAttributeValuesTableCreateCompanionBuilder,
+      $$VariantAttributeValuesTableUpdateCompanionBuilder,
+      (VariantAttributeValueData, $$VariantAttributeValuesTableReferences),
+      VariantAttributeValueData,
+      PrefetchHooks Function({bool attributeId, bool productVariantValuesRefs})
+    >;
+typedef $$ProductVariantsTableCreateCompanionBuilder =
+    ProductVariantsCompanion Function({
+      Value<int> id,
+      required int productId,
+      required String sku,
+      required String label,
+      Value<int?> salePriceCents,
+      Value<bool> isActive,
+    });
+typedef $$ProductVariantsTableUpdateCompanionBuilder =
+    ProductVariantsCompanion Function({
+      Value<int> id,
+      Value<int> productId,
+      Value<String> sku,
+      Value<String> label,
+      Value<int?> salePriceCents,
+      Value<bool> isActive,
+    });
+
+final class $$ProductVariantsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ProductVariantsTable,
+          ProductVariantData
+        > {
+  $$ProductVariantsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProductsTable _productIdTable(_$AppDatabase db) =>
+      db.products.createAlias('product_variants__product_id__products__id');
+
+  $$ProductsTableProcessedTableManager get productId {
+    final $_column = $_itemColumn<int>('product_id')!;
+
+    final manager = $$ProductsTableTableManager(
+      $_db,
+      $_db.products,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $ProductVariantValuesTable,
+    List<ProductVariantValueData>
+  >
+  _productVariantValuesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.productVariantValues,
+        aliasName:
+            'product_variants__id__product_variant_values__product_variant_id',
+      );
+
+  $$ProductVariantValuesTableProcessedTableManager
+  get productVariantValuesRefs {
+    final manager = $$ProductVariantValuesTableTableManager(
+      $_db,
+      $_db.productVariantValues,
+    ).filter((f) => f.productVariantId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _productVariantValuesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PointStocksTable, List<PointStockData>>
+  _pointStocksRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pointStocks,
+    aliasName: 'product_variants__id__point_stocks__variant_id',
+  );
+
+  $$PointStocksTableProcessedTableManager get pointStocksRefs {
+    final manager = $$PointStocksTableTableManager(
+      $_db,
+      $_db.pointStocks,
+    ).filter((f) => f.variantId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_pointStocksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$MovementsTable, List<MovementData>>
+  _movementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.movements,
+    aliasName: 'product_variants__id__movements__variant_id',
+  );
+
+  $$MovementsTableProcessedTableManager get movementsRefs {
+    final manager = $$MovementsTableTableManager(
+      $_db,
+      $_db.movements,
+    ).filter((f) => f.variantId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_movementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $ReconciliationSnapshotsTable,
+    List<ReconciliationSnapshotData>
+  >
+  _reconciliationSnapshotsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.reconciliationSnapshots,
+        aliasName: 'product_variants__id__reconciliation_snapshots__variant_id',
+      );
+
+  $$ReconciliationSnapshotsTableProcessedTableManager
+  get reconciliationSnapshotsRefs {
+    final manager = $$ReconciliationSnapshotsTableTableManager(
+      $_db,
+      $_db.reconciliationSnapshots,
+    ).filter((f) => f.variantId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _reconciliationSnapshotsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ProductVariantsTableFilterComposer
+    extends Composer<_$AppDatabase, $ProductVariantsTable> {
+  $$ProductVariantsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sku => $composableBuilder(
+    column: $table.sku,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get salePriceCents => $composableBuilder(
+    column: $table.salePriceCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProductsTableFilterComposer get productId {
+    final $$ProductsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableFilterComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> productVariantValuesRefs(
+    Expression<bool> Function($$ProductVariantValuesTableFilterComposer f) f,
+  ) {
+    final $$ProductVariantValuesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.productVariantValues,
+      getReferencedColumn: (t) => t.productVariantId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantValuesTableFilterComposer(
+            $db: $db,
+            $table: $db.productVariantValues,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> pointStocksRefs(
+    Expression<bool> Function($$PointStocksTableFilterComposer f) f,
+  ) {
+    final $$PointStocksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pointStocks,
+      getReferencedColumn: (t) => t.variantId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PointStocksTableFilterComposer(
+            $db: $db,
+            $table: $db.pointStocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> movementsRefs(
+    Expression<bool> Function($$MovementsTableFilterComposer f) f,
+  ) {
+    final $$MovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.movements,
+      getReferencedColumn: (t) => t.variantId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.movements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> reconciliationSnapshotsRefs(
+    Expression<bool> Function($$ReconciliationSnapshotsTableFilterComposer f) f,
+  ) {
+    final $$ReconciliationSnapshotsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.reconciliationSnapshots,
+          getReferencedColumn: (t) => t.variantId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ReconciliationSnapshotsTableFilterComposer(
+                $db: $db,
+                $table: $db.reconciliationSnapshots,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$ProductVariantsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProductVariantsTable> {
+  $$ProductVariantsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sku => $composableBuilder(
+    column: $table.sku,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get salePriceCents => $composableBuilder(
+    column: $table.salePriceCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProductsTableOrderingComposer get productId {
+    final $$ProductsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableOrderingComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProductVariantsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProductVariantsTable> {
+  $$ProductVariantsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get sku =>
+      $composableBuilder(column: $table.sku, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<int> get salePriceCents => $composableBuilder(
+    column: $table.salePriceCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  $$ProductsTableAnnotationComposer get productId {
+    final $$ProductsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> productVariantValuesRefs<T extends Object>(
+    Expression<T> Function($$ProductVariantValuesTableAnnotationComposer a) f,
+  ) {
+    final $$ProductVariantValuesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.productVariantValues,
+          getReferencedColumn: (t) => t.productVariantId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ProductVariantValuesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.productVariantValues,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> pointStocksRefs<T extends Object>(
+    Expression<T> Function($$PointStocksTableAnnotationComposer a) f,
+  ) {
+    final $$PointStocksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pointStocks,
+      getReferencedColumn: (t) => t.variantId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PointStocksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pointStocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> movementsRefs<T extends Object>(
+    Expression<T> Function($$MovementsTableAnnotationComposer a) f,
+  ) {
+    final $$MovementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.movements,
+      getReferencedColumn: (t) => t.variantId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MovementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.movements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> reconciliationSnapshotsRefs<T extends Object>(
+    Expression<T> Function($$ReconciliationSnapshotsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$ReconciliationSnapshotsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.reconciliationSnapshots,
+          getReferencedColumn: (t) => t.variantId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ReconciliationSnapshotsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.reconciliationSnapshots,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$ProductVariantsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProductVariantsTable,
+          ProductVariantData,
+          $$ProductVariantsTableFilterComposer,
+          $$ProductVariantsTableOrderingComposer,
+          $$ProductVariantsTableAnnotationComposer,
+          $$ProductVariantsTableCreateCompanionBuilder,
+          $$ProductVariantsTableUpdateCompanionBuilder,
+          (ProductVariantData, $$ProductVariantsTableReferences),
+          ProductVariantData,
+          PrefetchHooks Function({
+            bool productId,
+            bool productVariantValuesRefs,
+            bool pointStocksRefs,
+            bool movementsRefs,
+            bool reconciliationSnapshotsRefs,
+          })
+        > {
+  $$ProductVariantsTableTableManager(
+    _$AppDatabase db,
+    $ProductVariantsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProductVariantsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProductVariantsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProductVariantsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> productId = const Value.absent(),
+                Value<String> sku = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<int?> salePriceCents = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+              }) => ProductVariantsCompanion(
+                id: id,
+                productId: productId,
+                sku: sku,
+                label: label,
+                salePriceCents: salePriceCents,
+                isActive: isActive,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int productId,
+                required String sku,
+                required String label,
+                Value<int?> salePriceCents = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+              }) => ProductVariantsCompanion.insert(
+                id: id,
+                productId: productId,
+                sku: sku,
+                label: label,
+                salePriceCents: salePriceCents,
+                isActive: isActive,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProductVariantsTable, ProductVariantData>(table),
+                  $$ProductVariantsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                productId = false,
+                productVariantValuesRefs = false,
+                pointStocksRefs = false,
+                movementsRefs = false,
+                reconciliationSnapshotsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (productVariantValuesRefs) db.productVariantValues,
+                    if (pointStocksRefs) db.pointStocks,
+                    if (movementsRefs) db.movements,
+                    if (reconciliationSnapshotsRefs) db.reconciliationSnapshots,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (productId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.productId,
+                            referencedTable: $$ProductVariantsTableReferences
+                                ._productIdTable(db),
+                            referencedColumn: $$ProductVariantsTableReferences
+                                ._productIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (productVariantValuesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProductVariantData,
+                          $ProductVariantsTable,
+                          ProductVariantValueData,
+                          $ProductVariantValuesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductVariantsTableReferences
+                              ._productVariantValuesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductVariantsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).productVariantValuesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'product_variant_id',
+                          typedResults: items,
+                        ),
+                      if (pointStocksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProductVariantData,
+                          $ProductVariantsTable,
+                          PointStockData,
+                          $PointStocksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductVariantsTableReferences
+                              ._pointStocksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductVariantsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pointStocksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'variant_id',
+                          typedResults: items,
+                        ),
+                      if (movementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProductVariantData,
+                          $ProductVariantsTable,
+                          MovementData,
+                          $MovementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductVariantsTableReferences
+                              ._movementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductVariantsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).movementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'variant_id',
+                          typedResults: items,
+                        ),
+                      if (reconciliationSnapshotsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProductVariantData,
+                          $ProductVariantsTable,
+                          ReconciliationSnapshotData,
+                          $ReconciliationSnapshotsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductVariantsTableReferences
+                              ._reconciliationSnapshotsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductVariantsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).reconciliationSnapshotsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'variant_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ProductVariantsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProductVariantsTable,
+      ProductVariantData,
+      $$ProductVariantsTableFilterComposer,
+      $$ProductVariantsTableOrderingComposer,
+      $$ProductVariantsTableAnnotationComposer,
+      $$ProductVariantsTableCreateCompanionBuilder,
+      $$ProductVariantsTableUpdateCompanionBuilder,
+      (ProductVariantData, $$ProductVariantsTableReferences),
+      ProductVariantData,
+      PrefetchHooks Function({
+        bool productId,
+        bool productVariantValuesRefs,
+        bool pointStocksRefs,
+        bool movementsRefs,
+        bool reconciliationSnapshotsRefs,
+      })
+    >;
+typedef $$ProductVariantValuesTableCreateCompanionBuilder =
+    ProductVariantValuesCompanion Function({
+      Value<int> id,
+      required int productVariantId,
+      required int attributeValueId,
+    });
+typedef $$ProductVariantValuesTableUpdateCompanionBuilder =
+    ProductVariantValuesCompanion Function({
+      Value<int> id,
+      Value<int> productVariantId,
+      Value<int> attributeValueId,
+    });
+
+final class $$ProductVariantValuesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ProductVariantValuesTable,
+          ProductVariantValueData
+        > {
+  $$ProductVariantValuesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProductVariantsTable _productVariantIdTable(_$AppDatabase db) =>
+      db.productVariants.createAlias(
+        'product_variant_values__product_variant_id__product_variants__id',
+      );
+
+  $$ProductVariantsTableProcessedTableManager get productVariantId {
+    final $_column = $_itemColumn<int>('product_variant_id')!;
+
+    final manager = $$ProductVariantsTableTableManager(
+      $_db,
+      $_db.productVariants,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productVariantIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $VariantAttributeValuesTable _attributeValueIdTable(
+    _$AppDatabase db,
+  ) => db.variantAttributeValues.createAlias(
+    'product_variant_values__attribute_value_id__variant_attribute_values__id',
+  );
+
+  $$VariantAttributeValuesTableProcessedTableManager get attributeValueId {
+    final $_column = $_itemColumn<int>('attribute_value_id')!;
+
+    final manager = $$VariantAttributeValuesTableTableManager(
+      $_db,
+      $_db.variantAttributeValues,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_attributeValueIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ProductVariantValuesTableFilterComposer
+    extends Composer<_$AppDatabase, $ProductVariantValuesTable> {
+  $$ProductVariantValuesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProductVariantsTableFilterComposer get productVariantId {
+    final $$ProductVariantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productVariantId,
+      referencedTable: $db.productVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantsTableFilterComposer(
+            $db: $db,
+            $table: $db.productVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VariantAttributeValuesTableFilterComposer get attributeValueId {
+    final $$VariantAttributeValuesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.attributeValueId,
+          referencedTable: $db.variantAttributeValues,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantAttributeValuesTableFilterComposer(
+                $db: $db,
+                $table: $db.variantAttributeValues,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$ProductVariantValuesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProductVariantValuesTable> {
+  $$ProductVariantValuesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProductVariantsTableOrderingComposer get productVariantId {
+    final $$ProductVariantsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productVariantId,
+      referencedTable: $db.productVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantsTableOrderingComposer(
+            $db: $db,
+            $table: $db.productVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VariantAttributeValuesTableOrderingComposer get attributeValueId {
+    final $$VariantAttributeValuesTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.attributeValueId,
+          referencedTable: $db.variantAttributeValues,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantAttributeValuesTableOrderingComposer(
+                $db: $db,
+                $table: $db.variantAttributeValues,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$ProductVariantValuesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProductVariantValuesTable> {
+  $$ProductVariantValuesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  $$ProductVariantsTableAnnotationComposer get productVariantId {
+    final $$ProductVariantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productVariantId,
+      referencedTable: $db.productVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.productVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VariantAttributeValuesTableAnnotationComposer get attributeValueId {
+    final $$VariantAttributeValuesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.attributeValueId,
+          referencedTable: $db.variantAttributeValues,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantAttributeValuesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantAttributeValues,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$ProductVariantValuesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProductVariantValuesTable,
+          ProductVariantValueData,
+          $$ProductVariantValuesTableFilterComposer,
+          $$ProductVariantValuesTableOrderingComposer,
+          $$ProductVariantValuesTableAnnotationComposer,
+          $$ProductVariantValuesTableCreateCompanionBuilder,
+          $$ProductVariantValuesTableUpdateCompanionBuilder,
+          (ProductVariantValueData, $$ProductVariantValuesTableReferences),
+          ProductVariantValueData,
+          PrefetchHooks Function({bool productVariantId, bool attributeValueId})
+        > {
+  $$ProductVariantValuesTableTableManager(
+    _$AppDatabase db,
+    $ProductVariantValuesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProductVariantValuesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProductVariantValuesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ProductVariantValuesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> productVariantId = const Value.absent(),
+                Value<int> attributeValueId = const Value.absent(),
+              }) => ProductVariantValuesCompanion(
+                id: id,
+                productVariantId: productVariantId,
+                attributeValueId: attributeValueId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int productVariantId,
+                required int attributeValueId,
+              }) => ProductVariantValuesCompanion.insert(
+                id: id,
+                productVariantId: productVariantId,
+                attributeValueId: attributeValueId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $ProductVariantValuesTable,
+                    ProductVariantValueData
+                  >(table),
+                  $$ProductVariantValuesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({productVariantId = false, attributeValueId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (productVariantId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.productVariantId,
+                            referencedTable:
+                                $$ProductVariantValuesTableReferences
+                                    ._productVariantIdTable(db),
+                            referencedColumn:
+                                $$ProductVariantValuesTableReferences
+                                    ._productVariantIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (attributeValueId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.attributeValueId,
+                            referencedTable:
+                                $$ProductVariantValuesTableReferences
+                                    ._attributeValueIdTable(db),
+                            referencedColumn:
+                                $$ProductVariantValuesTableReferences
+                                    ._attributeValueIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ProductVariantValuesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProductVariantValuesTable,
+      ProductVariantValueData,
+      $$ProductVariantValuesTableFilterComposer,
+      $$ProductVariantValuesTableOrderingComposer,
+      $$ProductVariantValuesTableAnnotationComposer,
+      $$ProductVariantValuesTableCreateCompanionBuilder,
+      $$ProductVariantValuesTableUpdateCompanionBuilder,
+      (ProductVariantValueData, $$ProductVariantValuesTableReferences),
+      ProductVariantValueData,
+      PrefetchHooks Function({bool productVariantId, bool attributeValueId})
+    >;
+typedef $$ProductOptionalAttributesTableCreateCompanionBuilder =
+    ProductOptionalAttributesCompanion Function({
+      Value<int> id,
+      required int productId,
+      required int attributeId,
+    });
+typedef $$ProductOptionalAttributesTableUpdateCompanionBuilder =
+    ProductOptionalAttributesCompanion Function({
+      Value<int> id,
+      Value<int> productId,
+      Value<int> attributeId,
+    });
+
+final class $$ProductOptionalAttributesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ProductOptionalAttributesTable,
+          ProductOptionalAttributeData
+        > {
+  $$ProductOptionalAttributesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProductsTable _productIdTable(_$AppDatabase db) => db.products
+      .createAlias('product_optional_attributes__product_id__products__id');
+
+  $$ProductsTableProcessedTableManager get productId {
+    final $_column = $_itemColumn<int>('product_id')!;
+
+    final manager = $$ProductsTableTableManager(
+      $_db,
+      $_db.products,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $VariantAttributesTable _attributeIdTable(_$AppDatabase db) =>
+      db.variantAttributes.createAlias(
+        'product_optional_attributes__attribute_id__variant_attributes__id',
+      );
+
+  $$VariantAttributesTableProcessedTableManager get attributeId {
+    final $_column = $_itemColumn<int>('attribute_id')!;
+
+    final manager = $$VariantAttributesTableTableManager(
+      $_db,
+      $_db.variantAttributes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_attributeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ProductOptionalAttributesTableFilterComposer
+    extends Composer<_$AppDatabase, $ProductOptionalAttributesTable> {
+  $$ProductOptionalAttributesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProductsTableFilterComposer get productId {
+    final $$ProductsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableFilterComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VariantAttributesTableFilterComposer get attributeId {
+    final $$VariantAttributesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.attributeId,
+      referencedTable: $db.variantAttributes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantAttributesTableFilterComposer(
+            $db: $db,
+            $table: $db.variantAttributes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProductOptionalAttributesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProductOptionalAttributesTable> {
+  $$ProductOptionalAttributesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProductsTableOrderingComposer get productId {
+    final $$ProductsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableOrderingComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VariantAttributesTableOrderingComposer get attributeId {
+    final $$VariantAttributesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.attributeId,
+      referencedTable: $db.variantAttributes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantAttributesTableOrderingComposer(
+            $db: $db,
+            $table: $db.variantAttributes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProductOptionalAttributesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProductOptionalAttributesTable> {
+  $$ProductOptionalAttributesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  $$ProductsTableAnnotationComposer get productId {
+    final $$ProductsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VariantAttributesTableAnnotationComposer get attributeId {
+    final $$VariantAttributesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.attributeId,
+          referencedTable: $db.variantAttributes,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantAttributesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantAttributes,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$ProductOptionalAttributesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProductOptionalAttributesTable,
+          ProductOptionalAttributeData,
+          $$ProductOptionalAttributesTableFilterComposer,
+          $$ProductOptionalAttributesTableOrderingComposer,
+          $$ProductOptionalAttributesTableAnnotationComposer,
+          $$ProductOptionalAttributesTableCreateCompanionBuilder,
+          $$ProductOptionalAttributesTableUpdateCompanionBuilder,
+          (
+            ProductOptionalAttributeData,
+            $$ProductOptionalAttributesTableReferences,
+          ),
+          ProductOptionalAttributeData,
+          PrefetchHooks Function({bool productId, bool attributeId})
+        > {
+  $$ProductOptionalAttributesTableTableManager(
+    _$AppDatabase db,
+    $ProductOptionalAttributesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProductOptionalAttributesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ProductOptionalAttributesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ProductOptionalAttributesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> productId = const Value.absent(),
+                Value<int> attributeId = const Value.absent(),
+              }) => ProductOptionalAttributesCompanion(
+                id: id,
+                productId: productId,
+                attributeId: attributeId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int productId,
+                required int attributeId,
+              }) => ProductOptionalAttributesCompanion.insert(
+                id: id,
+                productId: productId,
+                attributeId: attributeId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $ProductOptionalAttributesTable,
+                    ProductOptionalAttributeData
+                  >(table),
+                  $$ProductOptionalAttributesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({productId = false, attributeId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (productId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.productId,
+                        referencedTable:
+                            $$ProductOptionalAttributesTableReferences
+                                ._productIdTable(db),
+                        referencedColumn:
+                            $$ProductOptionalAttributesTableReferences
+                                ._productIdTable(db)
+                                .id,
+                      ) as T;
+                    }
+                    if (attributeId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.attributeId,
+                        referencedTable:
+                            $$ProductOptionalAttributesTableReferences
+                                ._attributeIdTable(db),
+                        referencedColumn:
+                            $$ProductOptionalAttributesTableReferences
+                                ._attributeIdTable(db)
+                                .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ProductOptionalAttributesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProductOptionalAttributesTable,
+      ProductOptionalAttributeData,
+      $$ProductOptionalAttributesTableFilterComposer,
+      $$ProductOptionalAttributesTableOrderingComposer,
+      $$ProductOptionalAttributesTableAnnotationComposer,
+      $$ProductOptionalAttributesTableCreateCompanionBuilder,
+      $$ProductOptionalAttributesTableUpdateCompanionBuilder,
+      (
+        ProductOptionalAttributeData,
+        $$ProductOptionalAttributesTableReferences,
+      ),
+      ProductOptionalAttributeData,
+      PrefetchHooks Function({bool productId, bool attributeId})
     >;
 typedef $$PeopleTableCreateCompanionBuilder = PeopleCompanion Function({
   Value<int> id,
@@ -9759,6 +14288,7 @@ typedef $$PointStocksTableCreateCompanionBuilder =
       Value<int> id,
       required int servicePointId,
       required int productId,
+      Value<int?> variantId,
       Value<int> warehouseStockThousandths,
       Value<int> salesStockThousandths,
     });
@@ -9767,6 +14297,7 @@ typedef $$PointStocksTableUpdateCompanionBuilder =
       Value<int> id,
       Value<int> servicePointId,
       Value<int> productId,
+      Value<int?> variantId,
       Value<int> warehouseStockThousandths,
       Value<int> salesStockThousandths,
     });
@@ -9804,6 +14335,24 @@ final class $$PointStocksTableReferences
       $_db.products,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ProductVariantsTable _variantIdTable(_$AppDatabase db) => db
+      .productVariants
+      .createAlias('point_stocks__variant_id__product_variants__id');
+
+  $$ProductVariantsTableProcessedTableManager? get variantId {
+    final $_column = $_itemColumn<int>('variant_id');
+    if ($_column == null) return null;
+    final manager = $$ProductVariantsTableTableManager(
+      $_db,
+      $_db.productVariants,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_variantIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -9872,6 +14421,29 @@ class $$PointStocksTableFilterComposer
           }) => $$ProductsTableFilterComposer(
             $db: $db,
             $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductVariantsTableFilterComposer get variantId {
+    final $$ProductVariantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.productVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantsTableFilterComposer(
+            $db: $db,
+            $table: $db.productVariants,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9951,6 +14523,29 @@ class $$PointStocksTableOrderingComposer
     );
     return composer;
   }
+
+  $$ProductVariantsTableOrderingComposer get variantId {
+    final $$ProductVariantsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.productVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantsTableOrderingComposer(
+            $db: $db,
+            $table: $db.productVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$PointStocksTableAnnotationComposer
@@ -10020,6 +14615,29 @@ class $$PointStocksTableAnnotationComposer
     );
     return composer;
   }
+
+  $$ProductVariantsTableAnnotationComposer get variantId {
+    final $$ProductVariantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.productVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.productVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$PointStocksTableTableManager
@@ -10035,7 +14653,11 @@ class $$PointStocksTableTableManager
           $$PointStocksTableUpdateCompanionBuilder,
           (PointStockData, $$PointStocksTableReferences),
           PointStockData,
-          PrefetchHooks Function({bool servicePointId, bool productId})
+          PrefetchHooks Function({
+            bool servicePointId,
+            bool productId,
+            bool variantId,
+          })
         > {
   $$PointStocksTableTableManager(_$AppDatabase db, $PointStocksTable table)
     : super(
@@ -10053,12 +14675,14 @@ class $$PointStocksTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<int> servicePointId = const Value.absent(),
                 Value<int> productId = const Value.absent(),
+                Value<int?> variantId = const Value.absent(),
                 Value<int> warehouseStockThousandths = const Value.absent(),
                 Value<int> salesStockThousandths = const Value.absent(),
               }) => PointStocksCompanion(
                 id: id,
                 servicePointId: servicePointId,
                 productId: productId,
+                variantId: variantId,
                 warehouseStockThousandths: warehouseStockThousandths,
                 salesStockThousandths: salesStockThousandths,
               ),
@@ -10067,12 +14691,14 @@ class $$PointStocksTableTableManager
                 Value<int> id = const Value.absent(),
                 required int servicePointId,
                 required int productId,
+                Value<int?> variantId = const Value.absent(),
                 Value<int> warehouseStockThousandths = const Value.absent(),
                 Value<int> salesStockThousandths = const Value.absent(),
               }) => PointStocksCompanion.insert(
                 id: id,
                 servicePointId: servicePointId,
                 productId: productId,
+                variantId: variantId,
                 warehouseStockThousandths: warehouseStockThousandths,
                 salesStockThousandths: salesStockThousandths,
               ),
@@ -10084,56 +14710,68 @@ class $$PointStocksTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({servicePointId = false, productId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (servicePointId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.servicePointId,
-                        referencedTable: $$PointStocksTableReferences
-                            ._servicePointIdTable(db),
-                        referencedColumn: $$PointStocksTableReferences
-                            ._servicePointIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-                    if (productId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.productId,
-                        referencedTable: $$PointStocksTableReferences
-                            ._productIdTable(db),
-                        referencedColumn: $$PointStocksTableReferences
-                            ._productIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({servicePointId = false, productId = false, variantId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (servicePointId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.servicePointId,
+                            referencedTable: $$PointStocksTableReferences
+                                ._servicePointIdTable(db),
+                            referencedColumn: $$PointStocksTableReferences
+                                ._servicePointIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (productId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.productId,
+                            referencedTable: $$PointStocksTableReferences
+                                ._productIdTable(db),
+                            referencedColumn: $$PointStocksTableReferences
+                                ._productIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (variantId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.variantId,
+                            referencedTable: $$PointStocksTableReferences
+                                ._variantIdTable(db),
+                            referencedColumn: $$PointStocksTableReferences
+                                ._variantIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -10150,7 +14788,11 @@ typedef $$PointStocksTableProcessedTableManager =
       $$PointStocksTableUpdateCompanionBuilder,
       (PointStockData, $$PointStocksTableReferences),
       PointStockData,
-      PrefetchHooks Function({bool servicePointId, bool productId})
+      PrefetchHooks Function({
+        bool servicePointId,
+        bool productId,
+        bool variantId,
+      })
     >;
 typedef $$WorkSessionsTableCreateCompanionBuilder =
     WorkSessionsCompanion Function({
@@ -11261,6 +15903,8 @@ typedef $$MovementsTableCreateCompanionBuilder = MovementsCompanion Function({
   Value<int> id,
   required int servicePointId,
   required int productId,
+  Value<int?> variantId,
+  Value<String?> variantLabel,
   Value<int?> personId,
   Value<int?> sessionId,
   Value<int?> shiftId,
@@ -11276,6 +15920,8 @@ typedef $$MovementsTableUpdateCompanionBuilder = MovementsCompanion Function({
   Value<int> id,
   Value<int> servicePointId,
   Value<int> productId,
+  Value<int?> variantId,
+  Value<String?> variantLabel,
   Value<int?> personId,
   Value<int?> sessionId,
   Value<int?> shiftId,
@@ -11321,6 +15967,24 @@ final class $$MovementsTableReferences
       $_db.products,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ProductVariantsTable _variantIdTable(_$AppDatabase db) => db
+      .productVariants
+      .createAlias('movements__variant_id__product_variants__id');
+
+  $$ProductVariantsTableProcessedTableManager? get variantId {
+    final $_column = $_itemColumn<int>('variant_id');
+    if ($_column == null) return null;
+    final manager = $$ProductVariantsTableTableManager(
+      $_db,
+      $_db.productVariants,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_variantIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -11390,6 +16054,11 @@ class $$MovementsTableFilterComposer
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get variantLabel => $composableBuilder(
+    column: $table.variantLabel,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11465,6 +16134,29 @@ class $$MovementsTableFilterComposer
           }) => $$ProductsTableFilterComposer(
             $db: $db,
             $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductVariantsTableFilterComposer get variantId {
+    final $$ProductVariantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.productVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantsTableFilterComposer(
+            $db: $db,
+            $table: $db.productVariants,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11558,6 +16250,11 @@ class $$MovementsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get variantLabel => $composableBuilder(
+    column: $table.variantLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get type => $composableBuilder(
     column: $table.type,
     builder: (column) => ColumnOrderings(column),
@@ -11630,6 +16327,29 @@ class $$MovementsTableOrderingComposer
           }) => $$ProductsTableOrderingComposer(
             $db: $db,
             $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductVariantsTableOrderingComposer get variantId {
+    final $$ProductVariantsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.productVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantsTableOrderingComposer(
+            $db: $db,
+            $table: $db.productVariants,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11721,6 +16441,11 @@ class $$MovementsTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
+  GeneratedColumn<String> get variantLabel => $composableBuilder(
+    column: $table.variantLabel,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
 
@@ -11785,6 +16510,29 @@ class $$MovementsTableAnnotationComposer
           }) => $$ProductsTableAnnotationComposer(
             $db: $db,
             $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductVariantsTableAnnotationComposer get variantId {
+    final $$ProductVariantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.productVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.productVariants,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11880,6 +16628,7 @@ class $$MovementsTableTableManager
           PrefetchHooks Function({
             bool servicePointId,
             bool productId,
+            bool variantId,
             bool personId,
             bool sessionId,
             bool shiftId,
@@ -11901,6 +16650,8 @@ class $$MovementsTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<int> servicePointId = const Value.absent(),
                 Value<int> productId = const Value.absent(),
+                Value<int?> variantId = const Value.absent(),
+                Value<String?> variantLabel = const Value.absent(),
                 Value<int?> personId = const Value.absent(),
                 Value<int?> sessionId = const Value.absent(),
                 Value<int?> shiftId = const Value.absent(),
@@ -11915,6 +16666,8 @@ class $$MovementsTableTableManager
                 id: id,
                 servicePointId: servicePointId,
                 productId: productId,
+                variantId: variantId,
+                variantLabel: variantLabel,
                 personId: personId,
                 sessionId: sessionId,
                 shiftId: shiftId,
@@ -11931,6 +16684,8 @@ class $$MovementsTableTableManager
                 Value<int> id = const Value.absent(),
                 required int servicePointId,
                 required int productId,
+                Value<int?> variantId = const Value.absent(),
+                Value<String?> variantLabel = const Value.absent(),
                 Value<int?> personId = const Value.absent(),
                 Value<int?> sessionId = const Value.absent(),
                 Value<int?> shiftId = const Value.absent(),
@@ -11945,6 +16700,8 @@ class $$MovementsTableTableManager
                 id: id,
                 servicePointId: servicePointId,
                 productId: productId,
+                variantId: variantId,
+                variantLabel: variantLabel,
                 personId: personId,
                 sessionId: sessionId,
                 shiftId: shiftId,
@@ -11968,6 +16725,7 @@ class $$MovementsTableTableManager
               ({
                 servicePointId = false,
                 productId = false,
+                variantId = false,
                 personId = false,
                 sessionId = false,
                 shiftId = false,
@@ -12010,6 +16768,17 @@ class $$MovementsTableTableManager
                                 ._productIdTable(db),
                             referencedColumn: $$MovementsTableReferences
                                 ._productIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (variantId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.variantId,
+                            referencedTable: $$MovementsTableReferences
+                                ._variantIdTable(db),
+                            referencedColumn: $$MovementsTableReferences
+                                ._variantIdTable(db)
                                 .id,
                           ) as T;
                         }
@@ -12073,6 +16842,7 @@ typedef $$MovementsTableProcessedTableManager =
       PrefetchHooks Function({
         bool servicePointId,
         bool productId,
+        bool variantId,
         bool personId,
         bool sessionId,
         bool shiftId,
@@ -12084,6 +16854,7 @@ typedef $$ReconciliationSnapshotsTableCreateCompanionBuilder =
       required int servicePointId,
       Value<int?> categoryId,
       Value<int?> productId,
+      Value<int?> variantId,
       Value<String> countTarget,
       required String scopeLabel,
       required String baseUnit,
@@ -12104,6 +16875,7 @@ typedef $$ReconciliationSnapshotsTableUpdateCompanionBuilder =
       Value<int> servicePointId,
       Value<int?> categoryId,
       Value<int?> productId,
+      Value<int?> variantId,
       Value<String> countTarget,
       Value<String> scopeLabel,
       Value<String> baseUnit,
@@ -12179,6 +16951,25 @@ final class $$ReconciliationSnapshotsTableReferences
       $_db.products,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ProductVariantsTable _variantIdTable(_$AppDatabase db) =>
+      db.productVariants.createAlias(
+        'reconciliation_snapshots__variant_id__product_variants__id',
+      );
+
+  $$ProductVariantsTableProcessedTableManager? get variantId {
+    final $_column = $_itemColumn<int>('variant_id');
+    if ($_column == null) return null;
+    final manager = $$ProductVariantsTableTableManager(
+      $_db,
+      $_db.productVariants,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_variantIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -12325,6 +17116,29 @@ class $$ReconciliationSnapshotsTableFilterComposer
           }) => $$ProductsTableFilterComposer(
             $db: $db,
             $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProductVariantsTableFilterComposer get variantId {
+    final $$ProductVariantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.productVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantsTableFilterComposer(
+            $db: $db,
+            $table: $db.productVariants,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -12482,6 +17296,29 @@ class $$ReconciliationSnapshotsTableOrderingComposer
     );
     return composer;
   }
+
+  $$ProductVariantsTableOrderingComposer get variantId {
+    final $$ProductVariantsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.productVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantsTableOrderingComposer(
+            $db: $db,
+            $table: $db.productVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ReconciliationSnapshotsTableAnnotationComposer
@@ -12623,6 +17460,29 @@ class $$ReconciliationSnapshotsTableAnnotationComposer
     );
     return composer;
   }
+
+  $$ProductVariantsTableAnnotationComposer get variantId {
+    final $$ProductVariantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.productVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductVariantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.productVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ReconciliationSnapshotsTableTableManager
@@ -12645,6 +17505,7 @@ class $$ReconciliationSnapshotsTableTableManager
             bool servicePointId,
             bool categoryId,
             bool productId,
+            bool variantId,
           })
         > {
   $$ReconciliationSnapshotsTableTableManager(
@@ -12675,6 +17536,7 @@ class $$ReconciliationSnapshotsTableTableManager
                 Value<int> servicePointId = const Value.absent(),
                 Value<int?> categoryId = const Value.absent(),
                 Value<int?> productId = const Value.absent(),
+                Value<int?> variantId = const Value.absent(),
                 Value<String> countTarget = const Value.absent(),
                 Value<String> scopeLabel = const Value.absent(),
                 Value<String> baseUnit = const Value.absent(),
@@ -12693,6 +17555,7 @@ class $$ReconciliationSnapshotsTableTableManager
                 servicePointId: servicePointId,
                 categoryId: categoryId,
                 productId: productId,
+                variantId: variantId,
                 countTarget: countTarget,
                 scopeLabel: scopeLabel,
                 baseUnit: baseUnit,
@@ -12713,6 +17576,7 @@ class $$ReconciliationSnapshotsTableTableManager
                 required int servicePointId,
                 Value<int?> categoryId = const Value.absent(),
                 Value<int?> productId = const Value.absent(),
+                Value<int?> variantId = const Value.absent(),
                 Value<String> countTarget = const Value.absent(),
                 required String scopeLabel,
                 required String baseUnit,
@@ -12731,6 +17595,7 @@ class $$ReconciliationSnapshotsTableTableManager
                 servicePointId: servicePointId,
                 categoryId: categoryId,
                 productId: productId,
+                variantId: variantId,
                 countTarget: countTarget,
                 scopeLabel: scopeLabel,
                 baseUnit: baseUnit,
@@ -12761,6 +17626,7 @@ class $$ReconciliationSnapshotsTableTableManager
                 servicePointId = false,
                 categoryId = false,
                 productId = false,
+                variantId = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -12820,6 +17686,19 @@ class $$ReconciliationSnapshotsTableTableManager
                                     .id,
                           ) as T;
                         }
+                        if (variantId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.variantId,
+                            referencedTable:
+                                $$ReconciliationSnapshotsTableReferences
+                                    ._variantIdTable(db),
+                            referencedColumn:
+                                $$ReconciliationSnapshotsTableReferences
+                                    ._variantIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
 
                         return state;
                       },
@@ -12848,6 +17727,7 @@ typedef $$ReconciliationSnapshotsTableProcessedTableManager =
         bool servicePointId,
         bool categoryId,
         bool productId,
+        bool variantId,
       })
     >;
 typedef $$ExpenseCategoriesTableCreateCompanionBuilder =
@@ -13959,6 +18839,22 @@ class $AppDatabaseManager {
       $$PackagesTableTableManager(_db, _db.packages);
   $$ProductPackagesTableTableManager get productPackages =>
       $$ProductPackagesTableTableManager(_db, _db.productPackages);
+  $$VariantAttributesTableTableManager get variantAttributes =>
+      $$VariantAttributesTableTableManager(_db, _db.variantAttributes);
+  $$VariantAttributeValuesTableTableManager get variantAttributeValues =>
+      $$VariantAttributeValuesTableTableManager(
+        _db,
+        _db.variantAttributeValues,
+      );
+  $$ProductVariantsTableTableManager get productVariants =>
+      $$ProductVariantsTableTableManager(_db, _db.productVariants);
+  $$ProductVariantValuesTableTableManager get productVariantValues =>
+      $$ProductVariantValuesTableTableManager(_db, _db.productVariantValues);
+  $$ProductOptionalAttributesTableTableManager get productOptionalAttributes =>
+      $$ProductOptionalAttributesTableTableManager(
+        _db,
+        _db.productOptionalAttributes,
+      );
   $$PeopleTableTableManager get people =>
       $$PeopleTableTableManager(_db, _db.people);
   $$ServicePointsTableTableManager get servicePoints =>

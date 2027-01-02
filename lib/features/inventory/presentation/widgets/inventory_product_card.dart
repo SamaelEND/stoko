@@ -7,8 +7,8 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/movement_type.dart';
 
-/// Tarjeta operativa por producto mostrando Bodega, Venta, equivalente en empaques y acciones rápidas.
-/// Las ventas se registran exclusivamente desde la sección dedicada de Ventas.
+/// Tarjeta operativa por producto mostrando Bodega, Venta, badge compacto de
+/// variantes y acciones rápidas. Al tocar la tarjeta se abre el detalle completo.
 class InventoryProductCard extends StatelessWidget {
   const InventoryProductCard({
     super.key,
@@ -16,12 +16,16 @@ class InventoryProductCard extends StatelessWidget {
     required this.canOperate,
     required this.isBusy,
     required this.onQuickMovement,
+    this.onTap,
+    this.onAllocateToVariant,
   });
 
   final InventoryItem item;
   final bool canOperate;
   final bool isBusy;
   final ValueChanged<MovementType> onQuickMovement;
+  final VoidCallback? onTap;
+  final VoidCallback? onAllocateToVariant;
 
   @override
   Widget build(BuildContext context) {
@@ -37,8 +41,11 @@ class InventoryProductCard extends StatelessWidget {
     final warehousePkg = item.formatPackageEquivalent(item.warehouseStock);
     final salesPkg = item.formatPackageEquivalent(item.salesStock);
 
+    final activeVariantsCount = product.activeVariants.length;
+
     return AppDataListCard(
       padding: const EdgeInsets.all(AppInsets.md),
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -49,13 +56,40 @@ class InventoryProductCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      product.name,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    Wrap(
+                      spacing: AppInsets.sm,
+                      runSpacing: AppInsets.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          product.name,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (activeVariantsCount > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppInsets.sm,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.primaryContainer,
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.pill,
+                              ),
+                            ),
+                            child: Text(
+                              '$activeVariantsCount ${activeVariantsCount == 1 ? 'variante' : 'variantes'}',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colors.onPrimaryContainer,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: AppInsets.xs),
                     Text(
@@ -85,6 +119,14 @@ class InventoryProductCard extends StatelessWidget {
                 AppActionPopover(
                   headerLabel: 'Movimientos',
                   actions: [
+                    if (onAllocateToVariant != null &&
+                        product.hasActiveVariants &&
+                        item.effectiveBaseTotalStock.isPositive)
+                      AppPopoverAction(
+                        icon: Icons.call_split_rounded,
+                        title: 'Repartir a variante',
+                        onTap: isBusy ? null : onAllocateToVariant,
+                      ),
                     AppPopoverAction(
                       icon: Icons.keyboard_return_rounded,
                       title: 'Devolver a Bodega',

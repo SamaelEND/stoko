@@ -19,6 +19,7 @@ class ProductsDataTable extends StatelessWidget {
     required this.onEditProduct,
     required this.onEditSalePrice,
     required this.onEditPackages,
+    this.onEditVariants,
     required this.onToggleActive,
   });
 
@@ -29,6 +30,7 @@ class ProductsDataTable extends StatelessWidget {
   final ValueChanged<Product> onEditProduct;
   final ValueChanged<Product> onEditSalePrice;
   final ValueChanged<Product> onEditPackages;
+  final ValueChanged<Product>? onEditVariants;
   final ValueChanged<Product> onToggleActive;
 
   String _formatPackagesPreview(Product product) {
@@ -134,6 +136,14 @@ class ProductsDataTable extends StatelessWidget {
                             ? null
                             : () => onEditPackages(product),
                       ),
+                      if (onEditVariants != null)
+                        IconButton(
+                          tooltip: 'Variantes',
+                          icon: const Icon(Icons.style_outlined),
+                          onPressed: isBusy
+                              ? null
+                              : () => onEditVariants!(product),
+                        ),
                       IconButton(
                         tooltip: product.isActive
                             ? 'Desactivar producto'

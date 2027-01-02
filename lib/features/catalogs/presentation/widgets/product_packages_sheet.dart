@@ -102,35 +102,35 @@ class _ProductPackagesSheetState extends State<_ProductPackagesSheet> {
   bool get _hasActiveCatalog =>
       widget.catalogPackages.any((pkg) => pkg.isActive);
 
-  void _addEntry() {
+  bool _addEntry() {
     final package = _availablePackages
         .where((pkg) => pkg.id == _selectedPackageId)
         .firstOrNull;
     if (package == null) {
       setState(() => _errorMessage = 'Selecciona una presentación.');
-      return;
+      return false;
     }
     final rawQuantity = _addQuantityController.text.trim();
     if (rawQuantity.isEmpty) {
       setState(() => _errorMessage = 'Ingresa cuántas unidades trae.');
-      return;
+      return false;
     }
     try {
       final qty = Quantity.parse(rawQuantity);
       if (!qty.isPositive) {
         setState(() => _errorMessage = 'La cantidad debe ser mayor a cero.');
-        return;
+        return false;
       }
       if (!widget.product.allowDecimals && !qty.value.isInteger) {
         setState(
           () => _errorMessage =
               'Este producto no permite decimales en la cantidad.',
         );
-        return;
+        return false;
       }
     } on FormatException catch (error) {
       setState(() => _errorMessage = error.message);
-      return;
+      return false;
     }
     setState(() {
       _entries.add(_PackageEntry(package: package, quantity: rawQuantity));
@@ -139,6 +139,7 @@ class _ProductPackagesSheetState extends State<_ProductPackagesSheet> {
       _addFieldGeneration++;
       _errorMessage = null;
     });
+    return true;
   }
 
   void _removeEntry(int index) {
@@ -150,6 +151,14 @@ class _ProductPackagesSheetState extends State<_ProductPackagesSheet> {
   }
 
   Future<void> _submit() async {
+    // Si el usuario seleccionó una presentación o escribió una cantidad y pulsó
+    // directamente "Guardar presentaciones" sin pulsar "Agregar a la lista",
+    // intenta incorporarla primero para no perder su captura.
+    if (_selectedPackageId != null ||
+        _addQuantityController.text.trim().isNotEmpty) {
+      if (!_addEntry()) return;
+    }
+
     final parsed = <ProductPackage>[];
     for (final entry in _entries) {
       final raw = entry.controller.text.trim();

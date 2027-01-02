@@ -7,10 +7,12 @@ import '../../../../core/value_objects/money.dart';
 import '../../../../core/value_objects/quantity.dart';
 import '../../../catalogs/domain/entities/person.dart';
 import '../../../catalogs/domain/entities/product_package.dart';
+import '../../../catalogs/domain/entities/product_variant.dart';
 import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/movement_type.dart';
 import '../../domain/entities/stock_zone.dart';
 import '../../domain/repositories/inventory_repository.dart';
+import 'inventory_variant_sections.dart';
 import 'quick_sale_person_section.dart';
 
 /// Hoja inferior rápida para registrar Compra, Surtir, Devolver, Venta, Uso interno, Merma o Ajuste.
@@ -22,6 +24,9 @@ Future<bool?> showMovementBottomSheet({
   required MovementType type,
   required List<Person> people,
   required Future<String?> Function(RegisterMovementRequest request) onSubmit,
+  Future<String?> Function(AllocateGeneralStockRequest request)?
+  onAllocateFromGeneral,
+  ProductVariant? initialVariant,
   VoidCallback? onGoToPeople,
 }) {
   return showAppBottomSheet<bool>(
@@ -32,6 +37,8 @@ Future<bool?> showMovementBottomSheet({
       type: type,
       people: people,
       onSubmit: onSubmit,
+      onAllocateFromGeneral: onAllocateFromGeneral,
+      initialVariant: initialVariant,
       onGoToPeople: onGoToPeople,
     ),
   );
@@ -44,6 +51,8 @@ class _MovementBottomSheet extends StatefulWidget {
     required this.type,
     required this.people,
     required this.onSubmit,
+    this.onAllocateFromGeneral,
+    this.initialVariant,
     this.onGoToPeople,
   });
 
@@ -52,6 +61,9 @@ class _MovementBottomSheet extends StatefulWidget {
   final MovementType type;
   final List<Person> people;
   final Future<String?> Function(RegisterMovementRequest request) onSubmit;
+  final Future<String?> Function(AllocateGeneralStockRequest request)?
+  onAllocateFromGeneral;
+  final ProductVariant? initialVariant;
   final VoidCallback? onGoToPeople;
 
   @override
@@ -65,6 +77,8 @@ class _MovementBottomSheetState extends State<_MovementBottomSheet> {
 
   late StockZone _zone;
   ProductPackage? _selectedPackage;
+  ProductVariant? _selectedVariant;
+  bool _sourceFromGeneralWarehouse = false;
   bool _isPositiveAdjustment = true;
   bool _assignInternalUseToPerson = false;
   int? _selectedPersonId;
@@ -74,6 +88,8 @@ class _MovementBottomSheetState extends State<_MovementBottomSheet> {
   bool get _isInternalUse => widget.type == MovementType.internalUse;
 
   List<ProductPackage> get _packages => widget.item.product.effectivePackages;
+
+  List<ProductVariant> get _variants => widget.item.product.activeVariants;
 
   @override
   void initState() {
@@ -88,6 +104,16 @@ class _MovementBottomSheetState extends State<_MovementBottomSheet> {
         (widget.type == MovementType.purchase ||
             widget.type == MovementType.transferToSales)) {
       _selectedPackage = _packages.first;
+    }
+    if (widget.initialVariant != null) {
+      _selectedVariant = widget.initialVariant;
+    } else if (widget.type == MovementType.purchase) {
+      // Las compras inician en stock general por defecto para repartirse después.
+      _selectedVariant = null;
+    } else if (_variants.isNotEmpty &&
+        widget.item.product.trackStockByVariant &&
+        !widget.item.effectiveBaseTotalStock.isPositive) {
+      _selectedVariant = _variants.first;
     }
   }
 
@@ -189,24 +215,45 @@ class _MovementBottomSheetState extends State<_MovementBottomSheet> {
         ? (_assignInternalUseToPerson ? _selectedPersonId : null)
         : (_showsPerson ? _selectedPersonId : null);
 
-    final error = await widget.onSubmit(
-      RegisterMovementRequest(
-        servicePointId: widget.servicePointId,
-        product: widget.item.product,
-        personId: effectivePersonId,
-        type: widget.type,
-        zone: _zone,
-        inputQuantity: qty,
-        usePackage: _selectedPackage != null,
-        selectedPackage: _selectedPackage,
-        isPositive: widget.type == MovementType.adjustment
-            ? _isPositiveAdjustment
-            : true,
-        totalCost: cost,
-        note: _noteController.text,
-        createdAt: DateTime.now(),
-      ),
-    );
+    final String? error;
+    if (widget.type == MovementType.transferToSales &&
+        _selectedVariant != null &&
+        _sourceFromGeneralWarehouse &&
+        widget.onAllocateFromGeneral != null) {
+      error = await widget.onAllocateFromGeneral!(
+        AllocateGeneralStockRequest(
+          servicePointId: widget.servicePointId,
+          product: widget.item.product,
+          targetVariant: _selectedVariant!,
+          sourceZone: StockZone.warehouse,
+          destinationZone: StockZone.sales,
+          quantity: qty,
+          selectedPackage: _selectedPackage,
+          note: _noteController.text,
+          createdAt: DateTime.now(),
+        ),
+      );
+    } else {
+      error = await widget.onSubmit(
+        RegisterMovementRequest(
+          servicePointId: widget.servicePointId,
+          product: widget.item.product,
+          variant: _selectedVariant,
+          personId: effectivePersonId,
+          type: widget.type,
+          zone: _zone,
+          inputQuantity: qty,
+          usePackage: _selectedPackage != null,
+          selectedPackage: _selectedPackage,
+          isPositive: widget.type == MovementType.adjustment
+              ? _isPositiveAdjustment
+              : true,
+          totalCost: cost,
+          note: _noteController.text,
+          createdAt: DateTime.now(),
+        ),
+      );
+    }
     if (!mounted) return;
     if (error != null) {
       setState(() {
@@ -225,10 +272,25 @@ class _MovementBottomSheetState extends State<_MovementBottomSheet> {
     final product = widget.item.product;
     final helperText = _packageHelperText();
 
+    // Muestra siempre el saldo propio de la variante elegida o del stock general
+    // (nunca el total mezclado del producto).
+    final warehouseShown = _selectedVariant == null
+        ? widget.item.effectiveBaseWarehouseStock
+        : widget.item.variantWarehouseStock(_selectedVariant!.id);
+    final salesShown = _selectedVariant == null
+        ? widget.item.effectiveBaseSalesStock
+        : widget.item.variantSalesStock(_selectedVariant!.id);
+    final scopeLabel = _selectedVariant?.label ?? 'General';
+    final canSourceFromGeneral =
+        widget.type == MovementType.transferToSales &&
+        _selectedVariant != null &&
+        widget.onAllocateFromGeneral != null &&
+        widget.item.effectiveBaseWarehouseStock.isPositive;
+
     return AppModalLayout(
       title: _title,
       subtitle:
-          '${product.name} · Bodega: ${widget.item.warehouseStock.format(allowDecimals: product.allowDecimals)} · Venta: ${widget.item.salesStock.format(allowDecimals: product.allowDecimals)} ${product.baseUnit}',
+          '${product.name} ($scopeLabel) · Bodega: ${warehouseShown.format(allowDecimals: product.allowDecimals)} · Venta: ${salesShown.format(allowDecimals: product.allowDecimals)} ${product.baseUnit}',
       errorMessage: _errorMessage,
       confirmText: _title,
       isSubmitting: _isSubmitting,
@@ -237,6 +299,24 @@ class _MovementBottomSheetState extends State<_MovementBottomSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          MovementVariantSelectors(
+            variants: _variants,
+            selectedVariant: _selectedVariant,
+            isSubmitting: _isSubmitting,
+            canSourceFromGeneral: canSourceFromGeneral,
+            sourceFromGeneralWarehouse: _sourceFromGeneralWarehouse,
+            variantWarehouseText: warehouseShown.format(
+              allowDecimals: product.allowDecimals,
+            ),
+            generalWarehouseText: widget.item.effectiveBaseWarehouseStock
+                .format(allowDecimals: product.allowDecimals),
+            onSelectVariant: (v) => setState(() {
+              _selectedVariant = v;
+              _sourceFromGeneralWarehouse = false;
+            }),
+            onSelectSourceFromGeneral: (fromGeneral) =>
+                setState(() => _sourceFromGeneralWarehouse = fromGeneral),
+          ),
           if (_packages.isNotEmpty) ...[
             Text(
               'Presentación',

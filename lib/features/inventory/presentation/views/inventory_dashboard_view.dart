@@ -10,7 +10,6 @@ import '../../../../core/presentation/widgets/content_bounds.dart';
 import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/presentation/widgets/smart_search_bar.dart';
 import '../../../../core/theme/app_tokens.dart';
-import '../../../../core/utils/extensions/notification_utils.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../catalogs/domain/entities/person.dart';
 import '../../../catalogs/domain/utils/product_sku_generator.dart';
@@ -23,11 +22,11 @@ import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/movement_type.dart';
 import '../cubit/inventory_cubit.dart';
 import '../cubit/inventory_state.dart';
+import '../widgets/inventory_detail_sheet.dart';
 import '../widgets/inventory_filter_anchor.dart';
 import '../widgets/inventory_product_card.dart';
+import '../widgets/inventory_sheet_actions.dart';
 import '../widgets/inventory_stock_table.dart';
-import '../widgets/movement_bottom_sheet.dart';
-import '../widgets/quick_sale_sheet.dart';
 
 /// Dashboard operativo del Punto de Servicio activo (Bodega / Venta + hojas rápidas).
 class InventoryDashboardView extends StatefulWidget {
@@ -70,53 +69,6 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
       if (!mounted) return;
       context.read<InventoryCubit>().loadForServicePoint(targetId);
     });
-  }
-
-  Future<void> _openDirectOperation(
-    BuildContext context, {
-    required int servicePointId,
-    required List<InventoryItem> items,
-    required List<Person> activePeople,
-    required MovementType type,
-  }) async {
-    final cubit = context.read<InventoryCubit>();
-    final saved = await showQuickSaleSheet(
-      context: context,
-      servicePointId: servicePointId,
-      items: items,
-      people: activePeople,
-      type: type,
-      onSubmit: cubit.registerMovement,
-      onGoToPeople: widget.onGoToPeople,
-    );
-    if (saved == true && context.mounted) {
-      final msg = type == MovementType.purchase
-          ? 'Compra registrada.'
-          : 'Surtido a Venta registrado.';
-      context.showNotificationSuccess(message: msg);
-    }
-  }
-
-  Future<void> _openQuickMovement(
-    BuildContext context, {
-    required int servicePointId,
-    required InventoryItem item,
-    required MovementType type,
-    required List<Person> activePeople,
-  }) async {
-    final cubit = context.read<InventoryCubit>();
-    final saved = await showMovementBottomSheet(
-      context: context,
-      servicePointId: servicePointId,
-      item: item,
-      type: type,
-      people: activePeople,
-      onSubmit: cubit.registerMovement,
-      onGoToPeople: widget.onGoToPeople,
-    );
-    if (saved == true && context.mounted) {
-      context.showNotificationSuccess(message: 'Movimiento registrado.');
-    }
   }
 
   @override
@@ -262,12 +214,13 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
               activePoint.isActive &&
               state.items.isNotEmpty &&
               !state.isSubmitting;
-          void openDirect(MovementType type) => _openDirectOperation(
-            context,
+          void openDirect(MovementType type) => runInventoryDirectOperation(
+            context: context,
             servicePointId: activePoint.id,
             items: state.items,
             activePeople: activePeople,
             type: type,
+            onGoToPeople: widget.onGoToPeople,
           );
 
           return Scaffold(
@@ -427,13 +380,46 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
     }
 
     void onQuickMovement(InventoryItem item, MovementType type) =>
-        _openQuickMovement(
-          context,
+        runInventoryQuickMovement(
+          context: context,
           servicePointId: activePoint.id,
           item: item,
           type: type,
           activePeople: activePeople,
+          onGoToPeople: widget.onGoToPeople,
         );
+
+    void openDetail(InventoryItem item) => showInventoryDetailSheet(
+      context: context,
+      item: item,
+      canOperate: activePoint.isActive,
+      onQuickMovement: (type, variant) => runInventoryQuickMovement(
+        context: context,
+        servicePointId: activePoint.id,
+        item: item,
+        type: type,
+        activePeople: activePeople,
+        initialVariant: variant,
+        onGoToPeople: widget.onGoToPeople,
+      ),
+      onAllocateToVariant: (target) => runAllocateGeneralToVariant(
+        context: context,
+        servicePointId: activePoint.id,
+        item: item,
+        initialTargetVariant: target,
+      ),
+      onToggleTrackStockByVariant: (enabled) => runToggleTrackStockByVariant(
+        context: context,
+        servicePointId: activePoint.id,
+        productId: item.product.id,
+        enabled: enabled,
+      ),
+      onConsolidateToGeneral: () => runConsolidateVariantsToGeneral(
+        context: context,
+        servicePointId: activePoint.id,
+        productId: item.product.id,
+      ),
+    );
 
     if (!context.isCompact) {
       return ListView(
@@ -445,7 +431,13 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
                 items: filtered,
                 canOperate: activePoint.isActive,
                 isBusy: state.isSubmitting,
+                onSelectItem: openDetail,
                 onQuickMovement: onQuickMovement,
+                onAllocateToVariant: (item) => runAllocateGeneralToVariant(
+                  context: context,
+                  servicePointId: activePoint.id,
+                  item: item,
+                ),
               ),
         ],
       );
@@ -457,7 +449,13 @@ class _InventoryDashboardViewState extends State<InventoryDashboardView> {
         item: item,
         canOperate: activePoint.isActive,
         isBusy: state.isSubmitting,
+        onTap: () => openDetail(item),
         onQuickMovement: (type) => onQuickMovement(item, type),
+        onAllocateToVariant: () => runAllocateGeneralToVariant(
+          context: context,
+          servicePointId: activePoint.id,
+          item: item,
+        ),
       );
     }
 

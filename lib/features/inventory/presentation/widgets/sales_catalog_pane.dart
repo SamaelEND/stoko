@@ -5,6 +5,7 @@ import '../../../../core/presentation/widgets/generic_empty_state.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/value_objects/quantity.dart';
 import '../../domain/entities/inventory_item.dart';
+import 'sales_product_card.dart';
 import 'sales_product_grid.dart';
 
 /// Cuerpo del catálogo vendible: la barra de búsqueda/filtros y el aviso de
@@ -15,28 +16,28 @@ class SalesCatalogPane extends StatelessWidget {
     required this.toolbar,
     required this.allItems,
     required this.sellableItems,
-    required this.filtered,
+    required this.entries,
     required this.hasOpenSession,
     required this.onOpenSession,
     required this.onGoToCatalog,
     required this.onGoToInventory,
     required this.onClearFilters,
     required this.cartQuantityFor,
-    required this.onAdd,
+    required this.onAddPressed,
     required this.horizontalPadding,
   });
 
   final Widget toolbar;
   final List<InventoryItem> allItems;
   final List<InventoryItem> sellableItems;
-  final List<InventoryItem> filtered;
+  final List<SellableEntry> entries;
   final bool hasOpenSession;
   final VoidCallback? onOpenSession;
   final VoidCallback onGoToCatalog;
   final VoidCallback? onGoToInventory;
   final VoidCallback onClearFilters;
-  final Quantity? Function(int productId) cartQuantityFor;
-  final bool Function(InventoryItem item, String rawQuantity) onAdd;
+  final Quantity? Function(SellableEntry entry) cartQuantityFor;
+  final ValueChanged<SellableEntry> onAddPressed;
   final double horizontalPadding;
 
   @override
@@ -75,7 +76,7 @@ class SalesCatalogPane extends StatelessWidget {
         actionLabel: onGoToInventory == null ? null : 'Ir a Existencias',
         onAction: onGoToInventory,
       ),
-      _ when filtered.isEmpty => GenericEmptyState(
+      _ when entries.isEmpty => GenericEmptyState(
         icon: Icons.search_off_rounded,
         title: 'Sin productos coincidentes',
         subtitle: 'Prueba con otro término o limpia los filtros activos.',
@@ -98,9 +99,9 @@ class SalesCatalogPane extends StatelessWidget {
 
     return SalesProductGrid(
       header: header,
-      items: filtered,
+      entries: entries,
       cartQuantityFor: cartQuantityFor,
-      onAdd: onAdd,
+      onAddPressed: onAddPressed,
       padding: padding,
     );
   }

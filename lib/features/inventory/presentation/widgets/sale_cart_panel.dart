@@ -35,9 +35,9 @@ class SaleCartPanel extends StatelessWidget {
   final VoidCallback? onStartSession;
   final VoidCallback onClear;
   final ValueChanged<int?> onPersonSelected;
-  final ValueChanged<int> onIncrement;
-  final ValueChanged<int> onDecrement;
-  final ValueChanged<int> onRemove;
+  final ValueChanged<String> onIncrement;
+  final ValueChanged<String> onDecrement;
+  final ValueChanged<String> onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -53,24 +53,39 @@ class SaleCartPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppInsets.lg, AppInsets.md, AppInsets.sm, AppInsets.sm),
+            padding: const EdgeInsets.fromLTRB(
+              AppInsets.lg,
+              AppInsets.md,
+              AppInsets.sm,
+              AppInsets.sm,
+            ),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     'Carrito (${state.itemCount})',
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                TextButton(onPressed: enabled && state.hasItems ? onClear : null, child: const Text('Vaciar')),
+                TextButton(
+                  onPressed: enabled && state.hasItems ? onClear : null,
+                  child: const Text('Vaciar'),
+                ),
               ],
             ),
           ),
           if (people.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(AppInsets.lg, 0, AppInsets.lg, AppInsets.sm),
+              padding: const EdgeInsets.fromLTRB(
+                AppInsets.lg,
+                0,
+                AppInsets.lg,
+                AppInsets.sm,
+              ),
               child: SaleCartCustomerField(
                 people: people,
                 selectedPersonId: state.personId,
@@ -100,11 +115,19 @@ class SaleCartPanel extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text('Total', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                      child: Text(
+                        'Total',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                     Text(
                       Formatters.formatMoney(state.total),
-                      style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: colors.primary),
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: colors.primary,
+                      ),
                     ),
                   ],
                 ),
@@ -112,26 +135,41 @@ class SaleCartPanel extends StatelessWidget {
                   const SizedBox(height: AppInsets.sm),
                   Text(
                     'Ajusta las líneas con stock insuficiente para continuar.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: colors.error, fontWeight: FontWeight.w600),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.error,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
                 if (!hasOpenSession) ...[
                   const SizedBox(height: AppInsets.sm),
                   Text(
                     'Inicia una sesión de trabajo para registrar la venta.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ],
                 const SizedBox(height: AppInsets.md),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                    onPressed: canConfirm ? (hasOpenSession ? onCheckout : onStartSession) : null,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    onPressed: canConfirm
+                        ? (hasOpenSession ? onCheckout : onStartSession)
+                        : null,
                     icon: isSubmitting
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
                         : Icon(
-                            hasOpenSession ? Icons.point_of_sale_rounded : Icons.play_circle_outline_rounded,
+                            hasOpenSession
+                                ? Icons.point_of_sale_rounded
+                                : Icons.play_circle_outline_rounded,
                             size: 18,
                           ),
                     label: Text(

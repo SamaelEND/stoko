@@ -33,11 +33,13 @@ class ProductsView extends StatefulWidget {
     super.key,
     required this.onGoToCategories,
     this.onGoToPresentations,
+    this.onGoToVariants,
     this.onGoToServicePoints,
   });
 
   final VoidCallback onGoToCategories;
   final VoidCallback? onGoToPresentations;
+  final VoidCallback? onGoToVariants;
   final VoidCallback? onGoToServicePoints;
 
   @override
@@ -80,31 +82,28 @@ class _ProductsViewState extends State<ProductsView> {
       onCategorySelected: product == null
           ? cubit.rememberProductCategory
           : null,
-      onSave: (payload) {
-        if (product == null) {
-          return cubit.createProduct(
-            CreateProductParams(
-              categoryId: payload.categoryId,
-              sku: payload.sku,
-              name: payload.name,
-              baseUnit: payload.baseUnit,
-              allowDecimals: payload.allowDecimals,
-              isActive: payload.isActive,
+      onSave: (p) => product == null
+          ? cubit.createProduct(
+              CreateProductParams(
+                categoryId: p.categoryId,
+                sku: p.sku,
+                name: p.name,
+                baseUnit: p.baseUnit,
+                allowDecimals: p.allowDecimals,
+                isActive: p.isActive,
+              ),
+            )
+          : cubit.updateProduct(
+              UpdateProductParams(
+                id: product.id,
+                categoryId: p.categoryId,
+                sku: p.sku,
+                name: p.name,
+                baseUnit: p.baseUnit,
+                allowDecimals: p.allowDecimals,
+                isActive: p.isActive,
+              ),
             ),
-          );
-        }
-        return cubit.updateProduct(
-          UpdateProductParams(
-            id: product.id,
-            categoryId: payload.categoryId,
-            sku: payload.sku,
-            name: payload.name,
-            baseUnit: payload.baseUnit,
-            allowDecimals: payload.allowDecimals,
-            isActive: payload.isActive,
-          ),
-        );
-      },
     );
     if (saved == true && context.mounted) {
       context.showNotificationSuccess(
@@ -158,6 +157,15 @@ class _ProductsViewState extends State<ProductsView> {
         product: product,
         catalogPackages: catalogPackages,
         onManagePresentations: widget.onGoToPresentations,
+      ),
+      onEditVariants: () => openProductVariantsAction(
+        context: context,
+        product: product,
+        catalogAttributes: context
+            .read<CatalogsCubit>()
+            .state
+            .variantAttributes,
+        onManageVariants: widget.onGoToVariants,
       ),
       onToggleActive: () => _toggleActive(context, product),
     );
@@ -427,6 +435,12 @@ class _ProductsViewState extends State<ProductsView> {
                   catalogPackages: state.packages,
                   onManagePresentations: widget.onGoToPresentations,
                 ),
+                onEditVariants: (product) => openProductVariantsAction(
+                  context: context,
+                  product: product,
+                  catalogAttributes: state.variantAttributes,
+                  onManageVariants: widget.onGoToVariants,
+                ),
                 onToggleActive: (product) => _toggleActive(context, product),
               ),
         ],
@@ -481,7 +495,6 @@ class _ProductsViewState extends State<ProductsView> {
     List<Category> selectableCategories,
   ) => [
     ...selectableCategories,
-    if (categoryById[product.categoryId] case final cat? when !cat.isActive)
-      cat,
+    if (categoryById[product.categoryId] case final c? when !c.isActive) c,
   ];
 }

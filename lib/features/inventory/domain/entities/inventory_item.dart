@@ -3,6 +3,23 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../core/value_objects/quantity.dart';
 import '../../../catalogs/domain/entities/product.dart';
+import '../../../catalogs/domain/entities/product_variant.dart';
+
+/// Saldo en Bodega y Venta de una variante específica dentro de un punto.
+final class VariantStockBalance extends Equatable {
+  const VariantStockBalance({
+    required this.warehouseStock,
+    required this.salesStock,
+  });
+
+  final Quantity warehouseStock;
+  final Quantity salesStock;
+
+  Quantity get totalStock => warehouseStock + salesStock;
+
+  @override
+  List<Object?> get props => [warehouseStock, salesStock];
+}
 
 /// Vista de dominio de un producto con sus saldos actuales de Bodega y Venta.
 final class InventoryItem extends Equatable {
@@ -12,6 +29,9 @@ final class InventoryItem extends Equatable {
     required this.warehouseStock,
     required this.salesStock,
     this.hasPointStock = false,
+    this.variantStocks = const {},
+    this.baseWarehouseStock,
+    this.baseSalesStock,
   });
 
   final Product product;
@@ -23,7 +43,55 @@ final class InventoryItem extends Equatable {
   /// movimiento) en el punto de servicio consultado.
   final bool hasPointStock;
 
+  /// Saldos por variante (`variantId -> saldo`) cuando el producto maneja existencias por variante.
+  final Map<int, VariantStockBalance> variantStocks;
+
+  /// Saldo general (`variantId == null`) en Bodega antes de repartirse a variantes.
+  final Quantity? baseWarehouseStock;
+
+  /// Saldo general (`variantId == null`) en Venta antes de repartirse a variantes.
+  final Quantity? baseSalesStock;
+
+  Quantity get effectiveBaseWarehouseStock =>
+      baseWarehouseStock ??
+      (variantStocks.isEmpty ? warehouseStock : Quantity.zero);
+
+  Quantity get effectiveBaseSalesStock =>
+      baseSalesStock ?? (variantStocks.isEmpty ? salesStock : Quantity.zero);
+
+  Quantity get effectiveBaseTotalStock =>
+      effectiveBaseWarehouseStock + effectiveBaseSalesStock;
+
+  bool get hasVariantStock =>
+      variantStocks.values.any((b) => b.totalStock.isPositive);
+
   Quantity get totalStock => warehouseStock + salesStock;
+
+  /// Saldo propio en Bodega de una variante específica (sin mezclar con General ni totales).
+  Quantity variantWarehouseStock(int variantId) =>
+      variantStocks[variantId]?.warehouseStock ?? Quantity.zero;
+
+  /// Saldo propio en Venta de una variante específica (sin mezclar con General ni totales).
+  Quantity variantSalesStock(int variantId) =>
+      variantStocks[variantId]?.salesStock ?? Quantity.zero;
+
+  /// Devuelve el saldo en Venta operable en Ventas: si `trackStockByVariant` está
+  /// activo usa el saldo de [variant]; si está desactivado usa solo `Venta general`
+  /// para no ofrecer piezas que están guardadas en variantes.
+  Quantity salesStockFor([ProductVariant? variant]) {
+    if (variant != null && product.trackStockByVariant) {
+      return variantSalesStock(variant.id);
+    }
+    return effectiveBaseSalesStock;
+  }
+
+  /// Devuelve el saldo en Bodega operable en Ventas (propio de variante o `Bodega general`).
+  Quantity warehouseStockFor([ProductVariant? variant]) {
+    if (variant != null && product.trackStockByVariant) {
+      return variantWarehouseStock(variant.id);
+    }
+    return effectiveBaseWarehouseStock;
+  }
 
   /// Expresa [quantity] en su equivalente de empaques con aritmética decimal exacta.
   /// Devuelve `null` si el producto no maneja empaque o la cantidad es cero.
@@ -59,5 +127,8 @@ final class InventoryItem extends Equatable {
     warehouseStock,
     salesStock,
     hasPointStock,
+    variantStocks,
+    baseWarehouseStock,
+    baseSalesStock,
   ];
 }

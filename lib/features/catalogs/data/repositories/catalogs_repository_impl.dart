@@ -13,6 +13,7 @@ import '../../domain/repositories/catalogs_repository.dart';
 import '../../domain/utils/category_code_generator.dart';
 import '../../domain/utils/product_sku_generator.dart';
 import '../models/catalog_mappers.dart';
+import '../models/variant_mappers.dart';
 
 part 'catalogs_repository_packages_mixin.dart';
 
@@ -180,29 +181,35 @@ class CatalogsRepositoryImpl
     int? categoryId,
   }) async {
     try {
-      final (rows, allPackages, catalogPackages) = await (
+      final variantsDao = _dao.attachedDatabase.variantsDao;
+      final (
+        rows,
+        allPackages,
+        catalogPackages,
+        variantsByProduct,
+        optAttrs,
+      ) = await (
         _dao.getProducts(onlyActive: onlyActive, categoryId: categoryId),
         _dao.getAllProductPackages(),
         _dao.getPackages(),
+        VariantMappers.loadVariantsByProduct(variantsDao),
+        VariantMappers.loadOptionalAttributeIdsByProduct(variantsDao),
       ).wait;
       final packagesByProduct = <int, List<ProductPackageData>>{};
       for (final pkg in allPackages) {
         packagesByProduct.putIfAbsent(pkg.productId, () => []).add(pkg);
       }
-      final packageNamesById = <int, String>{
-        for (final pkg in catalogPackages) pkg.id: pkg.name,
-      };
-      return Success(
-        rows
-            .map(
-              (row) => CatalogMappers.productFromData(
-                row,
-                packageRows: packagesByProduct[row.id] ?? const [],
-                packageNamesById: packageNamesById,
-              ),
-            )
-            .toList(growable: false),
-      );
+      final packageNamesById = {for (final p in catalogPackages) p.id: p.name};
+      return Success([
+        for (final row in rows)
+          CatalogMappers.productFromData(
+            row,
+            packageRows: packagesByProduct[row.id] ?? const [],
+            packageNamesById: packageNamesById,
+            variants: variantsByProduct[row.id] ?? const [],
+            optionalAttributeIds: optAttrs[row.id] ?? const [],
+          ),
+      ]);
     } catch (error) {
       return FailureResult(_mapError(error));
     }
@@ -358,14 +365,19 @@ class CatalogsRepositoryImpl
   }
 
   Future<Product> _mapProduct(ProductData data) async {
-    final (packageRows, catalogPackages) = await (
+    final vDao = _dao.attachedDatabase.variantsDao;
+    final (pkgs, catalogPkgs, variants, optAttrs) = await (
       _dao.getProductPackages(data.id),
       _dao.getPackages(),
+      VariantMappers.loadVariantsForProduct(vDao, data.id),
+      vDao.getOptionalAttributeIdsForProduct(data.id),
     ).wait;
     return CatalogMappers.productFromData(
       data,
-      packageRows: packageRows,
-      packageNamesById: {for (final pkg in catalogPackages) pkg.id: pkg.name},
+      packageRows: pkgs,
+      packageNamesById: {for (final p in catalogPkgs) p.id: p.name},
+      variants: variants,
+      optionalAttributeIds: optAttrs,
     );
   }
 

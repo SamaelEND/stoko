@@ -208,9 +208,8 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
               onChanged: (_) => _userEditedSku = true,
               decoration: const InputDecoration(
                 labelText: 'SKU',
-                hintText: 'Ej. PULS-001, AGUA-002',
-                helperText:
-                    'Se genera con 1–4 letras + consecutivo (puedes editarlo).',
+                hintText: 'Ej. GOR-PLA-001, PUL-DOR-002',
+                helperText: 'Se genera con hasta 3 letras por palabra (máx. 3) + consecutivo.',
               ),
               validator: (value) => (value == null || value.trim().isEmpty)
                   ? 'El SKU es obligatorio.'

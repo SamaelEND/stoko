@@ -11,6 +11,8 @@ final class Movement extends Equatable {
     required this.id,
     required this.servicePointId,
     required this.productId,
+    this.variantId,
+    this.variantLabel,
     this.personId,
     this.sessionId,
     this.shiftId,
@@ -26,6 +28,8 @@ final class Movement extends Equatable {
   final int id;
   final int servicePointId;
   final int productId;
+  final int? variantId;
+  final String? variantLabel;
   final int? personId;
   final int? sessionId;
   final int? shiftId;
@@ -43,6 +47,8 @@ final class Movement extends Equatable {
     int? id,
     int? servicePointId,
     int? productId,
+    int? variantId,
+    String? variantLabel,
     int? personId,
     bool clearPersonId = false,
     int? sessionId,
@@ -63,6 +69,8 @@ final class Movement extends Equatable {
       id: id ?? this.id,
       servicePointId: servicePointId ?? this.servicePointId,
       productId: productId ?? this.productId,
+      variantId: variantId ?? this.variantId,
+      variantLabel: variantLabel ?? this.variantLabel,
       personId: clearPersonId ? null : (personId ?? this.personId),
       sessionId: clearSessionId ? null : (sessionId ?? this.sessionId),
       shiftId: clearShiftId ? null : (shiftId ?? this.shiftId),
@@ -81,6 +89,8 @@ final class Movement extends Equatable {
     id,
     servicePointId,
     productId,
+    variantId,
+    variantLabel,
     personId,
     sessionId,
     shiftId,

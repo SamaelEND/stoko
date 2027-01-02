@@ -2,8 +2,9 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../core/value_objects/money.dart';
 import 'product_package.dart';
+import 'product_variant.dart';
 
-/// Producto reutilizable del catálogo global en unidad base con presentaciones asignadas.
+/// Producto reutilizable del catálogo global en unidad base con presentaciones y variantes asignadas.
 final class Product extends Equatable {
   const Product({
     required this.id,
@@ -14,6 +15,9 @@ final class Product extends Equatable {
     this.allowDecimals = false,
     this.salePrice,
     this.packages = const [],
+    this.variants = const [],
+    this.optionalAttributeIds = const [],
+    this.trackStockByVariant = false,
     this.isActive = true,
   });
 
@@ -25,6 +29,9 @@ final class Product extends Equatable {
   final bool allowDecimals;
   final Money? salePrice;
   final List<ProductPackage> packages;
+  final List<ProductVariant> variants;
+  final List<int> optionalAttributeIds;
+  final bool trackStockByVariant;
   final bool isActive;
 
   List<ProductPackage> get effectivePackages => packages;
@@ -33,6 +40,17 @@ final class Product extends Equatable {
 
   ProductPackage? get primaryPackage =>
       packages.isEmpty ? null : packages.first;
+
+  List<ProductVariant> get activeVariants =>
+      variants.where((v) => v.isActive).toList(growable: false);
+
+  bool get hasVariants => variants.isNotEmpty;
+
+  bool get hasActiveVariants => activeVariants.isNotEmpty;
+
+  /// Resuelve el precio efectivo de venta (prioriza el precio de la variante si tiene).
+  Money? effectiveSalePrice([ProductVariant? variant]) =>
+      variant?.salePrice ?? salePrice;
 
   Product copyWith({
     int? id,
@@ -44,6 +62,9 @@ final class Product extends Equatable {
     Money? salePrice,
     bool clearSalePrice = false,
     List<ProductPackage>? packages,
+    List<ProductVariant>? variants,
+    List<int>? optionalAttributeIds,
+    bool? trackStockByVariant,
     bool? isActive,
   }) {
     return Product(
@@ -55,6 +76,9 @@ final class Product extends Equatable {
       allowDecimals: allowDecimals ?? this.allowDecimals,
       salePrice: clearSalePrice ? null : (salePrice ?? this.salePrice),
       packages: packages ?? this.packages,
+      variants: variants ?? this.variants,
+      optionalAttributeIds: optionalAttributeIds ?? this.optionalAttributeIds,
+      trackStockByVariant: trackStockByVariant ?? this.trackStockByVariant,
       isActive: isActive ?? this.isActive,
     );
   }
@@ -69,6 +93,9 @@ final class Product extends Equatable {
     allowDecimals,
     salePrice,
     packages,
+    variants,
+    optionalAttributeIds,
+    trackStockByVariant,
     isActive,
   ];
 }

@@ -248,8 +248,8 @@ abstract final class SalesHistoryPdfExporter {
     final accent = isReturn ? PdfColors.orange800 : PdfColors.green700;
     final qty = m.quantity.format(allowDecimals: entry.product.allowDecimals);
     final productLabel = entry.product.sku.isNotEmpty
-        ? '${entry.product.sku} · ${entry.product.name}'
-        : entry.product.name;
+        ? '${entry.product.sku} · ${entry.productDisplayName}'
+        : entry.productDisplayName;
     final amountText = m.totalCost == null
         ? '—'
         : (isReturn

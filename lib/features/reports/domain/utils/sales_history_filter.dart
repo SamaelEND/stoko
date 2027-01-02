@@ -206,6 +206,7 @@ abstract final class SalesHistoryFilter {
             return ProductSkuGenerator.matchesSearchTokens(query, [
               entry.product.sku,
               entry.product.name,
+              entry.movement.variantLabel,
               entry.categoryName,
               entry.movement.note,
               entry.person?.displayName ?? 'cliente general',

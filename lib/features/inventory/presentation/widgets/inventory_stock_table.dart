@@ -8,8 +8,7 @@ import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/movement_type.dart';
 
 /// Tabla operativa de escritorio/tablet para Existencias por Punto de Servicio.
-/// Muestra Bodega y Venta con su equivalente en empaques como subtexto, más
-/// iconos con tooltip para Comprar, Surtir y menú de otros movimientos.
+/// Al seleccionar una fila se abre el detalle completo con desglose por variantes.
 class InventoryStockTable extends StatelessWidget {
   const InventoryStockTable({
     super.key,
@@ -17,12 +16,16 @@ class InventoryStockTable extends StatelessWidget {
     required this.canOperate,
     required this.isBusy,
     required this.onQuickMovement,
+    this.onSelectItem,
+    this.onAllocateToVariant,
   });
 
   final List<InventoryItem> items;
   final bool canOperate;
   final bool isBusy;
   final void Function(InventoryItem item, MovementType type) onQuickMovement;
+  final ValueChanged<InventoryItem>? onSelectItem;
+  final ValueChanged<InventoryItem>? onAllocateToVariant;
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +96,12 @@ class InventoryStockTable extends StatelessWidget {
             final totalText =
                 '${item.totalStock.format(allowDecimals: allow)} $unit';
 
+            final activeVariantsCount = product.activeVariants.length;
+
             return DataRow(
+              onSelectChanged: onSelectItem == null || isBusy
+                  ? null
+                  : (_) => onSelectItem!(item),
               cells: [
                 DataCell(
                   Text(
@@ -101,7 +109,31 @@ class InventoryStockTable extends StatelessWidget {
                     style: mutedStyle?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
-                DataCell(capped(240, Text(product.name, style: nameStyle))),
+                DataCell(
+                  capped(
+                    260,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppInsets.xs,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(product.name, style: nameStyle),
+                          if (activeVariantsCount > 0)
+                            Text(
+                              '$activeVariantsCount ${activeVariantsCount == 1 ? 'variante' : 'variantes'}',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
                 DataCell(capped(160, Text(item.categoryName))),
                 DataCell(
                   stockCell(
@@ -170,6 +202,16 @@ class InventoryStockTable extends StatelessWidget {
                         AppActionPopover(
                           headerLabel: 'Movimientos',
                           actions: [
+                            if (onAllocateToVariant != null &&
+                                product.hasActiveVariants &&
+                                item.effectiveBaseTotalStock.isPositive)
+                              AppPopoverAction(
+                                icon: Icons.call_split_rounded,
+                                title: 'Repartir a variante',
+                                onTap: isBusy
+                                    ? null
+                                    : () => onAllocateToVariant!(item),
+                              ),
                             AppPopoverAction(
                               icon: Icons.keyboard_return_rounded,
                               title: 'Devolver a Bodega',

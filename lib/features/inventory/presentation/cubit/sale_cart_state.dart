@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/value_objects/money.dart';
+import '../../../../core/value_objects/quantity.dart';
 import '../../domain/entities/sale_cart_line.dart';
 
 /// Estado inmutable de la venta en curso (carrito ligado al punto activo).
@@ -39,6 +40,26 @@ final class SaleCartState extends Equatable {
       if (line.product.id == productId) return line;
     }
     return null;
+  }
+
+  SaleCartLine? lineForKey(String lineKey) {
+    for (final line in lines) {
+      if (line.lineKey == lineKey) return line;
+    }
+    return null;
+  }
+
+  /// Suma las cantidades en el carrito para un producto (o una variante específica).
+  Quantity? quantityInCartFor(int productId, {int? variantId}) {
+    var total = Quantity.zero;
+    var found = false;
+    for (final line in lines) {
+      if (line.product.id != productId) continue;
+      if (variantId != null && line.variant?.id != variantId) continue;
+      total = total + line.quantity;
+      found = true;
+    }
+    return found ? total : null;
   }
 
   SaleCartState copyWith({

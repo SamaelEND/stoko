@@ -95,10 +95,18 @@ class RegisterMovementUseCase {
       return FailureResult(stockFailure);
     }
 
+    // Si el movimiento especifica una variante concreta, siempre impacta el saldo
+    // de esa variante (nunca se desvía silenciosamente a stock general).
+    final stockVariantId = request.variant?.id;
+    final resolvedVariantLabel = request.variantLabel ?? request.variant?.label;
+
     return _repository.recordMovement(
       RecordMovementParams(
         servicePointId: request.servicePointId,
         productId: request.product.id,
+        variantId: request.variant?.id,
+        variantLabel: resolvedVariantLabel,
+        stockVariantId: stockVariantId,
         personId: request.personId,
         type: request.type,
         zone: request.zone,
@@ -128,9 +136,11 @@ class RegisterMovementUseCase {
 
     if (sourceZone == null) return null;
 
+    final stockVariantId = request.variant?.id;
     final stockResult = await _repository.getProductStock(
       servicePointId: request.servicePointId,
       productId: request.product.id,
+      variantId: stockVariantId,
     );
     if (stockResult case FailureResult(:final failure)) {
       return failure;
@@ -172,8 +182,8 @@ class RegisterSaleUseCase {
       );
     }
 
-    final aggregateByProduct = <int, Quantity>{};
-    final productNames = <int, String>{};
+    final aggregateByStockKey = <(int, int?), Quantity>{};
+    final displayNames = <(int, int?), String>{};
     final lines = <RecordSaleLineParams>[];
 
     for (final line in request.lines) {
@@ -197,12 +207,22 @@ class RegisterSaleUseCase {
         );
       }
 
-      final previous = aggregateByProduct[line.product.id] ?? Quantity.zero;
-      aggregateByProduct[line.product.id] = previous + line.quantity;
-      productNames[line.product.id] = line.product.name;
+      final stockVariantId = line.product.trackStockByVariant
+          ? line.variant?.id
+          : null;
+      final key = (line.product.id, stockVariantId);
+      final previous = aggregateByStockKey[key] ?? Quantity.zero;
+      aggregateByStockKey[key] = previous + line.quantity;
+      final resolvedLabel = line.variantLabel ?? line.variant?.label;
+      displayNames[key] = resolvedLabel == null
+          ? line.product.name
+          : '${line.product.name} ($resolvedLabel)';
       lines.add(
         RecordSaleLineParams(
           productId: line.product.id,
+          variantId: line.variant?.id,
+          variantLabel: resolvedLabel,
+          stockVariantId: stockVariantId,
           quantity: line.quantity,
           // El subtotal se calcula exacto y se redondea a centavos con Money.
           totalCost: Money(line.unitPrice.value * line.quantity.value),
@@ -210,23 +230,27 @@ class RegisterSaleUseCase {
       );
     }
 
-    // Valida stock disponible en Venta por producto (aunque se repita en líneas).
-    for (final entry in aggregateByProduct.entries) {
+    // Valida stock disponible en Venta + respaldo en Bodega por (producto, variante).
+    for (final entry in aggregateByStockKey.entries) {
+      final (productId, stockVariantId) = entry.key;
       final stockResult = await _repository.getProductStock(
         servicePointId: request.servicePointId,
-        productId: entry.key,
+        productId: productId,
+        variantId: stockVariantId,
       );
       if (stockResult case FailureResult(:final failure)) {
         return FailureResult(failure);
       }
       final stock = (stockResult as Success<PointStock?>).value;
-      final available = stock?.salesStock ?? Quantity.zero;
-      if (available.compareTo(entry.value) < 0) {
-        final productName = productNames[entry.key] ?? 'el producto';
+      final availableSales = stock?.salesStock ?? Quantity.zero;
+      final availableTotal =
+          availableSales + (stock?.warehouseStock ?? Quantity.zero);
+      if (availableTotal.compareTo(entry.value) < 0) {
+        final productName = displayNames[entry.key] ?? 'el producto';
         return FailureResult(
           ValidationFailure(
-            'Stock insuficiente en Venta para $productName '
-            '(disponible: ${available.toString()}).',
+            'Stock insuficiente en Venta y Bodega para $productName '
+            '(disponible: ${availableTotal.toString()}).',
           ),
         );
       }
@@ -315,4 +339,82 @@ class RegisterPhysicalCountUseCase {
 String? _normalizeNote(String? value) {
   final trimmed = value?.trim();
   return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+}
+
+/// Valida y traspasa existencias generales a una variante específica
+/// (convirtiendo presentaciones a unidad base con aritmética exacta).
+class AllocateGeneralStockToVariantUseCase {
+  const AllocateGeneralStockToVariantUseCase(this._repository);
+
+  final InventoryRepository _repository;
+
+  Future<Result<void>> call(AllocateGeneralStockRequest request) async {
+    if (request.servicePointId <= 0) {
+      return const FailureResult(
+        ValidationFailure('Selecciona un punto de servicio válido.'),
+      );
+    }
+    if (!request.quantity.isPositive) {
+      return const FailureResult(
+        ValidationFailure('La cantidad a traspasar debe ser mayor a cero.'),
+      );
+    }
+
+    late final Quantity baseQuantity;
+    if (request.selectedPackage != null) {
+      baseQuantity = Quantity(
+        request.quantity.value *
+            request.selectedPackage!.quantityPerPackage.value,
+      );
+    } else {
+      baseQuantity = request.quantity;
+    }
+
+    if (!request.product.allowDecimals && !baseQuantity.value.isInteger) {
+      return FailureResult(
+        ValidationFailure(
+          '${request.product.name} no permite decimales; ajusta la cantidad.',
+        ),
+      );
+    }
+
+    return _repository.allocateGeneralStockToVariant(
+      AllocateGeneralStockRequest(
+        servicePointId: request.servicePointId,
+        product: request.product,
+        targetVariant: request.targetVariant,
+        sourceZone: request.sourceZone,
+        destinationZone: request.destinationZone,
+        quantity: baseQuantity,
+        note: _normalizeNote(request.note),
+        createdAt: request.createdAt,
+      ),
+    );
+  }
+}
+
+/// Consolida todas las existencias de las variantes de un producto hacia su stock general.
+class ConsolidateVariantsToGeneralUseCase {
+  const ConsolidateVariantsToGeneralUseCase(this._repository);
+
+  final InventoryRepository _repository;
+
+  Future<Result<void>> call({
+    required int servicePointId,
+    required int productId,
+    required DateTime createdAt,
+  }) {
+    if (servicePointId <= 0) {
+      return Future.value(
+        const FailureResult(
+          ValidationFailure('Selecciona un punto de servicio válido.'),
+        ),
+      );
+    }
+    return _repository.consolidateVariantsToGeneral(
+      servicePointId: servicePointId,
+      productId: productId,
+      createdAt: createdAt,
+    );
+  }
 }

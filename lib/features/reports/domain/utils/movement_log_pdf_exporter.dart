@@ -181,8 +181,8 @@ abstract final class MovementLogPdfExporter {
     final qty = m.quantity.format(allowDecimals: entry.product.allowDecimals);
     final zone = m.zone.name == 'warehouse' ? 'Bodega' : 'Venta';
     final productLabel = entry.product.sku.isNotEmpty
-        ? '${entry.product.sku} · ${entry.product.name}'
-        : entry.product.name;
+        ? '${entry.product.sku} · ${entry.productDisplayName}'
+        : entry.productDisplayName;
     final noteText = (m.note != null && m.note!.trim().isNotEmpty)
         ? m.note!.trim()
         : '—';

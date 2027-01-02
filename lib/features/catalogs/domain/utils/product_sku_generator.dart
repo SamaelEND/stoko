@@ -1,7 +1,8 @@
 import 'category_code_generator.dart';
 
 /// Utilidad pura de dominio para generar y normalizar SKUs incrementales de productos
-/// tomando entre 1 y 4 letras del nombre (ej. `Pan` -> `PAN-001`, `Té` -> `TE-001`, `Coca-Cola 600ml` -> `COCA-001`).
+/// tomando hasta 3 letras por palabra (máximo 3 palabras) del nombre
+/// (ej. `Pan` -> `PAN-001`, `Té` -> `TE-001`, `Gorra Plana Abierta` -> `GOR-PLA-ABI-001`).
 abstract final class ProductSkuGenerator {
   static String normalize(String input) =>
       CategoryCodeGenerator.normalize(input);
@@ -15,26 +16,53 @@ abstract final class ProductSkuGenerator {
   static String ensureTrailingSequence(String rawSku, int sequenceNumber) =>
       CategoryCodeGenerator.ensureTrailingSequence(rawSku, sequenceNumber);
 
-  /// Extrae entre 1 y 4 letras ASCII (sin acentos) del nombre del producto.
-  /// Si no hay letras (ej. solo dígitos), intenta dígitos o usa `PRD`.
-  static String extractPrefix(String productName) {
-    final lettersOnly = productName.replaceAll(
-      RegExp(r'[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]'),
-      '',
-    );
-    final prefix = CategoryCodeGenerator.extractPrefix(lettersOnly, length: 4);
-    if (prefix.isNotEmpty) return prefix;
+  /// Extrae hasta [lettersPerWord] letras ASCII (sin acentos) por cada palabra
+  /// alfabética del nombre, tomando como máximo [maxWords] palabras separadas por `-`.
+  /// Si no hay palabras alfabéticas (ej. solo dígitos), intenta hasta 3 caracteres
+  /// alfanuméricos o usa `PRD`.
+  static String extractPrefix(
+    String productName, {
+    int maxWords = 3,
+    int lettersPerWord = 3,
+  }) {
+    final segments = <String>[];
+    final tokens = productName.trim().split(RegExp(r'[\s\-_/]+'));
+
+    for (final token in tokens) {
+      if (token.isEmpty) continue;
+      // Omite medidas o códigos que inician con dígito (ej. `600ml`, `25x35`)
+      // para evitar sufijos ruidosos como `ML` o `X`.
+      if (RegExp(r'^\d').hasMatch(token)) continue;
+      final lettersOnly = token.replaceAll(
+        RegExp(r'[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]'),
+        '',
+      );
+      if (lettersOnly.isEmpty) continue;
+      final part = CategoryCodeGenerator.extractPrefix(
+        lettersOnly,
+        length: lettersPerWord,
+      );
+      if (part.isNotEmpty) {
+        segments.add(part);
+        if (segments.length == maxWords) break;
+      }
+    }
+
+    if (segments.isNotEmpty) {
+      return segments.join('-');
+    }
 
     final alphaNum = CategoryCodeGenerator.extractPrefix(
       productName,
-      length: 4,
+      length: lettersPerWord,
     );
     return alphaNum.isNotEmpty ? alphaNum : 'PRD';
   }
 
   /// Sugiere el SKU en vivo mientras el usuario escribe el nombre del producto:
   /// - Sin nombre: devuelve el número incremental (`001`).
-  /// - Con nombre: antepone de 1 a 4 letras + `-` (`PAN-001`, `TE-001`, `COCA-001`).
+  /// - Con nombre: antepone hasta 3 letras por palabra (máx. 3 palabras) + `-`
+  ///   (`PAN-001`, `TE-001`, `GOR-PLA-ABI-001`).
   static ({String sku, bool hasCollision}) suggestSku({
     required String productName,
     required int sequenceNumber,

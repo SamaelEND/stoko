@@ -17,7 +17,6 @@ import '../../../service_points/presentation/cubit/service_points_cubit.dart';
 import '../../../service_points/presentation/cubit/service_points_state.dart';
 import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/movement_type.dart';
-import '../../domain/repositories/inventory_repository.dart';
 import '../cubit/inventory_cubit.dart';
 import '../cubit/inventory_state.dart';
 import '../cubit/sale_cart_cubit.dart';
@@ -89,22 +88,13 @@ class _SalesViewState extends State<SalesView> {
     });
   }
 
-  bool _addToCart(InventoryItem item, String rawQuantity) {
-    final error = context.read<SaleCartCubit>().addItemText(item, rawQuantity);
-    if (error != null) {
-      context.showNotificationError(message: error);
-      return false;
-    }
-    return true;
-  }
-
-  void _incrementLine(int productId) {
-    final error = context.read<SaleCartCubit>().increment(productId);
+  void _incrementLine(String lineKey) {
+    final error = context.read<SaleCartCubit>().incrementKey(lineKey);
     if (error != null) context.showNotificationError(message: error);
   }
 
-  void _decrementLine(int productId) {
-    final error = context.read<SaleCartCubit>().decrement(productId);
+  void _decrementLine(String lineKey) {
+    final error = context.read<SaleCartCubit>().decrementKey(lineKey);
     if (error != null) context.showNotificationError(message: error);
   }
 
@@ -143,7 +133,11 @@ class _SalesViewState extends State<SalesView> {
     if (invCubit.state.servicePointId != activePoint.id) return;
 
     final personName =
-        activePeople.where((person) => person.id == cart.personId).firstOrNull?.displayName ?? 'Cliente general';
+        activePeople
+            .where((person) => person.id == cart.personId)
+            .firstOrNull
+            ?.displayName ??
+        'Cliente general';
     try {
       final registered = await runSaleCheckoutFlow(
         context: context,
@@ -152,14 +146,9 @@ class _SalesViewState extends State<SalesView> {
         onRegister: () {
           if (mounted) setState(() => _isCheckingOut = true);
           return invCubit.registerSale(
-            RegisterSaleRequest(
+            buildRegisterSaleRequest(
               servicePointId: activePoint.id,
-              personId: cart.personId,
-              lines: [
-                for (final line in cart.lines)
-                  RegisterSaleLineRequest(product: line.product, quantity: line.quantity, unitPrice: line.unitPrice),
-              ],
-              createdAt: DateTime.now(),
+              cart: cart,
             ),
           );
         },
@@ -167,7 +156,9 @@ class _SalesViewState extends State<SalesView> {
       if (!mounted) return;
       if (registered) {
         cartCubit.clear();
-        context.showNotificationSuccess(message: 'Venta registrada correctamente.');
+        context.showNotificationSuccess(
+          message: 'Venta registrada correctamente.',
+        );
       }
     } finally {
       if (mounted && _isCheckingOut) {
@@ -186,28 +177,43 @@ class _SalesViewState extends State<SalesView> {
 
     _syncWithActivePoint(activePoint?.id);
 
-    if (spState.status == ServicePointsStatus.initial || spState.status == ServicePointsStatus.loading) {
+    if (spState.status == ServicePointsStatus.initial ||
+        spState.status == ServicePointsStatus.loading) {
       return const Center(child: CircularProgressIndicator());
     }
     if (activePoint == null) {
-      return SalesNoActivePointScaffold(onGoToServicePoints: widget.onGoToServicePoints);
+      return SalesNoActivePointScaffold(
+        onGoToServicePoints: widget.onGoToServicePoints,
+      );
     }
 
-    final activePeople = catalogsState.people.where((person) => person.isActive).toList(growable: false);
-    final attendingPeople = activePeople.where((person) => person.canAttend).toList(growable: false);
+    final activePeople = catalogsState.people
+        .where((person) => person.isActive)
+        .toList(growable: false);
+    final attendingPeople = activePeople
+        .where((person) => person.canAttend)
+        .toList(growable: false);
     final activeCategories = catalogsState.activeCategories;
     final isInventorySynced = invState.servicePointId == activePoint.id;
-    final canOperate = activePoint.isActive && isInventorySynced && invState.items.isNotEmpty && !invState.isSubmitting;
+    final canOperate =
+        activePoint.isActive &&
+        isInventorySynced &&
+        invState.items.isNotEmpty &&
+        !invState.isSubmitting;
     final compact = context.isCompact;
     final reportsState = context.watch<ReportsCubit>().state;
     final hasSyncedReports = reportsState.servicePointId == activePoint.id;
     final openSession = hasSyncedReports ? reportsState.openWorkSession : null;
     final openShift = hasSyncedReports ? reportsState.openWorkShift : null;
     final hasOpenSession = openSession != null;
-    final isFirstShift = !hasSyncedReports || reportsState.isFirstShiftInOpenSession;
+    final isFirstShift =
+        !hasSyncedReports || reportsState.isFirstShiftInOpenSession;
     final activeOperatorName = openShift?.personId == null
         ? null
-        : catalogsState.people.where((person) => person.id == openShift!.personId).firstOrNull?.displayName;
+        : catalogsState.people
+              .where((person) => person.id == openShift!.personId)
+              .firstOrNull
+              ?.displayName;
     final mobileSubtitle = openSession != null
         ? formatActiveSessionHeaderText(
             openSession,
@@ -265,10 +271,15 @@ class _SalesViewState extends State<SalesView> {
     );
 
     return BlocListener<InventoryCubit, InventoryState>(
-      listenWhen: (prev, curr) => prev.recentMovements != curr.recentMovements || prev.items != curr.items,
+      listenWhen: (prev, curr) =>
+          prev.recentMovements != curr.recentMovements ||
+          prev.items != curr.items,
       listener: (context, state) {
         context.read<ReportsCubit>().loadForServicePoint(activePoint.id);
-        context.read<SaleCartCubit>().syncInventory(state.items, servicePointId: activePoint.id);
+        context.read<SaleCartCubit>().syncInventory(
+          state.items,
+          servicePointId: activePoint.id,
+        );
       },
       child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -320,9 +331,13 @@ class _SalesViewState extends State<SalesView> {
                     return GenericEmptyState(
                       icon: Icons.error_outline_rounded,
                       title: 'No se pudo cargar el inventario',
-                      subtitle: invState.errorMessage ?? 'Ocurrió un error al consultar.',
+                      subtitle:
+                          invState.errorMessage ??
+                          'Ocurrió un error al consultar.',
                       actionLabel: 'Reintentar',
-                      onAction: () => context.read<InventoryCubit>().loadForServicePoint(activePoint.id),
+                      onAction: () => context
+                          .read<InventoryCubit>()
+                          .loadForServicePoint(activePoint.id),
                       isError: true,
                     );
                   }
@@ -336,33 +351,46 @@ class _SalesViewState extends State<SalesView> {
                     return GenericEmptyState(
                       icon: Icons.error_outline_rounded,
                       title: 'No se pudieron cargar las ventas',
-                      subtitle: currentReports.errorMessage ?? 'Ocurrió un error al consultar.',
+                      subtitle:
+                          currentReports.errorMessage ??
+                          'Ocurrió un error al consultar.',
                       actionLabel: 'Reintentar',
-                      onAction: () => context.read<ReportsCubit>().loadForServicePoint(activePoint.id),
+                      onAction: () => context
+                          .read<ReportsCubit>()
+                          .loadForServicePoint(activePoint.id),
                       isError: true,
                     );
                   }
 
                   // Solo se ofertan productos activos con existencia en Venta.
                   final sellableItems = sellableItemsFor(invState.items);
-                  final countByCategory = countSellableByCategory(sellableItems);
+                  final countByCategory = countSellableByCategory(
+                    sellableItems,
+                  );
                   final filtered = filterSellableItems(
                     sellableItems,
                     query: _searchQuery,
                     categoryIds: _selectedCategoryIds,
                   );
+                  final entries = expandSellableEntries(
+                    filtered,
+                    query: _searchQuery,
+                  );
 
                   final narrowPane = MediaQuery.sizeOf(context).width < 700;
-                  final horizontalPad = compact || narrowPane ? AppInsets.lg : AppInsets.xl;
+                  final horizontalPad = compact || narrowPane
+                      ? AppInsets.lg
+                      : AppInsets.xl;
                   final toolbar = AppListToolbar(
-                    count: filtered.length,
-                    countLabel: filtered.length == 1 ? 'producto' : 'productos',
+                    count: entries.length,
+                    countLabel: entries.length == 1 ? 'producto' : 'productos',
                     showCounter: !compact,
                     subtitle: activePoint.name,
                     searchBar: SmartSearchBar(
                       controller: _searchController,
                       labelText: 'Buscar producto por SKU, nombre o categoría',
-                      onChanged: (value) => setState(() => _searchQuery = value),
+                      onChanged: (value) =>
+                          setState(() => _searchQuery = value),
                     ),
                     filterAnchor: SalesFilterAnchor(
                       activeCount: _activeFilterCount,
@@ -371,8 +399,10 @@ class _SalesViewState extends State<SalesView> {
                       countByCategory: countByCategory,
                       filteredCount: filtered.length,
                       totalCount: sellableItems.length,
-                      onCategoriesChanged: (ids) => setState(() => _selectedCategoryIds = ids),
-                      onClearAll: () => setState(() => _selectedCategoryIds = const {}),
+                      onCategoriesChanged: (ids) =>
+                          setState(() => _selectedCategoryIds = ids),
+                      onClearAll: () =>
+                          setState(() => _selectedCategoryIds = const {}),
                     ),
                   );
 
@@ -380,14 +410,22 @@ class _SalesViewState extends State<SalesView> {
                     toolbar: toolbar,
                     allItems: invState.items,
                     sellableItems: sellableItems,
-                    filtered: filtered,
+                    entries: entries,
                     hasOpenSession: hasOpenSession,
                     onOpenSession: onOpenSession,
                     onGoToCatalog: widget.onGoToCatalog,
                     onGoToInventory: widget.onGoToInventory,
                     onClearFilters: _clearFilters,
-                    cartQuantityFor: (productId) => cartState.lineFor(productId)?.quantity,
-                    onAdd: _addToCart,
+                    cartQuantityFor: (entry) => cartState.quantityInCartFor(
+                      entry.item.product.id,
+                      variantId: entry.variant?.id,
+                    ),
+                    onAddPressed: (entry) => runAddToCartFlow(
+                      context: context,
+                      cartCubit: context.read<SaleCartCubit>(),
+                      entry: entry,
+                      optionalAttributes: catalogsState.activeVariantAttributes,
+                    ),
                     horizontalPadding: horizontalPad,
                   );
 
@@ -410,7 +448,8 @@ class _SalesViewState extends State<SalesView> {
                               state: cartState,
                               people: activePeople,
                               enabled: !_isCheckingOut,
-                              isSubmitting: _isCheckingOut || invState.isSubmitting,
+                              isSubmitting:
+                                  _isCheckingOut || invState.isSubmitting,
                               hasOpenSession: hasOpenSession,
                               onCheckout: () => _handleCheckout(
                                 activePoint: activePoint,
@@ -419,11 +458,16 @@ class _SalesViewState extends State<SalesView> {
                                 onStartSession: onOpenSession,
                               ),
                               onStartSession: onOpenSession,
-                              onClear: () => context.read<SaleCartCubit>().clear(),
-                              onPersonSelected: (id) => context.read<SaleCartCubit>().selectPerson(id),
+                              onClear: () =>
+                                  context.read<SaleCartCubit>().clear(),
+                              onPersonSelected: (id) => context
+                                  .read<SaleCartCubit>()
+                                  .selectPerson(id),
                               onIncrement: _incrementLine,
                               onDecrement: _decrementLine,
-                              onRemove: (id) => context.read<SaleCartCubit>().removeItem(id),
+                              onRemove: (key) => context
+                                  .read<SaleCartCubit>()
+                                  .removeLineKey(key),
                             ),
                           ),
                         ],

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'people_table.dart';
+import 'product_variants_table.dart';
 import 'products_table.dart';
 import 'service_points_table.dart';
 import 'work_sessions_table.dart';
@@ -32,6 +33,12 @@ class Movements extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get servicePointId => integer().references(ServicePoints, #id)();
   IntColumn get productId => integer().references(Products, #id)();
+  IntColumn get variantId => integer().nullable().references(
+    ProductVariants,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  TextColumn get variantLabel => text().nullable()();
   IntColumn get personId => integer().nullable().references(People, #id)();
   IntColumn get sessionId => integer().nullable().references(
     WorkSessions,

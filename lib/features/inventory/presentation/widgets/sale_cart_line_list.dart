@@ -17,9 +17,9 @@ class SaleCartLineList extends StatelessWidget {
 
   final List<SaleCartLine> lines;
   final bool enabled;
-  final ValueChanged<int> onIncrement;
-  final ValueChanged<int> onDecrement;
-  final ValueChanged<int> onRemove;
+  final ValueChanged<String> onIncrement;
+  final ValueChanged<String> onDecrement;
+  final ValueChanged<String> onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -30,12 +30,12 @@ class SaleCartLineList extends StatelessWidget {
         for (var index = 0; index < lines.length; index++) ...[
           if (index > 0) const SizedBox(height: AppInsets.sm),
           SaleCartLineTile(
-            key: ValueKey<int>(lines[index].product.id),
+            key: ValueKey<String>(lines[index].lineKey),
             line: lines[index],
             enabled: enabled,
-            onIncrement: () => onIncrement(lines[index].product.id),
-            onDecrement: () => onDecrement(lines[index].product.id),
-            onRemove: () => onRemove(lines[index].product.id),
+            onIncrement: () => onIncrement(lines[index].lineKey),
+            onDecrement: () => onDecrement(lines[index].lineKey),
+            onRemove: () => onRemove(lines[index].lineKey),
           ),
         ],
       ],

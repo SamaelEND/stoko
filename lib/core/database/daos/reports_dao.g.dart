@@ -7,6 +7,7 @@ mixin _$ReportsDaoMixin on DatabaseAccessor<AppDatabase> {
   $ServicePointsTable get servicePoints => attachedDatabase.servicePoints;
   $CategoriesTable get categories => attachedDatabase.categories;
   $ProductsTable get products => attachedDatabase.products;
+  $ProductVariantsTable get productVariants => attachedDatabase.productVariants;
   $PeopleTable get people => attachedDatabase.people;
   $WorkSessionsTable get workSessions => attachedDatabase.workSessions;
   $WorkShiftsTable get workShifts => attachedDatabase.workShifts;
@@ -25,6 +26,11 @@ class ReportsDaoManager {
       $$CategoriesTableTableManager(_db.attachedDatabase, _db.categories);
   $$ProductsTableTableManager get products =>
       $$ProductsTableTableManager(_db.attachedDatabase, _db.products);
+  $$ProductVariantsTableTableManager get productVariants =>
+      $$ProductVariantsTableTableManager(
+        _db.attachedDatabase,
+        _db.productVariants,
+      );
   $$PeopleTableTableManager get people =>
       $$PeopleTableTableManager(_db.attachedDatabase, _db.people);
   $$WorkSessionsTableTableManager get workSessions =>

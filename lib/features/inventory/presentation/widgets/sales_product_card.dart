@@ -2,73 +2,68 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/value_objects/money.dart';
 import '../../../../core/value_objects/quantity.dart';
+import '../../../catalogs/domain/entities/product_variant.dart';
 import '../../domain/entities/inventory_item.dart';
 
-/// Tarjeta vendible de un producto: imagen (placeholder), nombre, precio,
-/// stock en Venta, selector de cantidad y botón para agregarlo al carrito.
-class SalesProductCard extends StatefulWidget {
-  const SalesProductCard({
-    super.key,
-    required this.item,
-    required this.inCartQuantity,
-    required this.onAdd,
-  });
+/// Entrada vendible proyectada para Ventas: un producto base o una variante activa.
+final class SellableEntry {
+  const SellableEntry({required this.item, this.variant});
 
   final InventoryItem item;
-  final Quantity? inCartQuantity;
+  final ProductVariant? variant;
 
-  /// Recibe la cantidad capturada como texto; devuelve `true` si se agregó.
-  final bool Function(String rawQuantity) onAdd;
+  String get cardKey => '${item.product.id}:${variant?.id ?? 0}';
 
-  @override
-  State<SalesProductCard> createState() => _SalesProductCardState();
+  String get displayName => item.product.name;
+
+  String? get variantLabel => variant?.label;
+
+  String get displaySku => (variant != null && variant!.sku.isNotEmpty)
+      ? variant!.sku
+      : item.product.sku;
+
+  Money? get effectivePrice => item.product.effectiveSalePrice(variant);
+
+  Quantity get salesStock => item.salesStockFor(variant);
+
+  Quantity get warehouseStock => item.warehouseStockFor(variant);
+
+  Quantity get totalStock => salesStock + warehouseStock;
 }
 
-class _SalesProductCardState extends State<SalesProductCard> {
-  final _quantityController = TextEditingController(text: '1');
+/// Tarjeta vendible simplificada: imagen (placeholder), nombre (+ variante si aplica),
+/// precio, existencias y botón limpio "Agregar al carrito" que abre el diálogo de cantidad.
+class SalesProductCard extends StatelessWidget {
+  const SalesProductCard({
+    super.key,
+    required this.entry,
+    required this.inCartQuantity,
+    required this.onAddPressed,
+  });
 
-  @override
-  void dispose() {
-    _quantityController.dispose();
-    super.dispose();
-  }
-
-  void _step(int delta) {
-    Quantity current;
-    try {
-      current = Quantity.parse(_quantityController.text);
-    } on FormatException {
-      current = Quantity.fromInt(1);
-    }
-    var next = current + Quantity.fromInt(delta);
-    if (!next.isPositive) next = Quantity.fromInt(1);
-    _quantityController.text = next.format(
-      allowDecimals: widget.item.product.allowDecimals,
-    );
-  }
-
-  void _submit() {
-    final added = widget.onAdd(_quantityController.text);
-    if (added) {
-      _quantityController.text = '1';
-    }
-  }
+  final SellableEntry entry;
+  final Quantity? inCartQuantity;
+  final VoidCallback onAddPressed;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final product = widget.item.product;
-    final price = product.salePrice;
-    final stockText = widget.item.salesStock.format(
+    final product = entry.item.product;
+    final price = entry.effectivePrice;
+    final salesStockText = entry.salesStock.format(
       allowDecimals: product.allowDecimals,
     );
-    final inCart = widget.inCartQuantity;
+    final warehouseStockText = entry.warehouseStock.format(
+      allowDecimals: product.allowDecimals,
+    );
+    final inCart = inCartQuantity;
     final inCartText = inCart?.format(allowDecimals: product.allowDecimals);
     final subtitle = [
-      if (product.sku.isNotEmpty) product.sku,
-      widget.item.categoryName,
+      if (entry.displaySku.isNotEmpty) entry.displaySku,
+      entry.item.categoryName,
     ].join(' · ');
 
     return Card(
@@ -85,7 +80,9 @@ class _SalesProductCardState extends State<SalesProductCard> {
                   color: colors.surfaceContainerHighest,
                   alignment: Alignment.center,
                   child: Icon(
-                    Icons.image_outlined,
+                    entry.variant != null
+                        ? Icons.style_outlined
+                        : Icons.image_outlined,
                     size: 32,
                     color: colors.onSurfaceVariant.withValues(alpha: 0.7),
                   ),
@@ -99,7 +96,9 @@ class _SalesProductCardState extends State<SalesProductCard> {
                     label: 'En carrito: $inCartText ${product.baseUnit}',
                     child: ExcludeSemantics(
                       child: Container(
-                        key: ValueKey<String>('sales-cart-badge-${product.id}'),
+                        key: ValueKey<String>(
+                          'sales-cart-badge-${entry.cardKey}',
+                        ),
                         constraints: const BoxConstraints(
                           minWidth: 28,
                           minHeight: 28,
@@ -120,7 +119,6 @@ class _SalesProductCardState extends State<SalesProductCard> {
                             color: colors.onPrimary,
                             fontWeight: FontWeight.w800,
                           ),
-                          maxLines: 1,
                         ),
                       ),
                     ),
@@ -128,21 +126,33 @@ class _SalesProductCardState extends State<SalesProductCard> {
                 ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.all(AppInsets.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  product.name,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(AppInsets.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    entry.displayName,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (subtitle.isNotEmpty) ...[
-                  const SizedBox(height: AppInsets.xs),
+                  if (entry.variantLabel != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      entry.variantLabel!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  const SizedBox(height: 2),
                   Text(
                     subtitle,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -151,137 +161,56 @@ class _SalesProductCardState extends State<SalesProductCard> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                ],
-                const SizedBox(height: AppInsets.sm),
-                Text(
-                  price == null
-                      ? 'Sin precio'
-                      : '${Formatters.formatMoney(price)} / ${product.baseUnit}',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: price == null ? colors.error : colors.primary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: AppInsets.xs),
-                Text(
-                  'Disponible en Venta: $stockText ${product.baseUnit}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: AppInsets.sm),
-                _QuantityStepper(
-                  controller: _quantityController,
-                  allowDecimals: product.allowDecimals,
-                  enabled: price != null,
-                  onStep: _step,
-                ),
-                const SizedBox(height: AppInsets.sm),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppInsets.sm,
+                  const SizedBox(height: AppInsets.sm),
+                  Wrap(
+                    spacing: AppInsets.sm,
+                    runSpacing: AppInsets.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        price != null
+                            ? Formatters.formatMoney(price)
+                            : 'Sin precio',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: price != null
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
+                        ),
                       ),
+                      Text(
+                        'Venta: $salesStockText ${product.baseUnit}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      if (entry.warehouseStock.isPositive)
+                        Text(
+                          'Bodega: $warehouseStockText',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const Spacer(),
+                  const SizedBox(height: AppInsets.md),
+                  FilledButton.tonalIcon(
+                    key: ValueKey<String>('sales-add-btn-${entry.cardKey}'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(44),
                     ),
-                    onPressed: price == null ? null : _submit,
-                    child: const Text(
+                    onPressed: price == null ? null : onAddPressed,
+                    icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                    label: const Text(
                       'Agregar al carrito',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuantityStepper extends StatelessWidget {
-  const _QuantityStepper({
-    required this.controller,
-    required this.allowDecimals,
-    required this.enabled,
-    required this.onStep,
-  });
-
-  final TextEditingController controller;
-  final bool allowDecimals;
-  final bool enabled;
-  final ValueChanged<int> onStep;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadii.field),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
-        ),
-      ),
-      child: Row(
-        children: [
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: controller,
-            builder: (context, value, _) {
-              Quantity? parsed;
-              try {
-                parsed = Quantity.parse(value.text);
-              } on FormatException {
-                parsed = null;
-              }
-              final canDecrement =
-                  enabled &&
-                  parsed != null &&
-                  (parsed - Quantity.fromInt(1)).isPositive;
-              return IconButton(
-                tooltip: 'Disminuir cantidad',
-                onPressed: canDecrement ? () => onStep(-1) : null,
-                icon: const Icon(Icons.remove_rounded),
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                padding: EdgeInsets.zero,
-              );
-            },
-          ),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              enabled: enabled,
-              textAlign: TextAlign.center,
-              keyboardType: TextInputType.numberWithOptions(
-                decimal: allowDecimals,
-              ),
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-              decoration: const InputDecoration(
-                isDense: true,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(vertical: AppInsets.sm),
-                hintText: '1',
+                ],
               ),
             ),
-          ),
-          IconButton(
-            tooltip: 'Aumentar cantidad',
-            onPressed: enabled ? () => onStep(1) : null,
-            icon: const Icon(Icons.add_rounded),
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            padding: EdgeInsets.zero,
           ),
         ],
       ),

@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart';
-import 'package:equatable/equatable.dart';
 
 import '../../../features/inventory/domain/entities/movement_type.dart';
 import '../../../features/inventory/domain/entities/stock_zone.dart';
@@ -10,125 +9,12 @@ import '../tables/point_stocks_table.dart';
 import '../tables/service_points_table.dart';
 import '../tables/work_sessions_table.dart';
 import '../tables/work_shifts_table.dart';
+import 'movements_dao_params.dart';
+
+export 'movements_dao_params.dart';
 
 part 'movements_dao.g.dart';
-
-final class RecordMovementDaoParams extends Equatable {
-  const RecordMovementDaoParams({
-    required this.servicePointId,
-    required this.productId,
-    this.personId,
-    required this.type,
-    required this.zone,
-    required this.quantityThousandths,
-    this.isPositive = true,
-    this.sendToWaste = false,
-    this.totalCostCents,
-    this.note,
-    required this.createdAt,
-  });
-
-  final int servicePointId;
-  final int productId;
-  final int? personId;
-  final MovementType type;
-  final StockZone zone;
-  final int quantityThousandths;
-  final bool isPositive;
-  final bool sendToWaste;
-  final int? totalCostCents;
-  final String? note;
-  final DateTime createdAt;
-
-  @override
-  List<Object?> get props => [
-    servicePointId,
-    productId,
-    personId,
-    type,
-    zone,
-    quantityThousandths,
-    isPositive,
-    sendToWaste,
-    totalCostCents,
-    note,
-    createdAt,
-  ];
-}
-
-final class RecordSaleLineDaoParams extends Equatable {
-  const RecordSaleLineDaoParams({
-    required this.productId,
-    required this.quantityThousandths,
-    required this.totalCostCents,
-  });
-
-  final int productId;
-  final int quantityThousandths;
-  final int totalCostCents;
-
-  @override
-  List<Object?> get props => [productId, quantityThousandths, totalCostCents];
-}
-
-final class RecordSaleDaoParams extends Equatable {
-  const RecordSaleDaoParams({
-    required this.servicePointId,
-    this.personId,
-    required this.lines,
-    this.note,
-    required this.createdAt,
-  });
-
-  final int servicePointId;
-  final int? personId;
-  final List<RecordSaleLineDaoParams> lines;
-  final String? note;
-  final DateTime createdAt;
-
-  @override
-  List<Object?> get props => [servicePointId, personId, lines, note, createdAt];
-}
-
-final class MovementFilterDaoParams extends Equatable {
-  const MovementFilterDaoParams({
-    required this.servicePointId,
-    this.productId,
-    this.personId,
-    this.sessionId,
-    this.shiftId,
-    this.onlyWithoutSession = false,
-    this.type,
-    this.fromDate,
-    this.toDate,
-    this.limit,
-  });
-
-  final int servicePointId;
-  final int? productId;
-  final int? personId;
-  final int? sessionId;
-  final int? shiftId;
-  final bool onlyWithoutSession;
-  final MovementType? type;
-  final DateTime? fromDate;
-  final DateTime? toDate;
-  final int? limit;
-
-  @override
-  List<Object?> get props => [
-    servicePointId,
-    productId,
-    personId,
-    sessionId,
-    shiftId,
-    onlyWithoutSession,
-    type,
-    fromDate,
-    toDate,
-    limit,
-  ];
-}
+part 'movements_dao_consolidation.dart';
 
 /// DAO transaccional para registrar y consultar movimientos de stock.
 @DriftAccessor(
@@ -145,13 +31,10 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
     }
 
     return transaction(() async {
-      final point =
-          await (select(servicePoints)
-                ..where((table) => table.id.equals(params.servicePointId)))
-              .getSingleOrNull();
-      if (point == null) {
-        throw StateError('El punto de servicio no existe.');
-      }
+      final point = await (select(
+        servicePoints,
+      )..where((t) => t.id.equals(params.servicePointId))).getSingleOrNull();
+      if (point == null) throw StateError('El punto de servicio no existe.');
       if (point.status != ServicePointStatus.active.dbValue) {
         throw StateError(
           'No se puede registrar un movimiento en un punto cerrado.',
@@ -161,6 +44,7 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
       final stock = await _getOrCreatePointStock(
         servicePointId: params.servicePointId,
         productId: params.productId,
+        variantId: params.stockVariantId,
       );
 
       final isReturnToWaste =
@@ -197,32 +81,16 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
       }
 
       // Asocia automáticamente el movimiento a la sesión y turno abiertos del punto.
-      final openSession =
-          await (select(workSessions)
-                ..where(
-                  (table) =>
-                      table.servicePointId.equals(params.servicePointId) &
-                      table.closedAt.isNull(),
-                )
-                ..orderBy([(table) => OrderingTerm.desc(table.id)])
-                ..limit(1))
-              .getSingleOrNull();
-      final openShift = openSession == null
-          ? null
-          : await (select(workShifts)
-                  ..where(
-                    (table) =>
-                        table.sessionId.equals(openSession.id) &
-                        table.closedAt.isNull(),
-                  )
-                  ..orderBy([(table) => OrderingTerm.desc(table.id)])
-                  ..limit(1))
-                .getSingleOrNull();
+      final (:openSession, :openShift) = await _findOpenSessionAndShift(
+        params.servicePointId,
+      );
 
       final created = await into(movements).insertReturning(
         MovementsCompanion.insert(
           servicePointId: params.servicePointId,
           productId: params.productId,
+          variantId: Value(params.variantId),
+          variantLabel: Value(params.variantLabel),
           personId: Value(params.personId),
           sessionId: Value(openSession?.id),
           shiftId: Value(openShift?.id),
@@ -247,6 +115,8 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
           MovementsCompanion.insert(
             servicePointId: params.servicePointId,
             productId: params.productId,
+            variantId: Value(params.variantId),
+            variantLabel: Value(params.variantLabel),
             personId: Value(params.personId),
             sessionId: Value(openSession?.id),
             shiftId: Value(openShift?.id),
@@ -280,70 +150,66 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
     }
 
     return transaction(() async {
-      final point =
-          await (select(servicePoints)
-                ..where((table) => table.id.equals(params.servicePointId)))
-              .getSingleOrNull();
-      if (point == null) {
-        throw StateError('El punto de servicio no existe.');
-      }
+      final point = await (select(
+        servicePoints,
+      )..where((t) => t.id.equals(params.servicePointId))).getSingleOrNull();
+      if (point == null) throw StateError('El punto de servicio no existe.');
       if (point.status != ServicePointStatus.active.dbValue) {
         throw StateError(
           'No se puede registrar un movimiento en un punto cerrado.',
         );
       }
 
-      final openSession =
-          await (select(workSessions)
-                ..where(
-                  (table) =>
-                      table.servicePointId.equals(params.servicePointId) &
-                      table.closedAt.isNull(),
-                )
-                ..orderBy([(table) => OrderingTerm.desc(table.id)])
-                ..limit(1))
-              .getSingleOrNull();
-      final openShift = openSession == null
-          ? null
-          : await (select(workShifts)
-                  ..where(
-                    (table) =>
-                        table.sessionId.equals(openSession.id) &
-                        table.closedAt.isNull(),
-                  )
-                  ..orderBy([(table) => OrderingTerm.desc(table.id)])
-                  ..limit(1))
-                .getSingleOrNull();
+      final (:openSession, :openShift) = await _findOpenSessionAndShift(
+        params.servicePointId,
+      );
 
       final created = <MovementData>[];
       for (final line in params.lines) {
         final stock = await _getOrCreatePointStock(
           servicePointId: params.servicePointId,
           productId: line.productId,
+          variantId: line.stockVariantId,
         );
-        final deltas = _computeDeltas(
-          type: MovementType.sale,
-          zone: StockZone.sales,
-          quantityThousandths: line.quantityThousandths,
-          isPositive: true,
-        );
-        final nextWarehouse =
-            stock.warehouseStockThousandths + deltas.warehouseDelta;
-        final nextSales = stock.salesStockThousandths + deltas.salesDelta;
-        if (nextWarehouse < 0) {
-          throw StateError(
-            'Stock insuficiente en Bodega para este movimiento.',
+
+        var currentWarehouse = stock.warehouseStockThousandths;
+        var currentSales = stock.salesStockThousandths;
+
+        // Si el stock en Venta no alcanza pero sí hay en Bodega, registra un
+        // traspaso automático atómico antes de descontar la venta.
+        if (currentSales < line.quantityThousandths) {
+          final shortfall = line.quantityThousandths - currentSales;
+          if (currentWarehouse < shortfall) {
+            throw StateError(
+              'Stock insuficiente en Venta y Bodega para este movimiento.',
+            );
+          }
+          currentWarehouse -= shortfall;
+          currentSales += shortfall;
+          await into(movements).insert(
+            MovementsCompanion.insert(
+              servicePointId: params.servicePointId,
+              productId: line.productId,
+              variantId: Value(line.variantId),
+              variantLabel: Value(line.variantLabel),
+              sessionId: Value(openSession?.id),
+              shiftId: Value(openShift?.id),
+              type: MovementType.transferToSales.dbValue,
+              zone: StockZone.sales.dbValue,
+              quantityThousandths: shortfall,
+              isPositive: const Value(true),
+              note: const Value('Traspaso automático por venta'),
+              createdAt: params.createdAt.toUtc(),
+            ),
           );
         }
-        if (nextSales < 0) {
-          throw StateError('Stock insuficiente en Venta para este movimiento.');
-        }
 
+        final nextSales = currentSales - line.quantityThousandths;
         await (update(
           pointStocks,
         )..where((table) => table.id.equals(stock.id))).write(
           PointStocksCompanion(
-            warehouseStockThousandths: Value(nextWarehouse),
+            warehouseStockThousandths: Value(currentWarehouse),
             salesStockThousandths: Value(nextSales),
           ),
         );
@@ -352,6 +218,8 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
           MovementsCompanion.insert(
             servicePointId: params.servicePointId,
             productId: line.productId,
+            variantId: Value(line.variantId),
+            variantLabel: Value(line.variantLabel),
             personId: Value(params.personId),
             sessionId: Value(openSession?.id),
             shiftId: Value(openShift?.id),
@@ -367,6 +235,127 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
         created.add(row);
       }
       return created;
+    });
+  }
+
+  /// Traspasa existencias del saldo general (`variantId == null`) a una variante
+  /// específica en la misma zona dentro de una transacción atómica, registrando
+  /// ajustes compensados (`-` general y `+` variante) para que el Corte siga cuadrando.
+  Future<void> allocateGeneralStockToVariant(
+    AllocateGeneralStockToVariantDaoParams params,
+  ) {
+    if (params.quantityThousandths <= 0) {
+      throw ArgumentError('La cantidad a traspasar debe ser mayor a cero.');
+    }
+
+    return transaction(() async {
+      final point = await (select(
+        servicePoints,
+      )..where((t) => t.id.equals(params.servicePointId))).getSingleOrNull();
+      if (point == null) throw StateError('El punto de servicio no existe.');
+      if (point.status != ServicePointStatus.active.dbValue) {
+        throw StateError(
+          'No se puede registrar un movimiento en un punto cerrado.',
+        );
+      }
+
+      final baseStock = await _getOrCreatePointStock(
+        servicePointId: params.servicePointId,
+        productId: params.productId,
+      );
+      final sourceIsWarehouse = params.sourceZone == StockZone.warehouse;
+      final available = sourceIsWarehouse
+          ? baseStock.warehouseStockThousandths
+          : baseStock.salesStockThousandths;
+      if (available < params.quantityThousandths) {
+        final zoneLabel = sourceIsWarehouse ? 'Bodega' : 'Venta';
+        throw StateError(
+          'Stock general insuficiente en $zoneLabel para traspasar a la variante.',
+        );
+      }
+
+      final variantStock = await _getOrCreatePointStock(
+        servicePointId: params.servicePointId,
+        productId: params.productId,
+        variantId: params.targetVariantId,
+      );
+
+      await (update(
+        pointStocks,
+      )..where((table) => table.id.equals(baseStock.id))).write(
+        sourceIsWarehouse
+            ? PointStocksCompanion(
+                warehouseStockThousandths: Value(
+                  baseStock.warehouseStockThousandths -
+                      params.quantityThousandths,
+                ),
+              )
+            : PointStocksCompanion(
+                salesStockThousandths: Value(
+                  baseStock.salesStockThousandths - params.quantityThousandths,
+                ),
+              ),
+      );
+
+      final destIsWarehouse = params.destinationZone == StockZone.warehouse;
+      await (update(
+        pointStocks,
+      )..where((table) => table.id.equals(variantStock.id))).write(
+        destIsWarehouse
+            ? PointStocksCompanion(
+                warehouseStockThousandths: Value(
+                  variantStock.warehouseStockThousandths +
+                      params.quantityThousandths,
+                ),
+              )
+            : PointStocksCompanion(
+                salesStockThousandths: Value(
+                  variantStock.salesStockThousandths +
+                      params.quantityThousandths,
+                ),
+              ),
+      );
+
+      final (:openSession, :openShift) = await _findOpenSessionAndShift(
+        params.servicePointId,
+      );
+
+      final extraNote = params.note?.trim();
+      final suffix = (extraNote != null && extraNote.isNotEmpty)
+          ? ' · $extraNote'
+          : '';
+      final utcNow = params.createdAt.toUtc();
+
+      await into(movements).insert(
+        MovementsCompanion.insert(
+          servicePointId: params.servicePointId,
+          productId: params.productId,
+          sessionId: Value(openSession?.id),
+          shiftId: Value(openShift?.id),
+          type: MovementType.adjustment.dbValue,
+          zone: params.sourceZone.dbValue,
+          quantityThousandths: params.quantityThousandths,
+          isPositive: const Value(false),
+          note: Value('Reparto a variante ${params.targetVariantLabel}$suffix'),
+          createdAt: utcNow,
+        ),
+      );
+      await into(movements).insert(
+        MovementsCompanion.insert(
+          servicePointId: params.servicePointId,
+          productId: params.productId,
+          variantId: Value(params.targetVariantId),
+          variantLabel: Value(params.targetVariantLabel),
+          sessionId: Value(openSession?.id),
+          shiftId: Value(openShift?.id),
+          type: MovementType.adjustment.dbValue,
+          zone: params.destinationZone.dbValue,
+          quantityThousandths: params.quantityThousandths,
+          isPositive: const Value(true),
+          note: Value('Recibido desde stock general$suffix'),
+          createdAt: utcNow,
+        ),
+      );
     });
   }
 
@@ -418,15 +407,45 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
     return query.get();
   }
 
+  Future<({WorkSessionData? openSession, WorkShiftData? openShift})>
+  _findOpenSessionAndShift(int servicePointId) async {
+    final openSession =
+        await (select(workSessions)
+              ..where(
+                (table) =>
+                    table.servicePointId.equals(servicePointId) &
+                    table.closedAt.isNull(),
+              )
+              ..orderBy([(table) => OrderingTerm.desc(table.id)])
+              ..limit(1))
+            .getSingleOrNull();
+    final openShift = openSession == null
+        ? null
+        : await (select(workShifts)
+                ..where(
+                  (table) =>
+                      table.sessionId.equals(openSession.id) &
+                      table.closedAt.isNull(),
+                )
+                ..orderBy([(table) => OrderingTerm.desc(table.id)])
+                ..limit(1))
+              .getSingleOrNull();
+    return (openSession: openSession, openShift: openShift);
+  }
+
   Future<PointStockData> _getOrCreatePointStock({
     required int servicePointId,
     required int productId,
+    int? variantId,
   }) async {
     final existing =
         await (select(pointStocks)..where(
               (table) =>
                   table.servicePointId.equals(servicePointId) &
-                  table.productId.equals(productId),
+                  table.productId.equals(productId) &
+                  (variantId == null
+                      ? table.variantId.isNull()
+                      : table.variantId.equals(variantId)),
             ))
             .getSingleOrNull();
     if (existing != null) {
@@ -436,6 +455,7 @@ class MovementsDao extends DatabaseAccessor<AppDatabase>
       PointStocksCompanion.insert(
         servicePointId: servicePointId,
         productId: productId,
+        variantId: Value(variantId),
       ),
     );
   }

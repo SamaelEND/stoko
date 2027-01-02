@@ -6,6 +6,7 @@ import '../../../../core/utils/responsive.dart';
 import '../../../catalogs/presentation/views/categories_view.dart';
 import '../../../catalogs/presentation/views/packages_view.dart';
 import '../../../catalogs/presentation/views/products_view.dart';
+import '../../../catalogs/presentation/views/variants_view.dart';
 import 'inventory_dashboard_view.dart';
 
 /// Sub-secciones del módulo Inventario sincronizadas entre el submenú del sidebar
@@ -14,6 +15,7 @@ enum InventorySection {
   stock,
   catalog,
   presentations,
+  variants,
   categories;
 
   String get route => switch (this) {
@@ -21,12 +23,14 @@ enum InventorySection {
     InventorySection.catalog => AppNavigationRoutes.inventoryCatalog,
     InventorySection.presentations =>
       AppNavigationRoutes.inventoryPresentations,
+    InventorySection.variants => AppNavigationRoutes.inventoryVariants,
     InventorySection.categories => AppNavigationRoutes.inventoryCategories,
   };
 
   static InventorySection fromQuery(String? value) => switch (value) {
     'catalog' => InventorySection.catalog,
     'presentations' => InventorySection.presentations,
+    'variants' => InventorySection.variants,
     'categories' => InventorySection.categories,
     _ => InventorySection.stock,
   };
@@ -72,6 +76,11 @@ class _InventoryHubViewState extends State<InventoryHubView> {
       label: 'Presentaciones',
     ),
     NavigationDestination(
+      icon: Icon(Icons.style_outlined),
+      selectedIcon: Icon(Icons.style_rounded),
+      label: 'Variantes',
+    ),
+    NavigationDestination(
       icon: Icon(Icons.category_outlined),
       selectedIcon: Icon(Icons.category_rounded),
       label: 'Categorías',
@@ -110,9 +119,11 @@ class _InventoryHubViewState extends State<InventoryHubView> {
           onGoToCategories: () => _selectSection(InventorySection.categories),
           onGoToPresentations: () =>
               _selectSection(InventorySection.presentations),
+          onGoToVariants: () => _selectSection(InventorySection.variants),
           onGoToServicePoints: widget.onGoToServicePoints,
         ),
         PackagesView(onGoToServicePoints: widget.onGoToServicePoints),
+        VariantsView(onGoToServicePoints: widget.onGoToServicePoints),
         CategoriesView(onGoToServicePoints: widget.onGoToServicePoints),
       ],
     );

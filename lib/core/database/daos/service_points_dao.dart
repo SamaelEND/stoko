@@ -283,11 +283,15 @@ class ServicePointsDao extends DatabaseAccessor<AppDatabase>
   Future<PointStockData?> getProductStock({
     required int servicePointId,
     required int productId,
+    int? variantId,
   }) {
     return (select(pointStocks)..where(
           (table) =>
               table.servicePointId.equals(servicePointId) &
-              table.productId.equals(productId),
+              table.productId.equals(productId) &
+              (variantId == null
+                  ? table.variantId.isNull()
+                  : table.variantId.equals(variantId)),
         ))
         .getSingleOrNull();
   }

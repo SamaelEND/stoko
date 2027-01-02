@@ -141,7 +141,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
           if (query.isNotEmpty) {
             return ProductSkuGenerator.matchesSearchTokens(query, [
               entry.product.sku,
-              entry.product.name,
+              entry.productDisplayName,
               entry.categoryName,
               entry.movement.note,
               entry.person?.name,
@@ -262,7 +262,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  entry.product.name,
+                                  entry.productDisplayName,
                                   style: theme.textTheme.bodyMedium?.copyWith(
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -338,7 +338,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
     return AppDataListCard(
       onTap: () => openReportDetailPage(
         context,
-        title: entry.product.name,
+        title: entry.productDisplayName,
         subtitle: entry.product.sku.isNotEmpty
             ? '${entry.product.sku} · ${entry.categoryName}'
             : entry.categoryName,
@@ -372,7 +372,7 @@ class _MovementLogTabState extends State<MovementLogTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  entry.product.name,
+                  entry.productDisplayName,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),

@@ -15,6 +15,7 @@ Future<void> showProductDetailSheet({
   required VoidCallback onEdit,
   required VoidCallback onEditSalePrice,
   required VoidCallback onEditPackages,
+  VoidCallback? onEditVariants,
   required VoidCallback onToggleActive,
 }) {
   return showAppDetailSheet<void>(
@@ -34,6 +35,12 @@ Future<void> showProductDetailSheet({
         Navigator.of(sheetContext).pop();
         onEditPackages();
       },
+      onEditVariants: onEditVariants == null
+          ? null
+          : () {
+              Navigator.of(sheetContext).pop();
+              onEditVariants();
+            },
       onToggleActive: () {
         Navigator.of(sheetContext).pop();
         onToggleActive();
@@ -49,6 +56,7 @@ class _ProductDetailContent extends StatelessWidget {
     required this.onEdit,
     required this.onEditSalePrice,
     required this.onEditPackages,
+    this.onEditVariants,
     required this.onToggleActive,
   });
 
@@ -57,6 +65,7 @@ class _ProductDetailContent extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onEditSalePrice;
   final VoidCallback onEditPackages;
+  final VoidCallback? onEditVariants;
   final VoidCallback onToggleActive;
 
   @override
@@ -177,6 +186,59 @@ class _ProductDetailContent extends StatelessWidget {
                 ],
               ),
             ),
+          if (onEditVariants != null) ...[
+            const SizedBox(height: AppInsets.xl),
+            _SectionHeader(
+              label: 'VARIANTES (${product.variants.length})',
+              actionLabel: 'Editar variantes',
+              onAction: onEditVariants!,
+            ),
+            const SizedBox(height: AppInsets.sm),
+            if (product.variants.isEmpty)
+              Card.outlined(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppInsets.md),
+                  child: Text(
+                    'Sin variantes asignadas. Se opera directamente como producto base.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              )
+            else
+              Card.outlined(
+                child: Column(
+                  children: [
+                    for (var i = 0; i < product.variants.length; i++) ...[
+                      if (i > 0) const Divider(height: 1),
+                      ListTile(
+                        leading: Icon(
+                          Icons.style_outlined,
+                          color: colors.primary,
+                        ),
+                        title: Text(
+                          product.variants[i].label,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          [
+                            product.variants[i].sku,
+                            if (product.variants[i].salePrice != null)
+                              Formatters.formatMoney(
+                                product.variants[i].salePrice!,
+                              ),
+                            if (!product.variants[i].isActive) 'Inactiva',
+                          ].join(' · '),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+          ],
         ],
       ),
       footer: Row(

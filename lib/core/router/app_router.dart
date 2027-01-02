@@ -53,6 +53,12 @@ const List<AppNavDestination> _destinations = [
         selectedIcon: Icons.view_module_rounded,
       ),
       AppNavDestination(
+        label: 'Variantes',
+        route: AppNavigationRoutes.inventoryVariants,
+        icon: Icons.style_outlined,
+        selectedIcon: Icons.style_rounded,
+      ),
+      AppNavDestination(
         label: 'Categorías',
         route: AppNavigationRoutes.inventoryCategories,
         icon: Icons.category_outlined,

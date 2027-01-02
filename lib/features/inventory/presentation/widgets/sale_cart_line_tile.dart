@@ -59,6 +59,18 @@ class SaleCartLineTile extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      if (line.variantDisplayLabel != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          line.variantDisplayLabel!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                       const SizedBox(height: 2),
                       Text(
                         '${Formatters.formatMoney(line.unitPrice)} / ${product.baseUnit}',
@@ -119,11 +131,23 @@ class SaleCartLineTile extends StatelessWidget {
                 ),
               ],
             ),
+            if (line.usesWarehouseStock) ...[
+              const SizedBox(height: AppInsets.sm),
+              Text(
+                'Tomará ${line.warehouseShortfall.format(allowDecimals: product.allowDecimals)} '
+                '${product.baseUnit} desde Bodega al confirmar.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.tertiary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
             if (line.hasInsufficientStock) ...[
               const SizedBox(height: AppInsets.sm),
               Text(
-                'Stock insuficiente en Venta (disponible: '
-                '${line.availableStock.format(allowDecimals: product.allowDecimals)} '
+                'Stock insuficiente (Venta: '
+                '${line.availableStock.format(allowDecimals: product.allowDecimals)}, '
+                'Bodega: ${line.warehouseStock.format(allowDecimals: product.allowDecimals)} '
                 '${product.baseUnit}).',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.error,

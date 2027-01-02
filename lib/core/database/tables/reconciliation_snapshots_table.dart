@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'categories_table.dart';
+import 'product_variants_table.dart';
 import 'products_table.dart';
 import 'service_points_table.dart';
 
@@ -16,6 +17,11 @@ class ReconciliationSnapshots extends Table {
   IntColumn get categoryId =>
       integer().nullable().references(Categories, #id)();
   IntColumn get productId => integer().nullable().references(Products, #id)();
+  IntColumn get variantId => integer().nullable().references(
+    ProductVariants,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   TextColumn get countTarget => text().withDefault(const Constant('TOTAL'))();
   TextColumn get scopeLabel => text()();
   TextColumn get baseUnit => text()();

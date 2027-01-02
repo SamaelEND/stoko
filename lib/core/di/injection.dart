@@ -32,6 +32,7 @@ import '../database/daos/expenses_dao.dart';
 import '../database/daos/movements_dao.dart';
 import '../database/daos/reports_dao.dart';
 import '../database/daos/service_points_dao.dart';
+import '../database/daos/variants_dao.dart';
 import '../database/daos/work_sessions_dao.dart';
 import '../theme/theme_controller.dart';
 import 'catalog_dependencies.dart';
@@ -75,6 +76,11 @@ Future<void> configureDependencies({
   if (!getIt.isRegistered<CatalogsDao>()) {
     getIt.registerLazySingleton<CatalogsDao>(
       () => getIt<AppDatabase>().catalogsDao,
+    );
+  }
+  if (!getIt.isRegistered<VariantsDao>()) {
+    getIt.registerLazySingleton<VariantsDao>(
+      () => getIt<AppDatabase>().variantsDao,
     );
   }
   if (!getIt.isRegistered<ServicePointsDao>()) {
@@ -226,6 +232,16 @@ Future<void> configureDependencies({
       () => RegisterPhysicalCountUseCase(getIt<InventoryRepository>()),
     );
   }
+  if (!getIt.isRegistered<AllocateGeneralStockToVariantUseCase>()) {
+    getIt.registerLazySingleton<AllocateGeneralStockToVariantUseCase>(
+      () => AllocateGeneralStockToVariantUseCase(getIt<InventoryRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<ConsolidateVariantsToGeneralUseCase>()) {
+    getIt.registerLazySingleton<ConsolidateVariantsToGeneralUseCase>(
+      () => ConsolidateVariantsToGeneralUseCase(getIt<InventoryRepository>()),
+    );
+  }
   if (!getIt.isRegistered<InventoryCubit>()) {
     getIt.registerFactory<InventoryCubit>(
       () => InventoryCubit(
@@ -234,6 +250,10 @@ Future<void> configureDependencies({
         registerMovement: getIt<RegisterMovementUseCase>(),
         registerSale: getIt<RegisterSaleUseCase>(),
         registerPhysicalCount: getIt<RegisterPhysicalCountUseCase>(),
+        allocateGeneralStockToVariant:
+            getIt<AllocateGeneralStockToVariantUseCase>(),
+        consolidateVariantsToGeneral:
+            getIt<ConsolidateVariantsToGeneralUseCase>(),
       ),
     );
   }

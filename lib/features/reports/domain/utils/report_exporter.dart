@@ -124,7 +124,7 @@ abstract final class ReportExporter {
                 : (sessionLabelsById[m.sessionId!] ?? 'Sesión #${m.sessionId}'),
             movementTypeLabel(m.type),
             entry.product.sku,
-            entry.product.name,
+            entry.productDisplayName,
             entry.categoryName,
             m.quantity.format(allowDecimals: entry.product.allowDecimals),
             entry.product.baseUnit,
@@ -169,7 +169,7 @@ abstract final class ReportExporter {
                 ? 'Sin sesión'
                 : (sessionLabelsById[entry.movement.sessionId!] ??
                       'Sesión #${entry.movement.sessionId}'),
-          entry.product.name,
+          entry.productDisplayName,
           entry.categoryName,
           movementTypeLabel(entry.movement.type),
           entry.movement.zone == StockZone.warehouse ? 'Bodega' : 'Venta',
@@ -210,7 +210,7 @@ abstract final class ReportExporter {
           : ' · ${m.sessionId == null ? 'Sin sesión' : (sessionLabelsById[m.sessionId!] ?? 'Sesión #${m.sessionId}')}';
       final costText = m.totalCost != null ? ' · ${m.totalCost!.format()}' : '';
       buffer.writeln(
-        '• ${Formatters.formatDateTime(m.createdAt, timezoneId: timezoneId)} · ${movementTypeLabel(m.type)} · *${entry.product.name}* ($qty ${entry.product.baseUnit})$costText$sessionText',
+        '• ${Formatters.formatDateTime(m.createdAt, timezoneId: timezoneId)} · ${movementTypeLabel(m.type)} · *${entry.productDisplayName}* ($qty ${entry.product.baseUnit})$costText$sessionText',
       );
     }
     return buffer.toString().trimRight();

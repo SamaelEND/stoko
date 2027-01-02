@@ -27,6 +27,8 @@ abstract final class InventoryMappers {
       id: data.id,
       servicePointId: data.servicePointId,
       productId: data.productId,
+      variantId: data.variantId,
+      variantLabel: data.variantLabel,
       personId: data.personId,
       sessionId: data.sessionId,
       shiftId: data.shiftId,
@@ -50,6 +52,9 @@ abstract final class InventoryMappers {
           .map(
             (line) => RecordSaleLineDaoParams(
               productId: line.productId,
+              variantId: line.variantId,
+              variantLabel: line.variantLabel,
+              stockVariantId: line.stockVariantId,
               quantityThousandths: QuantityMapper.toThousandths(line.quantity),
               totalCostCents: MoneyMapper.toCents(line.totalCost),
             ),
@@ -66,6 +71,9 @@ abstract final class InventoryMappers {
     return RecordMovementDaoParams(
       servicePointId: params.servicePointId,
       productId: params.productId,
+      variantId: params.variantId,
+      variantLabel: params.variantLabel,
+      stockVariantId: params.stockVariantId,
       personId: params.personId,
       type: params.type,
       zone: params.zone,

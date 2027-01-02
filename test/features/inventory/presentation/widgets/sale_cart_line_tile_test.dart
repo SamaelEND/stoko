@@ -113,7 +113,7 @@ void main() {
 
     expect(find.text('?'), findsOneWidget);
     expect(find.text('\$45.00'), findsOneWidget);
-    expect(find.textContaining('Stock insuficiente en Venta'), findsOneWidget);
+    expect(find.textContaining('Stock insuficiente'), findsOneWidget);
     expect(find.byTooltip('Disminuir cantidad'), findsOneWidget);
   });
 }

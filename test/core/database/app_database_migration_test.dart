@@ -45,6 +45,11 @@ void main() {
         'products',
         'packages',
         'product_packages',
+        'variant_attributes',
+        'variant_attribute_values',
+        'product_variants',
+        'product_variant_values',
+        'product_optional_attributes',
         'people',
         'service_points',
         'point_stocks',
@@ -76,6 +81,10 @@ void main() {
         'idx_expenses_point_category',
         'idx_expenses_point_session',
         'idx_expenses_point_person',
+        'idx_product_variants_product',
+        'idx_point_stocks_point_product',
+        'idx_point_stocks_point_product_no_variant',
+        'idx_point_stocks_point_product_variant',
       }),
     );
 
@@ -84,7 +93,7 @@ void main() {
         .get();
     expect(
       productCols.map((r) => r.read<String>('name')).toSet(),
-      contains('sale_price_cents'),
+      containsAll({'sale_price_cents', 'track_stock_by_variant'}),
     );
     expect(
       productCols.map((r) => r.read<String>('name')).toSet(),
@@ -137,12 +146,22 @@ void main() {
     expect(seededPackages.every((p) => p.isActive), isTrue);
     expect(seededPackages.every((p) => p.description != null), isTrue);
 
+    // Semillas base de atributos de variantes.
+    final seededAttributes = await db.variantsDao.getVariantAttributes();
+    expect(seededAttributes.map((a) => a.name).toSet(), {
+      'Color',
+      'Talla',
+      'Tamaño',
+      'Tipo',
+    });
+    expect(await db.variantsDao.getVariantAttributeValues(), isNotEmpty);
+
     final movementCols = await db
         .customSelect('PRAGMA table_info(movements);')
         .get();
     expect(
       movementCols.map((r) => r.read<String>('name')).toSet(),
-      containsAll({'session_id', 'shift_id'}),
+      containsAll({'session_id', 'shift_id', 'variant_id', 'variant_label'}),
     );
 
     final snapshotCols = await db
@@ -150,7 +169,7 @@ void main() {
         .get();
     expect(
       snapshotCols.map((r) => r.read<String>('name')).toSet(),
-      containsAll({'product_id', 'count_target'}),
+      containsAll({'product_id', 'variant_id', 'count_target'}),
     );
 
     final expenseCols = await db
@@ -236,79 +255,120 @@ void main() {
     expect(await db.workSessionsDao.getWorkSessions(point.id), isEmpty);
   });
 
-  test(
-    'migra de v1 a v2 creando tablas de gastos, índices y semillas',
-    () async {
-      final tempDir = await Directory.systemTemp.createTemp('stoko_v1_v2_');
-      addTearDown(() async {
-        if (await tempDir.exists()) {
-          await tempDir.delete(recursive: true);
-        }
-      });
-      final dbFile = File('${tempDir.path}/stoko.db');
+  test('migra de v1 a v2 creando tablas de gastos, índices y semillas', () async {
+    final tempDir = await Directory.systemTemp.createTemp('stoko_v1_v2_');
+    addTearDown(() async {
+      if (await tempDir.exists()) {
+        await tempDir.delete(recursive: true);
+      }
+    });
+    final dbFile = File('${tempDir.path}/stoko.db');
 
-      // Prepara un archivo con user_version = 1 y una tabla v1 existente.
-      final probe = _V1ProbeDatabase(NativeDatabase(dbFile));
-      await probe.customStatement(
-        'CREATE TABLE categories (id INTEGER PRIMARY KEY AUTOINCREMENT, '
-        'code TEXT NOT NULL UNIQUE, name TEXT NOT NULL UNIQUE, '
-        'is_active INTEGER NOT NULL DEFAULT 1);',
-      );
-      await probe.customStatement(
-        "INSERT INTO categories (code, name, is_active) VALUES ('REF-001', 'Refrescos', 1);",
-      );
-      await probe.close();
+    // Prepara un archivo con user_version = 1 y las tablas base v1 existentes.
+    final probe = _V1ProbeDatabase(NativeDatabase(dbFile));
+    await probe.customStatement(
+      'CREATE TABLE categories (id INTEGER PRIMARY KEY AUTOINCREMENT, '
+      'code TEXT NOT NULL UNIQUE, name TEXT NOT NULL UNIQUE, '
+      'is_active INTEGER NOT NULL DEFAULT 1);',
+    );
+    await probe.customStatement(
+      'CREATE TABLE products (id INTEGER PRIMARY KEY AUTOINCREMENT, '
+      'category_id INTEGER NOT NULL, sku TEXT NOT NULL UNIQUE, '
+      'name TEXT NOT NULL, base_unit TEXT NOT NULL, '
+      'allow_decimals INTEGER NOT NULL DEFAULT 0, '
+      'sale_price_cents INTEGER, is_active INTEGER NOT NULL DEFAULT 1);',
+    );
+    await probe.customStatement(
+      'CREATE TABLE point_stocks (id INTEGER PRIMARY KEY AUTOINCREMENT, '
+      'service_point_id INTEGER NOT NULL, product_id INTEGER NOT NULL, '
+      'warehouse_stock_thousandths INTEGER NOT NULL DEFAULT 0, '
+      'sales_stock_thousandths INTEGER NOT NULL DEFAULT 0);',
+    );
+    await probe.customStatement(
+      'CREATE TABLE movements (id INTEGER PRIMARY KEY AUTOINCREMENT, '
+      'service_point_id INTEGER NOT NULL, product_id INTEGER NOT NULL, '
+      'person_id INTEGER, session_id INTEGER, shift_id INTEGER, '
+      'type TEXT NOT NULL, zone TEXT NOT NULL, '
+      'quantity_thousandths INTEGER NOT NULL, '
+      'is_positive INTEGER NOT NULL DEFAULT 1, total_cost_cents INTEGER, '
+      'note TEXT, created_at INTEGER NOT NULL);',
+    );
+    await probe.customStatement(
+      'CREATE TABLE reconciliation_snapshots ('
+      'id INTEGER PRIMARY KEY AUTOINCREMENT, '
+      'service_point_id INTEGER NOT NULL, category_id INTEGER, '
+      'product_id INTEGER, count_target TEXT NOT NULL DEFAULT \'TOTAL\', '
+      'scope_label TEXT NOT NULL, base_unit TEXT NOT NULL, '
+      'allow_decimals INTEGER NOT NULL DEFAULT 0, '
+      'entries_thousandths INTEGER NOT NULL, '
+      'sales_thousandths INTEGER NOT NULL, '
+      'other_out_thousandths INTEGER NOT NULL, '
+      'expected_warehouse_thousandths INTEGER NOT NULL, '
+      'expected_sales_thousandths INTEGER NOT NULL, '
+      'manual_count_thousandths INTEGER NOT NULL, '
+      'difference_thousandths INTEGER NOT NULL, note TEXT, '
+      'created_at INTEGER NOT NULL);',
+    );
+    await probe.customStatement(
+      "INSERT INTO categories (code, name, is_active) VALUES ('REF-001', 'Refrescos', 1);",
+    );
+    await probe.close();
 
-      final migrated = AppDatabase.forTesting(NativeDatabase(dbFile));
-      addTearDown(migrated.close);
+    final migrated = AppDatabase.forTesting(NativeDatabase(dbFile));
+    addTearDown(migrated.close);
 
-      final versionRow = await migrated
-          .customSelect('PRAGMA user_version;')
-          .getSingle();
-      expect(versionRow.read<int>('user_version'), 2);
+    final versionRow = await migrated
+        .customSelect('PRAGMA user_version;')
+        .getSingle();
+    expect(versionRow.read<int>('user_version'), 2);
 
-      final tableRows = await migrated
-          .customSelect("SELECT name FROM sqlite_master WHERE type = 'table';")
-          .get();
-      final tables = tableRows.map((r) => r.read<String>('name')).toSet();
-      expect(
-        tables,
-        containsAll({
-          'categories',
-          'packages',
-          'expense_categories',
-          'expenses',
-        }),
-      );
-      final categoryCols = await migrated
-          .customSelect('PRAGMA table_info(categories);')
-          .get();
-      expect(
-        categoryCols.map((r) => r.read<String>('name')).toSet(),
-        contains('description'),
-      );
-      expect(await migrated.catalogsDao.getPackages(), hasLength(5));
+    final tableRows = await migrated
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table';")
+        .get();
+    final tables = tableRows.map((r) => r.read<String>('name')).toSet();
+    expect(
+      tables,
+      containsAll({
+        'categories',
+        'packages',
+        'variant_attributes',
+        'variant_attribute_values',
+        'product_variants',
+        'product_variant_values',
+        'product_optional_attributes',
+        'expense_categories',
+        'expenses',
+      }),
+    );
+    final categoryCols = await migrated
+        .customSelect('PRAGMA table_info(categories);')
+        .get();
+    expect(
+      categoryCols.map((r) => r.read<String>('name')).toSet(),
+      contains('description'),
+    );
+    expect(await migrated.catalogsDao.getPackages(), hasLength(5));
+    expect(await migrated.variantsDao.getVariantAttributes(), hasLength(4));
 
-      final indexRows = await migrated
-          .customSelect("SELECT name FROM sqlite_master WHERE type = 'index';")
-          .get();
-      final indexes = indexRows.map((r) => r.read<String>('name')).toSet();
-      expect(
-        indexes,
-        containsAll({
-          'idx_expenses_point_created',
-          'idx_expenses_point_category',
-          'idx_expenses_point_session',
-          'idx_expenses_point_person',
-        }),
-      );
+    final indexRows = await migrated
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'index';")
+        .get();
+    final indexes = indexRows.map((r) => r.read<String>('name')).toSet();
+    expect(
+      indexes,
+      containsAll({
+        'idx_expenses_point_created',
+        'idx_expenses_point_category',
+        'idx_expenses_point_session',
+        'idx_expenses_point_person',
+      }),
+    );
 
-      // Los datos v1 existentes se conservan intactos.
-      final existing = await migrated.catalogsDao.getCategories();
-      expect(existing.single.code, 'REF-001');
+    // Los datos v1 existentes se conservan intactos.
+    final existing = await migrated.catalogsDao.getCategories();
+    expect(existing.single.code, 'REF-001');
 
-      final seeded = await migrated.expensesDao.getExpenseCategories();
-      expect(seeded, hasLength(5));
-    },
-  );
+    final seeded = await migrated.expensesDao.getExpenseCategories();
+    expect(seeded, hasLength(5));
+  });
 }

@@ -94,6 +94,11 @@ class UpdateProductUseCase {
     }
 
     final normalizedSku = ProductSkuGenerator.normalize(params.sku);
+    if (normalizedSku.isEmpty) {
+      return const FailureResult(
+        ValidationFailure('El SKU del producto es obligatorio.'),
+      );
+    }
     return _repository.updateProduct(
       UpdateProductParams(
         id: params.id,

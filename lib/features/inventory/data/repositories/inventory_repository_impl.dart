@@ -9,6 +9,7 @@ import '../../../../core/error/failures.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/value_objects/quantity.dart';
 import '../../../catalogs/data/models/catalog_mappers.dart';
+import '../../../catalogs/data/models/variant_mappers.dart';
 import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/movement.dart';
 import '../../domain/entities/point_stock.dart';
@@ -32,18 +33,23 @@ class InventoryRepositoryImpl implements InventoryRepository {
     int servicePointId,
   ) async {
     try {
+      final variantsDao = _catalogsDao.attachedDatabase.variantsDao;
       final (
         products,
         categories,
         stocks,
         allPackages,
         catalogPackages,
+        variantsByProduct,
+        optionalAttrsByProduct,
       ) = await (
         _catalogsDao.getProducts(),
         _catalogsDao.getCategories(),
         _servicePointsDao.getStocksByServicePoint(servicePointId),
         _catalogsDao.getAllProductPackages(),
         _catalogsDao.getPackages(),
+        VariantMappers.loadVariantsByProduct(variantsDao),
+        VariantMappers.loadOptionalAttributeIdsByProduct(variantsDao),
       ).wait;
       final packageNamesById = <int, String>{
         for (final pkg in catalogPackages) pkg.id: pkg.name,
@@ -52,9 +58,27 @@ class InventoryRepositoryImpl implements InventoryRepository {
       final categoryNames = <int, String>{
         for (final category in categories) category.id: category.name,
       };
-      final stocksByProduct = <int, PointStockData>{
-        for (final stock in stocks) stock.productId: stock,
-      };
+      final baseStockByProduct = <int, PointStockData>{};
+      final variantStocksByProduct = <int, Map<int, VariantStockBalance>>{};
+      final productsWithAnyStock = <int>{};
+      for (final stock in stocks) {
+        productsWithAnyStock.add(stock.productId);
+        if (stock.variantId == null) {
+          baseStockByProduct[stock.productId] = stock;
+        } else {
+          variantStocksByProduct.putIfAbsent(
+            stock.productId,
+            () => {},
+          )[stock.variantId!] = VariantStockBalance(
+            warehouseStock: QuantityMapper.fromThousandths(
+              stock.warehouseStockThousandths,
+            ),
+            salesStock: QuantityMapper.fromThousandths(
+              stock.salesStockThousandths,
+            ),
+          );
+        }
+      }
       final packagesByProduct = <int, List<ProductPackageData>>{};
       for (final pkg in allPackages) {
         packagesByProduct.putIfAbsent(pkg.productId, () => []).add(pkg);
@@ -63,29 +87,50 @@ class InventoryRepositoryImpl implements InventoryRepository {
       // Incluye productos activos y cualquier producto inactivo que ya tenga registro de stock en el punto.
       final visibleProducts = products.where(
         (productData) =>
-            productData.isActive || stocksByProduct.containsKey(productData.id),
+            productData.isActive ||
+            productsWithAnyStock.contains(productData.id),
       );
 
       final items = visibleProducts
           .map((productData) {
-            final stock = stocksByProduct[productData.id];
+            final variantMap =
+                variantStocksByProduct[productData.id] ?? const {};
+            final baseStock = baseStockByProduct[productData.id];
+            final baseWarehouse = baseStock == null
+                ? Quantity.zero
+                : QuantityMapper.fromThousandths(
+                    baseStock.warehouseStockThousandths,
+                  );
+            final baseSales = baseStock == null
+                ? Quantity.zero
+                : QuantityMapper.fromThousandths(
+                    baseStock.salesStockThousandths,
+                  );
+            // Suma siempre el saldo general más todas las variantes del producto
+            // para que Existencias y Corte coincidan al 100%.
+            var warehouseTotal = baseWarehouse;
+            var salesTotal = baseSales;
+            for (final balance in variantMap.values) {
+              warehouseTotal = warehouseTotal + balance.warehouseStock;
+              salesTotal = salesTotal + balance.salesStock;
+            }
             return InventoryItem(
               product: CatalogMappers.productFromData(
                 productData,
                 packageRows: packagesByProduct[productData.id] ?? const [],
                 packageNamesById: packageNamesById,
+                variants: variantsByProduct[productData.id] ?? const [],
+                optionalAttributeIds:
+                    optionalAttrsByProduct[productData.id] ?? const [],
               ),
               categoryName:
                   categoryNames[productData.categoryId] ?? 'Sin categoría',
-              warehouseStock: stock == null
-                  ? Quantity.zero
-                  : QuantityMapper.fromThousandths(
-                      stock.warehouseStockThousandths,
-                    ),
-              salesStock: stock == null
-                  ? Quantity.zero
-                  : QuantityMapper.fromThousandths(stock.salesStockThousandths),
-              hasPointStock: stock != null,
+              warehouseStock: warehouseTotal,
+              salesStock: salesTotal,
+              hasPointStock: productsWithAnyStock.contains(productData.id),
+              variantStocks: variantMap,
+              baseWarehouseStock: baseWarehouse,
+              baseSalesStock: baseSales,
             );
           })
           .toList(growable: false);
@@ -100,11 +145,13 @@ class InventoryRepositoryImpl implements InventoryRepository {
   Future<Result<PointStock?>> getProductStock({
     required int servicePointId,
     required int productId,
+    int? variantId,
   }) async {
     try {
       final row = await _servicePointsDao.getProductStock(
         servicePointId: servicePointId,
         productId: productId,
+        variantId: variantId,
       );
       return Success(
         row == null ? null : InventoryMappers.pointStockFromData(row),
@@ -152,6 +199,48 @@ class InventoryRepositoryImpl implements InventoryRepository {
       return Success(
         created.map(InventoryMappers.movementFromData).toList(growable: false),
       );
+    } catch (error) {
+      return FailureResult(_mapError(error));
+    }
+  }
+
+  @override
+  Future<Result<void>> allocateGeneralStockToVariant(
+    AllocateGeneralStockRequest request,
+  ) async {
+    try {
+      await _movementsDao.allocateGeneralStockToVariant(
+        AllocateGeneralStockToVariantDaoParams(
+          servicePointId: request.servicePointId,
+          productId: request.product.id,
+          targetVariantId: request.targetVariant.id,
+          targetVariantLabel: request.targetVariant.label,
+          sourceZone: request.sourceZone,
+          destinationZone: request.destinationZone,
+          quantityThousandths: QuantityMapper.toThousandths(request.quantity),
+          note: request.note,
+          createdAt: request.createdAt,
+        ),
+      );
+      return const Success(null);
+    } catch (error) {
+      return FailureResult(_mapError(error));
+    }
+  }
+
+  @override
+  Future<Result<void>> consolidateVariantsToGeneral({
+    required int servicePointId,
+    required int productId,
+    required DateTime createdAt,
+  }) async {
+    try {
+      await _movementsDao.consolidateVariantsToGeneral(
+        servicePointId: servicePointId,
+        productId: productId,
+        createdAt: createdAt,
+      );
+      return const Success(null);
     } catch (error) {
       return FailureResult(_mapError(error));
     }

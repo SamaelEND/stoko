@@ -15,6 +15,8 @@ class InventoryCubit extends Cubit<InventoryState> {
     required this._registerMovement,
     required this._registerSale,
     required this._registerPhysicalCount,
+    this._allocateGeneralStockToVariant,
+    this._consolidateVariantsToGeneral,
   }) : super(const InventoryState());
 
   final GetPointInventoryUseCase _getPointInventory;
@@ -22,6 +24,8 @@ class InventoryCubit extends Cubit<InventoryState> {
   final RegisterMovementUseCase _registerMovement;
   final RegisterSaleUseCase _registerSale;
   final RegisterPhysicalCountUseCase _registerPhysicalCount;
+  final AllocateGeneralStockToVariantUseCase? _allocateGeneralStockToVariant;
+  final ConsolidateVariantsToGeneralUseCase? _consolidateVariantsToGeneral;
 
   Future<void> loadForServicePoint(int? servicePointId) async {
     if (servicePointId == null) {
@@ -113,6 +117,65 @@ class InventoryCubit extends Cubit<InventoryState> {
       case Success(:final value):
         await _reloadData(request.servicePointId);
         return (error: null, adjusted: value != null);
+    }
+  }
+
+  Future<String?> allocateGeneralStockToVariant(
+    AllocateGeneralStockRequest request,
+  ) async {
+    final useCase = _allocateGeneralStockToVariant;
+    if (useCase == null) {
+      return 'Operación de reparto a variante no disponible.';
+    }
+    if (state.isSubmitting) return null;
+    emit(state.copyWith(isSubmitting: true, clearError: true));
+
+    final result = await useCase(request);
+    if (isClosed) {
+      return switch (result) {
+        FailureResult(:final failure) => failure.message,
+        Success() => null,
+      };
+    }
+    switch (result) {
+      case FailureResult(:final failure):
+        emit(state.copyWith(isSubmitting: false));
+        return failure.message;
+      case Success():
+        await _reloadData(request.servicePointId);
+        return null;
+    }
+  }
+
+  Future<String?> consolidateVariantsToGeneral({
+    required int servicePointId,
+    required int productId,
+  }) async {
+    final useCase = _consolidateVariantsToGeneral;
+    if (useCase == null) {
+      return 'Operación de consolidación no disponible.';
+    }
+    if (state.isSubmitting) return null;
+    emit(state.copyWith(isSubmitting: true, clearError: true));
+
+    final result = await useCase(
+      servicePointId: servicePointId,
+      productId: productId,
+      createdAt: DateTime.now(),
+    );
+    if (isClosed) {
+      return switch (result) {
+        FailureResult(:final failure) => failure.message,
+        Success() => null,
+      };
+    }
+    switch (result) {
+      case FailureResult(:final failure):
+        emit(state.copyWith(isSubmitting: false));
+        return failure.message;
+      case Success():
+        await _reloadData(servicePointId);
+        return null;
     }
   }
 

@@ -316,7 +316,7 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          entry.product.name,
+                          entry.productDisplayName,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
@@ -399,7 +399,7 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
     return AppDataListCard(
       onTap: () => openReportDetailPage(
         context,
-        title: entry.product.name,
+        title: entry.productDisplayName,
         subtitle: entry.product.sku.isNotEmpty
             ? '${entry.product.sku} · ${entry.categoryName}'
             : entry.categoryName,
@@ -435,7 +435,7 @@ class _SalesHistoryTabState extends State<SalesHistoryTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  entry.product.name,
+                  entry.productDisplayName,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),

@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/value_objects/quantity.dart';
+import '../../../catalogs/domain/entities/product_variant.dart';
 import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/sale_cart_line.dart';
 import 'sale_cart_state.dart';
@@ -16,67 +17,107 @@ class SaleCartCubit extends Cubit<SaleCartState> {
     emit(SaleCartState(servicePointId: servicePointId));
   }
 
-  String? addItem(InventoryItem item, Quantity quantity) {
-    final unitPrice = item.product.salePrice;
+  String? addItem(
+    InventoryItem item,
+    Quantity quantity, {
+    ProductVariant? variant,
+    String? selectedDetail,
+  }) {
+    final unitPrice = item.product.effectiveSalePrice(variant);
     if (unitPrice == null) {
       return '${item.product.name} no tiene precio de venta configurado.';
     }
 
+    final normalizedDetail = selectedDetail?.trim();
+    final effectiveDetail =
+        (normalizedDetail == null || normalizedDetail.isEmpty)
+        ? null
+        : normalizedDetail;
+    final availableSales = item.salesStockFor(variant);
+    final availableWarehouse = item.warehouseStockFor(variant);
+    final targetKey =
+        '${item.product.id}:${variant?.id ?? 0}:${effectiveDetail ?? ''}';
+
     final existingIndex = state.lines.indexWhere(
-      (line) => line.product.id == item.product.id,
+      (line) => line.lineKey == targetKey,
     );
+
+    // Suma todo lo que ya consume del mismo bucket de stock (producto o variante).
+    final otherInSameBucket = _otherQuantityInStockBucket(
+      productId: item.product.id,
+      trackByVariant: item.product.trackStockByVariant,
+      variantId: variant?.id,
+      excludingLineKey: targetKey,
+    );
+
     if (existingIndex >= 0) {
       final existing = state.lines[existingIndex];
       final nextQuantity = existing.quantity + quantity;
       final error = _validateQuantity(
-        product: item,
+        item: item,
         quantity: nextQuantity,
-        available: item.salesStock,
+        totalRequestedInBucket: nextQuantity + otherInSameBucket,
+        availableSales: availableSales,
+        availableWarehouse: availableWarehouse,
       );
       if (error != null) return error;
 
       final nextLines = [...state.lines];
       nextLines[existingIndex] = existing.copyWith(
         quantity: nextQuantity,
-        availableStock: item.salesStock,
+        availableStock: availableSales,
+        warehouseStock: availableWarehouse,
       );
       emit(state.copyWith(lines: List.unmodifiable(nextLines)));
       return null;
     }
 
     final error = _validateQuantity(
-      product: item,
+      item: item,
       quantity: quantity,
-      available: item.salesStock,
+      totalRequestedInBucket: quantity + otherInSameBucket,
+      availableSales: availableSales,
+      availableWarehouse: availableWarehouse,
     );
     if (error != null) return error;
 
     final line = SaleCartLine(
       product: item.product,
+      variant: variant,
+      selectedDetail: effectiveDetail,
       categoryName: item.categoryName,
       quantity: quantity,
       unitPrice: unitPrice,
-      availableStock: item.salesStock,
+      availableStock: availableSales,
+      warehouseStock: availableWarehouse,
     );
     emit(state.copyWith(lines: List.unmodifiable([...state.lines, line])));
     return null;
   }
 
-  /// Agrega una cantidad capturada como texto desde la tarjeta del producto.
-  String? addItemText(InventoryItem item, String rawQuantity) {
+  /// Agrega una cantidad capturada como texto desde la tarjeta o diálogo.
+  String? addItemText(
+    InventoryItem item,
+    String rawQuantity, {
+    ProductVariant? variant,
+    String? selectedDetail,
+  }) {
     late final Quantity quantity;
     try {
       quantity = Quantity.parse(rawQuantity);
     } on FormatException catch (error) {
       return error.message;
     }
-    return addItem(item, quantity);
+    return addItem(
+      item,
+      quantity,
+      variant: variant,
+      selectedDetail: selectedDetail,
+    );
   }
 
-  String? updateQuantity(int productId, Quantity quantity) {
-    final index = state.lines.indexWhere(
-      (line) => line.product.id == productId,
-    );
+  String? updateQuantityByKey(String lineKey, Quantity quantity) {
+    final index = state.lines.indexWhere((line) => line.lineKey == lineKey);
     if (index < 0) return null;
     final line = state.lines[index];
     if (!quantity.isPositive) {
@@ -85,10 +126,18 @@ class SaleCartCubit extends Cubit<SaleCartState> {
     if (!line.product.allowDecimals && !quantity.value.isInteger) {
       return '${line.product.name} no permite decimales.';
     }
-    if (line.availableStock.compareTo(quantity) < 0) {
+    final otherInBucket = _otherQuantityInStockBucket(
+      productId: line.product.id,
+      trackByVariant: line.product.trackStockByVariant,
+      variantId: line.variant?.id,
+      excludingLineKey: lineKey,
+    );
+    final totalRequested = quantity + otherInBucket;
+    if (line.totalAvailableStock.compareTo(totalRequested) < 0) {
       return _stockMessage(
         name: line.product.name,
-        available: line.availableStock,
+        availableSales: line.availableStock,
+        availableWarehouse: line.warehouseStock,
         allowDecimals: line.product.allowDecimals,
         baseUnit: line.product.baseUnit,
       );
@@ -99,26 +148,50 @@ class SaleCartCubit extends Cubit<SaleCartState> {
     return null;
   }
 
+  String? updateQuantity(int productId, Quantity quantity) {
+    final line = state.lineFor(productId);
+    if (line == null) return null;
+    return updateQuantityByKey(line.lineKey, quantity);
+  }
+
+  String? incrementKey(String lineKey) {
+    final line = state.lineForKey(lineKey);
+    if (line == null) return null;
+    return updateQuantityByKey(lineKey, line.quantity + Quantity.fromInt(1));
+  }
+
+  String? decrementKey(String lineKey) {
+    final line = state.lineForKey(lineKey);
+    if (line == null) return null;
+    final next = line.quantity - Quantity.fromInt(1);
+    if (!next.isPositive) return null;
+    return updateQuantityByKey(lineKey, next);
+  }
+
+  void removeLineKey(String lineKey) {
+    final nextLines = state.lines
+        .where((line) => line.lineKey != lineKey)
+        .toList(growable: false);
+    if (nextLines.length == state.lines.length) return;
+    emit(state.copyWith(lines: List.unmodifiable(nextLines)));
+  }
+
   String? increment(int productId) {
     final line = state.lineFor(productId);
     if (line == null) return null;
-    return updateQuantity(productId, line.quantity + Quantity.fromInt(1));
+    return incrementKey(line.lineKey);
   }
 
   String? decrement(int productId) {
     final line = state.lineFor(productId);
     if (line == null) return null;
-    final next = line.quantity - Quantity.fromInt(1);
-    if (!next.isPositive) return null;
-    return updateQuantity(productId, next);
+    return decrementKey(line.lineKey);
   }
 
   void removeItem(int productId) {
-    final nextLines = state.lines
-        .where((line) => line.product.id != productId)
-        .toList(growable: false);
-    if (nextLines.length == state.lines.length) return;
-    emit(state.copyWith(lines: List.unmodifiable(nextLines)));
+    final line = state.lineFor(productId);
+    if (line == null) return;
+    removeLineKey(line.lineKey);
   }
 
   void selectPerson(int? personId) {
@@ -139,10 +212,19 @@ class SaleCartCubit extends Cubit<SaleCartState> {
     final nextLines = state.lines
         .map((line) {
           final item = byProductId[line.product.id];
-          final available = item?.salesStock ?? Quantity.zero;
-          if (available == line.availableStock) return line;
+          final availableSales =
+              item?.salesStockFor(line.variant) ?? Quantity.zero;
+          final availableWarehouse =
+              item?.warehouseStockFor(line.variant) ?? Quantity.zero;
+          if (availableSales == line.availableStock &&
+              availableWarehouse == line.warehouseStock) {
+            return line;
+          }
           changed = true;
-          return line.copyWith(availableStock: available);
+          return line.copyWith(
+            availableStock: availableSales,
+            warehouseStock: availableWarehouse,
+          );
         })
         .toList(growable: false);
     if (changed) {
@@ -155,23 +237,43 @@ class SaleCartCubit extends Cubit<SaleCartState> {
     emit(SaleCartState(servicePointId: state.servicePointId));
   }
 
+  Quantity _otherQuantityInStockBucket({
+    required int productId,
+    required bool trackByVariant,
+    required int? variantId,
+    required String excludingLineKey,
+  }) {
+    var total = Quantity.zero;
+    for (final line in state.lines) {
+      if (line.lineKey == excludingLineKey) continue;
+      if (line.product.id != productId) continue;
+      if (trackByVariant && line.variant?.id != variantId) continue;
+      total = total + line.quantity;
+    }
+    return total;
+  }
+
   String? _validateQuantity({
-    required InventoryItem product,
+    required InventoryItem item,
     required Quantity quantity,
-    required Quantity available,
+    required Quantity totalRequestedInBucket,
+    required Quantity availableSales,
+    required Quantity availableWarehouse,
   }) {
     if (!quantity.isPositive) {
       return 'La cantidad debe ser mayor a cero.';
     }
-    if (!product.product.allowDecimals && !quantity.value.isInteger) {
-      return '${product.product.name} no permite decimales.';
+    if (!item.product.allowDecimals && !quantity.value.isInteger) {
+      return '${item.product.name} no permite decimales.';
     }
-    if (available.compareTo(quantity) < 0) {
+    final totalAvailable = availableSales + availableWarehouse;
+    if (totalAvailable.compareTo(totalRequestedInBucket) < 0) {
       return _stockMessage(
-        name: product.product.name,
-        available: available,
-        allowDecimals: product.product.allowDecimals,
-        baseUnit: product.product.baseUnit,
+        name: item.product.name,
+        availableSales: availableSales,
+        availableWarehouse: availableWarehouse,
+        allowDecimals: item.product.allowDecimals,
+        baseUnit: item.product.baseUnit,
       );
     }
     return null;
@@ -179,12 +281,18 @@ class SaleCartCubit extends Cubit<SaleCartState> {
 
   String _stockMessage({
     required String name,
-    required Quantity available,
+    required Quantity availableSales,
+    required Quantity availableWarehouse,
     required bool allowDecimals,
     required String baseUnit,
   }) {
-    final availableText = available.format(allowDecimals: allowDecimals);
-    return 'Stock insuficiente en Venta para $name '
-        '(disponible: $availableText $baseUnit).';
+    final salesText = availableSales.format(allowDecimals: allowDecimals);
+    if (availableWarehouse.isPositive) {
+      final warehouseText = availableWarehouse.format(
+        allowDecimals: allowDecimals,
+      );
+      return 'Existencias insuficientes para $name (Venta: $salesText, Bodega: $warehouseText $baseUnit).';
+    }
+    return 'Solo hay $salesText $baseUnit disponibles en Venta para $name.';
   }
 }

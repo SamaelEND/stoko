@@ -241,7 +241,7 @@ void main() {
           .product
           .id;
       final badgeFinder = find.byKey(
-        ValueKey<String>('sales-cart-badge-$sodaId'),
+        ValueKey<String>('sales-cart-badge-$sodaId:0'),
       );
       // Sin productos en carrito no hay panel lateral, barra inferior ni badge.
       expect(find.textContaining('Carrito ('), findsNothing);
@@ -251,12 +251,19 @@ void main() {
       await tester.ensureVisible(find.text('Agregar al carrito').first);
       await tester.tap(find.text('Agregar al carrito').first);
       await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text('Agregar'),
+        ),
+      );
+      await tester.pumpAndSettle();
 
       // Al agregar aparece el panel lateral fijo con total y badge sobre la imagen.
       expect(find.text('Carrito (1)'), findsOneWidget);
       expect(find.text('Coca-Cola 600ml'), findsNWidgets(2));
       expect(find.text('Subtotal'), findsOneWidget);
-      expect(find.text('\$30.00'), findsNWidgets(2));
+      expect(find.text('\$30.00'), findsNWidgets(3));
       expect(badgeFinder, findsOneWidget);
       expect(
         find.descendant(of: badgeFinder, matching: find.text('1')),
@@ -324,12 +331,19 @@ void main() {
           .product
           .id;
       final badgeFinder = find.byKey(
-        ValueKey<String>('sales-cart-badge-$sodaId'),
+        ValueKey<String>('sales-cart-badge-$sodaId:0'),
       );
       expect(find.text('Ver carrito'), findsNothing);
       expect(badgeFinder, findsNothing);
       await tester.ensureVisible(find.text('Agregar al carrito').first);
       await tester.tap(find.text('Agregar al carrito').first);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text('Agregar'),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('1 producto'), findsOneWidget);
@@ -394,6 +408,13 @@ void main() {
       expect(find.textContaining('Sin sesión activa'), findsOneWidget);
       await tester.ensureVisible(find.text('Agregar al carrito').first);
       await tester.tap(find.text('Agregar al carrito').first);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text('Agregar'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Carrito (1)'), findsOneWidget);
       expect(find.text('Iniciar sesión'), findsWidgets);

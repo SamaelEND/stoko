@@ -182,9 +182,16 @@ class ReportsRepositoryImpl implements ReportsRepository {
       final categoryNames = <int, String>{
         for (final c in categories) c.id: c.name,
       };
-      final stocksByProduct = <int, PointStockData>{
-        for (final s in stocks) s.productId: s,
-      };
+      // Suma todas las filas de `point_stocks` por producto (general + variantes)
+      // para que el Corte siempre cuadre con el total de Existencias.
+      final stockTotalsByProduct = <int, ({int warehouse, int sales})>{};
+      for (final s in stocks) {
+        final prev = stockTotalsByProduct[s.productId];
+        stockTotalsByProduct[s.productId] = (
+          warehouse: (prev?.warehouse ?? 0) + s.warehouseStockThousandths,
+          sales: (prev?.sales ?? 0) + s.salesStockThousandths,
+        );
+      }
 
       final aggregatesByProduct = <int, List<MovementAggregateRow>>{};
       for (final agg in aggregates) {
@@ -194,11 +201,10 @@ class ReportsRepositoryImpl implements ReportsRepository {
       final rows = <ReconciliationRow>[];
       for (final productData in products) {
         final productAggs = aggregatesByProduct[productData.id] ?? const [];
-        final stock = stocksByProduct[productData.id];
+        final stockTotals = stockTotalsByProduct[productData.id];
         final hasStock =
-            stock != null &&
-            (stock.warehouseStockThousandths != 0 ||
-                stock.salesStockThousandths != 0);
+            stockTotals != null &&
+            (stockTotals.warehouse != 0 || stockTotals.sales != 0);
         if (productAggs.isEmpty && !hasStock) continue;
 
         var initial = 0;
@@ -247,14 +253,12 @@ class ReportsRepositoryImpl implements ReportsRepository {
             sales: QuantityMapper.fromThousandths(sales),
             internalUse: QuantityMapper.fromThousandths(internalUse),
             waste: QuantityMapper.fromThousandths(waste),
-            actualWarehouse: stock == null
+            actualWarehouse: stockTotals == null
                 ? Quantity.zero
-                : QuantityMapper.fromThousandths(
-                    stock.warehouseStockThousandths,
-                  ),
-            actualSales: stock == null
+                : QuantityMapper.fromThousandths(stockTotals.warehouse),
+            actualSales: stockTotals == null
                 ? Quantity.zero
-                : QuantityMapper.fromThousandths(stock.salesStockThousandths),
+                : QuantityMapper.fromThousandths(stockTotals.sales),
             purchaseCost: purchaseCostCents == 0
                 ? Money.zero
                 : MoneyMapper.fromCents(purchaseCostCents),

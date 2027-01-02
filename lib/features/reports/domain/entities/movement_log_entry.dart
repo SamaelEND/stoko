@@ -18,6 +18,13 @@ final class MovementLogEntry extends Equatable {
   final String categoryName;
   final Person? person;
 
+  /// Nombre del producto acompañado de su variante cuando el movimiento la incluye.
+  String get productDisplayName {
+    final label = movement.variantLabel?.trim();
+    if (label == null || label.isEmpty) return product.name;
+    return '${product.name} ($label)';
+  }
+
   @override
   List<Object?> get props => [movement, product, categoryName, person];
 }

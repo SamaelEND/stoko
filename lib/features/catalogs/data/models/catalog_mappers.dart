@@ -7,6 +7,7 @@ import '../../domain/entities/package.dart';
 import '../../domain/entities/person.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/entities/product_package.dart';
+import '../../domain/entities/product_variant.dart';
 import '../../domain/repositories/catalogs_repository.dart';
 
 /// Mappers puros entre filas Drift (`*Data`), `*DaoParams` y Entities de catálogos.
@@ -94,6 +95,8 @@ abstract final class CatalogMappers {
     ProductData data, {
     List<ProductPackageData> packageRows = const [],
     Map<int, String> packageNamesById = const {},
+    List<ProductVariant> variants = const [],
+    List<int> optionalAttributeIds = const [],
   }) {
     final mappedPackages = packageRows
         .map(
@@ -114,6 +117,9 @@ abstract final class CatalogMappers {
           ? null
           : MoneyMapper.fromCents(data.salePriceCents!),
       packages: mappedPackages,
+      variants: variants,
+      optionalAttributeIds: optionalAttributeIds,
+      trackStockByVariant: data.trackStockByVariant,
       isActive: data.isActive,
     );
   }

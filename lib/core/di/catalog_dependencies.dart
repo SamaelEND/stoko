@@ -2,13 +2,17 @@ import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/catalogs/data/repositories/catalogs_repository_impl.dart';
+import '../../features/catalogs/data/repositories/variants_repository_impl.dart';
 import '../../features/catalogs/domain/repositories/catalogs_repository.dart';
+import '../../features/catalogs/domain/repositories/variants_repository.dart';
 import '../../features/catalogs/domain/usecases/category_usecases.dart';
 import '../../features/catalogs/domain/usecases/package_usecases.dart';
 import '../../features/catalogs/domain/usecases/person_usecases.dart';
 import '../../features/catalogs/domain/usecases/product_usecases.dart';
+import '../../features/catalogs/domain/usecases/variant_usecases.dart';
 import '../../features/catalogs/presentation/cubit/catalogs_cubit.dart';
 import '../database/daos/catalogs_dao.dart';
+import '../database/daos/variants_dao.dart';
 
 /// Registra repositorio, casos de uso y Cubit del módulo de catálogos.
 void registerCatalogDependencies(GetIt getIt, SharedPreferences? preferences) {
@@ -110,6 +114,51 @@ void registerCatalogDependencies(GetIt getIt, SharedPreferences? preferences) {
       () => UpdatePersonUseCase(getIt<CatalogsRepository>()),
     );
   }
+  if (!getIt.isRegistered<VariantsRepository>()) {
+    getIt.registerLazySingleton<VariantsRepository>(
+      () => VariantsRepositoryImpl(getIt<VariantsDao>()),
+    );
+  }
+  if (!getIt.isRegistered<GetVariantAttributesUseCase>()) {
+    getIt.registerLazySingleton<GetVariantAttributesUseCase>(
+      () => GetVariantAttributesUseCase(getIt<VariantsRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<CreateVariantAttributeUseCase>()) {
+    getIt.registerLazySingleton<CreateVariantAttributeUseCase>(
+      () => CreateVariantAttributeUseCase(getIt<VariantsRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<UpdateVariantAttributeUseCase>()) {
+    getIt.registerLazySingleton<UpdateVariantAttributeUseCase>(
+      () => UpdateVariantAttributeUseCase(getIt<VariantsRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<CreateVariantAttributeValueUseCase>()) {
+    getIt.registerLazySingleton<CreateVariantAttributeValueUseCase>(
+      () => CreateVariantAttributeValueUseCase(getIt<VariantsRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<UpdateVariantAttributeValueUseCase>()) {
+    getIt.registerLazySingleton<UpdateVariantAttributeValueUseCase>(
+      () => UpdateVariantAttributeValueUseCase(getIt<VariantsRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<GetVariantSkusUseCase>()) {
+    getIt.registerLazySingleton<GetVariantSkusUseCase>(
+      () => GetVariantSkusUseCase(getIt<VariantsRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<SaveProductVariantsUseCase>()) {
+    getIt.registerLazySingleton<SaveProductVariantsUseCase>(
+      () => SaveProductVariantsUseCase(getIt<VariantsRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<SetProductTrackStockByVariantUseCase>()) {
+    getIt.registerLazySingleton<SetProductTrackStockByVariantUseCase>(
+      () => SetProductTrackStockByVariantUseCase(getIt<VariantsRepository>()),
+    );
+  }
   if (!getIt.isRegistered<CatalogsCubit>()) {
     getIt.registerFactory<CatalogsCubit>(
       () => CatalogsCubit(
@@ -133,6 +182,17 @@ void registerCatalogDependencies(GetIt getIt, SharedPreferences? preferences) {
         getPeople: getIt<GetPeopleUseCase>(),
         createPerson: getIt<CreatePersonUseCase>(),
         updatePerson: getIt<UpdatePersonUseCase>(),
+        getVariantAttributes: getIt<GetVariantAttributesUseCase>(),
+        createVariantAttribute: getIt<CreateVariantAttributeUseCase>(),
+        updateVariantAttribute: getIt<UpdateVariantAttributeUseCase>(),
+        createVariantAttributeValue:
+            getIt<CreateVariantAttributeValueUseCase>(),
+        updateVariantAttributeValue:
+            getIt<UpdateVariantAttributeValueUseCase>(),
+        getVariantSkus: getIt<GetVariantSkusUseCase>(),
+        saveProductVariants: getIt<SaveProductVariantsUseCase>(),
+        setProductTrackStockByVariant:
+            getIt<SetProductTrackStockByVariantUseCase>(),
       ),
     );
   }

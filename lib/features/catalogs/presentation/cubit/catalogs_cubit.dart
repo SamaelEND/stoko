@@ -5,11 +5,14 @@ import '../../domain/entities/category.dart';
 import '../../domain/entities/package.dart';
 import '../../domain/entities/person.dart';
 import '../../domain/entities/product.dart';
+import '../../domain/entities/variant_attribute.dart';
 import '../../domain/repositories/catalogs_repository.dart';
+import '../../domain/repositories/variants_repository.dart';
 import '../../domain/usecases/category_usecases.dart';
 import '../../domain/usecases/package_usecases.dart';
 import '../../domain/usecases/person_usecases.dart';
 import '../../domain/usecases/product_usecases.dart';
+import '../../domain/usecases/variant_usecases.dart';
 import 'catalogs_state.dart';
 
 /// Cubit que coordina los catálogos globales: categorías, presentaciones,
@@ -34,6 +37,14 @@ class CatalogsCubit extends Cubit<CatalogsState> {
     required this._getPeople,
     required this._createPerson,
     required this._updatePerson,
+    this._getVariantAttributes,
+    this._createVariantAttribute,
+    this._updateVariantAttribute,
+    this._createVariantAttributeValue,
+    this._updateVariantAttributeValue,
+    this._getVariantSkus,
+    this._saveProductVariants,
+    this._setProductTrackStockByVariant,
   }) : super(const CatalogsState());
 
   final GetCategoriesUseCase _getCategories;
@@ -54,6 +65,14 @@ class CatalogsCubit extends Cubit<CatalogsState> {
   final GetPeopleUseCase _getPeople;
   final CreatePersonUseCase _createPerson;
   final UpdatePersonUseCase _updatePerson;
+  final GetVariantAttributesUseCase? _getVariantAttributes;
+  final CreateVariantAttributeUseCase? _createVariantAttribute;
+  final UpdateVariantAttributeUseCase? _updateVariantAttribute;
+  final CreateVariantAttributeValueUseCase? _createVariantAttributeValue;
+  final UpdateVariantAttributeValueUseCase? _updateVariantAttributeValue;
+  final GetVariantSkusUseCase? _getVariantSkus;
+  final SaveProductVariantsUseCase? _saveProductVariants;
+  final SetProductTrackStockByVariantUseCase? _setProductTrackStockByVariant;
 
   Future<void> loadAll() async {
     emit(state.copyWith(status: CatalogsStatus.loading, clearError: true));
@@ -90,12 +109,28 @@ class CatalogsCubit extends Cubit<CatalogsState> {
     final lastCategoryId =
         await _getLastSelectedProductCategory?.call() ??
         state.lastSelectedProductCategoryId;
+    final variantsResult = _getVariantAttributes == null
+        ? null
+        : await _getVariantAttributes();
+    if (isClosed) return;
+    if (variantsResult case FailureResult(:final failure)) {
+      emit(
+        state.copyWith(
+          status: CatalogsStatus.failure,
+          errorMessage: failure.message,
+        ),
+      );
+      return;
+    }
 
     emit(
       state.copyWith(
         status: CatalogsStatus.loaded,
         categories: (categoriesResult as Success<List<Category>>).value,
         packages: (packagesResult as Success<List<Package>>).value,
+        variantAttributes: variantsResult is Success<List<VariantAttribute>>
+            ? variantsResult.value
+            : state.variantAttributes,
         products: (productsResult as Success<List<Product>>).value,
         people: (peopleResult as Success<List<Person>>).value,
         lastSelectedProductCategoryId: lastCategoryId,
@@ -224,6 +259,97 @@ class CatalogsCubit extends Cubit<CatalogsState> {
     );
   }
 
+  Future<List<String>> loadVariantSkus() async {
+    if (_getVariantSkus != null) {
+      final result = await _getVariantSkus();
+      if (result case Success(:final value)) return value;
+    }
+    return state.products
+        .expand((p) => p.variants)
+        .map((v) => v.sku)
+        .toList(growable: false);
+  }
+
+  Future<String?> createVariantAttribute(CreateVariantAttributeParams params) {
+    final useCase = _createVariantAttribute;
+    if (useCase == null) {
+      return Future.value('Módulo de variantes no disponible.');
+    }
+    return _submitAndReload(() => useCase(params));
+  }
+
+  Future<String?> updateVariantAttribute(UpdateVariantAttributeParams params) {
+    final useCase = _updateVariantAttribute;
+    if (useCase == null) {
+      return Future.value('Módulo de variantes no disponible.');
+    }
+    return _submitAndReload(() => useCase(params));
+  }
+
+  Future<String?> toggleVariantAttributeActive(VariantAttribute attribute) {
+    return updateVariantAttribute(
+      UpdateVariantAttributeParams(
+        id: attribute.id,
+        name: attribute.name,
+        description: attribute.description,
+        isActive: !attribute.isActive,
+      ),
+    );
+  }
+
+  Future<String?> createVariantAttributeValue(
+    CreateVariantAttributeValueParams params,
+  ) {
+    final useCase = _createVariantAttributeValue;
+    if (useCase == null) {
+      return Future.value('Módulo de variantes no disponible.');
+    }
+    return _submitAndReload(() => useCase(params));
+  }
+
+  Future<String?> updateVariantAttributeValue(
+    UpdateVariantAttributeValueParams params,
+  ) {
+    final useCase = _updateVariantAttributeValue;
+    if (useCase == null) {
+      return Future.value('Módulo de variantes no disponible.');
+    }
+    return _submitAndReload(() => useCase(params));
+  }
+
+  Future<String?> toggleVariantAttributeValueActive(
+    VariantAttributeValue value,
+  ) {
+    return updateVariantAttributeValue(
+      UpdateVariantAttributeValueParams(
+        id: value.id,
+        name: value.name,
+        isActive: !value.isActive,
+      ),
+    );
+  }
+
+  Future<String?> saveProductVariants(SaveProductVariantsParams params) {
+    final useCase = _saveProductVariants;
+    if (useCase == null) {
+      return Future.value('Módulo de variantes no disponible.');
+    }
+    return _submitAndReload(() => useCase(params));
+  }
+
+  Future<String?> setProductTrackStockByVariant({
+    required int productId,
+    required bool enabled,
+  }) {
+    final useCase = _setProductTrackStockByVariant;
+    if (useCase == null) {
+      return Future.value('Módulo de variantes no disponible.');
+    }
+    return _submitAndReload(
+      () => useCase(productId: productId, enabled: enabled),
+    );
+  }
+
   /// Ejecuta una mutación bloqueando envíos concurrentes y recargando sin perder el listado actual si falla.
   Future<String?> _submitAndReload<T>(
     Future<Result<T>> Function() action,
@@ -254,6 +380,9 @@ class CatalogsCubit extends Cubit<CatalogsState> {
           _getProducts(),
           _getPeople(),
         ).wait;
+        final variantsResult = _getVariantAttributes == null
+            ? null
+            : await _getVariantAttributes();
         if (isClosed) return null;
 
         emit(
@@ -266,6 +395,9 @@ class CatalogsCubit extends Cubit<CatalogsState> {
             packages: packagesResult is Success<List<Package>>
                 ? packagesResult.value
                 : state.packages,
+            variantAttributes: variantsResult is Success<List<VariantAttribute>>
+                ? variantsResult.value
+                : state.variantAttributes,
             products: productsResult is Success<List<Product>>
                 ? productsResult.value
                 : state.products,

@@ -88,8 +88,12 @@ class _SaleCartSheetContent extends StatelessWidget {
           subtitle: 'Revisa cantidades antes de registrar la venta.',
           headerAction: clearAction,
           confirmText: hasOpenSession ? 'Registrar venta' : 'Iniciar sesión',
-          confirmIcon: hasOpenSession ? Icons.point_of_sale_rounded : Icons.play_circle_outline_rounded,
-          onConfirm: canConfirm ? () => closeAndRun(hasOpenSession ? onCheckout : onStartSession!) : null,
+          confirmIcon: hasOpenSession
+              ? Icons.point_of_sale_rounded
+              : Icons.play_circle_outline_rounded,
+          onConfirm: canConfirm
+              ? () => closeAndRun(hasOpenSession ? onCheckout : onStartSession!)
+              : null,
           isSubmitting: isSubmitting,
           content: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -100,7 +104,9 @@ class _SaleCartSheetContent extends StatelessWidget {
                   child: Text(
                     'El carrito está vacío.',
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 )
               else ...[
@@ -116,24 +122,27 @@ class _SaleCartSheetContent extends StatelessWidget {
                 SaleCartLineList(
                   lines: state.lines,
                   enabled: !isSubmitting,
-                  onIncrement: (productId) {
-                    final error = cubit.increment(productId);
+                  onIncrement: (lineKey) {
+                    final error = cubit.incrementKey(lineKey);
                     if (error != null) {
                       context.showNotificationError(message: error);
                     }
                   },
-                  onDecrement: (productId) {
-                    final error = cubit.decrement(productId);
+                  onDecrement: (lineKey) {
+                    final error = cubit.decrementKey(lineKey);
                     if (error != null) {
                       context.showNotificationError(message: error);
                     }
                   },
-                  onRemove: cubit.removeItem,
+                  onRemove: cubit.removeLineKey,
                 ),
                 if (state.hasInsufficientStock) ...[
                   Text(
                     'Ajusta las líneas con stock insuficiente para continuar.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: colors.error, fontWeight: FontWeight.w600),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.error,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: AppInsets.sm),
                 ],
@@ -141,11 +150,19 @@ class _SaleCartSheetContent extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text('Total', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                      child: Text(
+                        'Total',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                     Text(
                       Formatters.formatMoney(state.total),
-                      style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: colors.primary),
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: colors.primary,
+                      ),
                     ),
                   ],
                 ),
@@ -153,7 +170,9 @@ class _SaleCartSheetContent extends StatelessWidget {
                   const SizedBox(height: AppInsets.sm),
                   Text(
                     'Inicia una sesión de trabajo para registrar la venta.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ],
